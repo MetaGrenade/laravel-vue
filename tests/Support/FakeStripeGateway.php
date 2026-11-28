@@ -4,6 +4,7 @@ namespace Tests\Support;
 
 use App\Payments\Exceptions\RefundRejected;
 use App\Payments\Stripe\StripeGateway;
+use Closure;
 use RuntimeException;
 use Throwable;
 
@@ -33,6 +34,12 @@ class FakeStripeGateway implements StripeGateway
 
     /** @var array<string, string> */
     private array $byKey = [];
+
+    /** @var array<string, array<string, mixed>> */
+    private array $paramsByKey = [];
+
+    /** Run once a session is made, before the shop hears of it: for what else can happen meanwhile. @var (Closure(array<string, mixed>): void)|null */
+    public ?Closure $whileCreating = null;
 
     public ?Throwable $failCreateWith = null;
 
@@ -64,10 +71,16 @@ class FakeStripeGateway implements StripeGateway
         }
 
         if (isset($this->byKey[$idempotencyKey])) {
+            // Like Stripe, which refuses a key used again to ask for something else.
+            if ($this->paramsByKey[$idempotencyKey] !== $params) {
+                throw new RuntimeException('Keys for idempotent requests can only be used with the same parameters they were first used with.');
+            }
+
             return $this->sessions[$this->byKey[$idempotencyKey]];
         }
 
         $this->created[] = ['params' => $params, 'key' => $idempotencyKey];
+        $this->paramsByKey[$idempotencyKey] = $params;
 
         $id = 'cs_test_'.count($this->created);
         $total = 0;
@@ -92,6 +105,10 @@ class FakeStripeGateway implements StripeGateway
         ];
         $this->byKey[$idempotencyKey] = $id;
         $this->calls[] = "create:{$id}";
+
+        if ($this->whileCreating !== null) {
+            ($this->whileCreating)($this->sessions[$id]);
+        }
 
         return $this->sessions[$id];
     }

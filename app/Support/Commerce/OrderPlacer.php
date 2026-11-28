@@ -10,6 +10,7 @@ use App\Models\InventoryItem;
 use App\Models\Order;
 use App\Models\OrderEvent;
 use App\Support\Commerce\GiftCards\GiftCards;
+use App\Support\Database\TimestampRange;
 use App\Support\Ownership;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,11 @@ use Illuminate\Support\Facades\DB;
  */
 class OrderPlacer
 {
+    /**
+     * About 190 years: past any date kept, and far short of the number of minutes at which date arithmetic wraps round to the past.
+     */
+    private const LONGEST_WINDOW_MINUTES = 100_000_000;
+
     public function __construct(
         private readonly OrderPricer $pricer,
         private readonly InventoryReserver $inventory,
@@ -83,8 +89,10 @@ class OrderPlacer
         ?string $idempotencyKey = null,
         ?callable $accept = null,
     ): Order {
+        $window = min((int) config('commerce.checkout.payment_window_minutes', 60), self::LONGEST_WINDOW_MINUTES);
+
         try {
-            return DB::transaction(function () use ($cart, $customer, $provider, $input, $idempotencyKey, $accept) {
+            return DB::transaction(function () use ($cart, $customer, $provider, $input, $idempotencyKey, $accept, $window) {
                 // Two checkouts racing for the last use of a discount code take turns here: the second
                 // waits for the first to commit, then counts again and finds the code used up.
                 if ($cart->coupon_id !== null) {
@@ -130,7 +138,8 @@ class OrderPlacer
                     'shipping_address' => $shippingAddress?->toArray(),
                     'billing_address' => $billingAddress?->toArray(),
                     'placed_at' => now(),
-                    'expires_at' => now()->addMinutes((int) config('commerce.checkout.payment_window_minutes', 60)),
+                    // A very long window would end after the last time the column keeps.
+                    'expires_at' => TimestampRange::nearest(now()->addMinutes($window)),
                     'metadata' => array_filter([
                         'shipping_rate_id' => $pricing->shipping?->id,
                         'shipping_tax' => $pricing->shippingTax->isZero() ? null : $pricing->shippingTax->toDecimal(),

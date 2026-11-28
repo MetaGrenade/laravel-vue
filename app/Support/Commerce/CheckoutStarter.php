@@ -167,6 +167,15 @@ class CheckoutStarter
             $payment->save();
         }
 
+        // The stock is held for as long as the checkout can be paid. A provider that cannot take the window asked for says when its own
+        // ends, and an order that has stopped waiting meanwhile is left as it is.
+        if ($session->expiresAt !== null && $session->expiresAt->getTimestamp() !== $order->expires_at?->getTimestamp()) {
+            Order::query()
+                ->whereKey($order->id)
+                ->where('status', OrderStatus::Pending->value)
+                ->update(['expires_at' => $session->expiresAt]);
+        }
+
         return ['order' => $order, 'url' => $session->redirectUrl];
     }
 

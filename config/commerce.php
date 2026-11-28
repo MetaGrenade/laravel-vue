@@ -50,8 +50,9 @@ return [
         // Allow buying without an account.
         'guest' => (bool) env('COMMERCE_GUEST_CHECKOUT', true),
 
-        // How long stock is held for an unpaid order before it is released.
-        // Stripe Checkout sessions cannot expire sooner than 30 minutes.
+        // How long stock is held for an unpaid order before it is released. Stripe takes a
+        // Checkout session from 30 minutes to 24 hours long, so with Stripe it is held for
+        // 31 minutes at the least and 23 hours 59 minutes at the most.
         'payment_window_minutes' => max(30, EnvNumber::integer('COMMERCE_PAYMENT_WINDOW', 60)),
 
         // Most units of one product or variant in a single cart line.
