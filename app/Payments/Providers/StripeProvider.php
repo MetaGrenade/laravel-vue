@@ -44,6 +44,15 @@ class StripeProvider implements PaymentProvider
     public const KEY = 'stripe';
 
     /**
+     * The soonest and the latest a Checkout Session is told to expire, in minutes from when its order was placed. Stripe takes from
+     * 30 minutes to 24 hours after it creates the session: a minute is left at each end for the time the request takes and for a
+     * server clock that is a little out.
+     */
+    private const SHORTEST_SESSION_MINUTES = 31;
+
+    private const LONGEST_SESSION_MINUTES = 1439;
+
+    /**
      * Webhook events this provider acts on.
      *
      * @var list<string>
@@ -170,6 +179,8 @@ class StripeProvider implements PaymentProvider
             'order_public_id' => $order->public_id,
         ];
 
+        $ends = $this->sessionExpiry($order, $context);
+
         try {
             $session = $this->stripe->createCheckoutSession(array_filter([
                 'mode' => 'payment',
@@ -178,7 +189,7 @@ class StripeProvider implements PaymentProvider
                 'line_items' => $lines,
                 'success_url' => $context->successUrl,
                 'cancel_url' => $context->cancelUrl,
-                'expires_at' => $context->expiresAt->getTimestamp(),
+                'expires_at' => $ends,
                 'locale' => $context->locale,
                 'metadata' => $metadata,
                 'payment_intent_data' => array_filter([
@@ -203,8 +214,23 @@ class StripeProvider implements PaymentProvider
             provider: self::KEY,
             reference: $id,
             redirectUrl: $url,
-            expiresAt: is_numeric($expiresAt) ? Carbon::createFromTimestamp((int) $expiresAt) : $context->expiresAt,
+            expiresAt: Carbon::createFromTimestamp(is_numeric($expiresAt) ? (int) $expiresAt : $ends),
             raw: ['id' => $id, 'status' => Arr::get($session, 'status')],
+        );
+    }
+
+    /**
+     * When the Checkout Session is to end, as a Unix time: when asked, or the nearest Stripe takes. Counted from when the order was
+     * placed and not from now, so that asking again for the same order asks for the same thing: Stripe refuses an idempotency key
+     * that comes back with other parameters.
+     */
+    private function sessionExpiry(Order $order, CheckoutContext $context): int
+    {
+        $placed = $order->placed_at ?? now();
+
+        return max(
+            $placed->copy()->addMinutes(self::SHORTEST_SESSION_MINUTES)->getTimestamp(),
+            min($context->expiresAt->getTimestamp(), $placed->copy()->addMinutes(self::LONGEST_SESSION_MINUTES)->getTimestamp()),
         );
     }
 

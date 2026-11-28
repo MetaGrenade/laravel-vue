@@ -304,7 +304,7 @@ The shop is [commerce.md](commerce.md). Taking payment needs Stripe or Tebex, a 
 | `COMMERCE_CURRENCY` | the value of `CASHIER_CURRENCY`, in capitals | The one currency the shop sells in. Set it before the first price is entered. With Tebex's Checkout API it has to be the store's currency. |
 | `COMMERCE_PROVIDER` | `stripe` | `stripe` or `tebex`: the store-level payment provider. An administrator can choose another under **System settings**, and that choice is used instead. |
 | `COMMERCE_GUEST_CHECKOUT` | `true` | Allow buying without an account. |
-| `COMMERCE_PAYMENT_WINDOW` | `60` | Minutes stock is held for an unpaid order before it is released. At least 30, because Stripe Checkout sessions cannot expire sooner. |
+| `COMMERCE_PAYMENT_WINDOW` | `60` | Minutes stock is held for an unpaid order before it is released. At least 30. With Stripe, a value under 31 counts as 31 and one over 1439 (a day less a minute) as 1439, because a Stripe checkout lasts from 30 minutes to 24 hours. |
 | `COMMERCE_ORDER_PREFIX` | `MF` | The start of the order number, as in `MF-000123`. |
 | `COMMERCE_LOW_STOCK_THRESHOLD` | `5` | Tracked stock at or below this is flagged as low in the admin area. |
 | `COMMERCE_IMAGE_MAX_PIXELS` | `16000000` | The largest product picture accepted, as width times height. 16 million is a 4000 by 4000 photo. It also applies to blog covers and to forum and support pictures. With the GD that comes with PHP, `memory_limit` can allow fewer: with 128 MB, about 8 million ([images.md](images.md#how-much-memory-a-picture-needs)). |
