@@ -17,6 +17,12 @@ final class TimestampRange
 
     public const LAST_YEAR = 2037;
 
+    /**
+     * More days, or months, than the whole range has, and far fewer than the number at which date arithmetic wraps round to the other side
+     * of today. A count from a setting is cut to this before it is added or taken away.
+     */
+    private const MOST_COUNTED = 1_000_000;
+
     public static function holds(CarbonInterface $moment): bool
     {
         return $moment->year >= self::FIRST_YEAR && $moment->year <= self::LAST_YEAR;
@@ -40,5 +46,40 @@ final class TimestampRange
         return $moment->year < self::FIRST_YEAR
             ? $moment->copy()->setDateTime(self::FIRST_YEAR, 1, 1, 0, 0, 0)
             : $moment->copy()->setDateTime(self::LAST_YEAR, 12, 31, 23, 59, 59);
+    }
+
+    /**
+     * The end to store for something that is to last until `$end`: that moment, or the end of the range when it lasts past it. Once the
+     * present is past the range, the moment asked for: cut short, it would end before it began, and what can keep today can keep it.
+     */
+    public static function ending(CarbonInterface $end): CarbonInterface
+    {
+        return $end->year > self::LAST_YEAR && now()->year <= self::LAST_YEAR ? self::nearest($end) : $end;
+    }
+
+    /** The end to store for something that lasts `$days` from now ({@see self::ending()}). */
+    public static function daysFromNow(int $days): CarbonInterface
+    {
+        return self::ending(now()->addDays(min($days, self::MOST_COUNTED)));
+    }
+
+    /**
+     * `$days` before now, for deleting what is older: never before the range begins, as nothing the site keeps is older than that. A later
+     * moment is left as it is, whatever its year.
+     */
+    public static function daysAgo(int $days): CarbonInterface
+    {
+        return self::notBeforeTheRange(now()->subDays(min($days, self::MOST_COUNTED)));
+    }
+
+    /** The same for whole months: the start of the month `$months` before this one. */
+    public static function monthsAgo(int $months): CarbonInterface
+    {
+        return self::notBeforeTheRange(now()->startOfMonth()->subMonths(min($months, self::MOST_COUNTED)));
+    }
+
+    private static function notBeforeTheRange(CarbonInterface $moment): CarbonInterface
+    {
+        return $moment->year < self::FIRST_YEAR ? self::nearest($moment) : $moment;
     }
 }

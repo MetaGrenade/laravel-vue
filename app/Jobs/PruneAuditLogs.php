@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Support\Database\TimestampRange;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -28,7 +29,7 @@ class PruneAuditLogs implements ShouldQueue
             return;
         }
 
-        $cutoff = now()->subDays($days);
+        $cutoff = TimestampRange::daysAgo($days);
 
         // In chunks: one huge delete would hold locks on a table that every admin request writes to.
         do {

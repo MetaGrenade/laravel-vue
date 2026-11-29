@@ -259,7 +259,7 @@ A product can deliver **files** once it is paid for. Staff add them on the produ
 
 **How customers download.** The order page (signed link for guests, or signed in) lists the files with a **short-lived signed link** for each (`COMMERCE_DOWNLOAD_LINK_MINUTES`, 30 by default; a fresh one every time the page is opened or refreshes while payment is confirmed), and the receipt email sends them to that page rather than carrying a link that would go stale. The download route checks the signature, then the grant and the file, and **spends one of the file's downloads in a single conditional update**, so two requests racing for the last one cannot both get it. A file missing from the disk, or switched off, is refused *without* using a download up. Files are always sent as an attachment of no particular type (`application/octet-stream`, `nosniff`, `no-store`), never shown or run in the browser, and the route is rate limited per order. A disk that is not local (S3) hands out its own short-lived link after the checks.
 
-**Limits.** Each file can be downloaded `COMMERCE_DOWNLOAD_LIMIT` times per order (10; `0` for no limit), and access can end `COMMERCE_DOWNLOAD_EXPIRY_DAYS` days after payment (`0`, the default, for ever). The expiry is fixed when the order is paid; the limit is read when a file is downloaded. Staff can reset the counts, revoke access and restore it from the order page, and each is written to the order's history.
+**Limits.** Each file can be downloaded `COMMERCE_DOWNLOAD_LIMIT` times per order (10; `0` for no limit), and access can end `COMMERCE_DOWNLOAD_EXPIRY_DAYS` days after payment (`0`, the default, for ever). The expiry is fixed when the order is paid, and one that would fall after 2037 is stored as the end of 2037, the last whole year MySQL and MariaDB can keep. The limit is read when a file is downloaded. Staff can reset the counts, revoke access and restore it from the order page, and each is written to the order's history.
 
 **Refunds.** A refund **in full** ends the downloads (the order's payment status becomes *refunded*); a partial refund leaves them. If that refund later fails, the downloads come back. Access staff revoked by hand is never restored by a refund.
 
@@ -406,7 +406,7 @@ Prices are `decimal(10,2)` columns, but all arithmetic is done on integers in `A
 | `COMMERCE_DOWNLOAD_DISK` | `local` | Disk digital files are kept on. It must be private: they are served only through the download route. |
 | `COMMERCE_DOWNLOAD_MAX_KB` | `102400` | Largest file, in kilobytes (PHP's `upload_max_filesize` and `post_max_size` must allow it too). |
 | `COMMERCE_DOWNLOAD_LIMIT` | `10` | Downloads of each file allowed per order; `0` for no limit. |
-| `COMMERCE_DOWNLOAD_EXPIRY_DAYS` | `0` | Days after payment that downloads stop working; `0` for never. |
+| `COMMERCE_DOWNLOAD_EXPIRY_DAYS` | `0` | Days after payment that downloads stop working; `0` for never. No later than the end of 2037. |
 | `COMMERCE_DOWNLOAD_LINK_MINUTES` | `30` | How long a download link on the order page works. |
 | `COMMERCE_GIFT_CARDS` | `true` | Accept gift cards at checkout (`false` hides the box; cards and balances are kept). |
 | `COMMERCE_WISHLIST_MAX` | `200` | Most products one customer can save. |

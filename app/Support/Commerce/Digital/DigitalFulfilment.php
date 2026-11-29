@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProductFile;
 use App\Support\Commerce\OrderLifecycle;
+use App\Support\Database\TimestampRange;
 
 /**
  * What a paid order owes in digital goods: the right to download the files of each line that has
@@ -41,7 +42,7 @@ class DigitalFulfilment
         $delivering = ProductFile::query()->whereIn('product_id', $productIds)->distinct()->pluck('product_id')->map(fn ($id) => (int) $id)->all();
 
         $days = (int) config('commerce.downloads.expires_after_days', 0);
-        $expires = $days > 0 ? now()->addDays($days) : null;
+        $expires = $days > 0 ? TimestampRange::daysFromNow($days) : null;
         $created = 0;
 
         /** @var OrderItem $item */

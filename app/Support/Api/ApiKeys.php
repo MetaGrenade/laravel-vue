@@ -5,6 +5,7 @@ namespace App\Support\Api;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
 use App\Notifications\ApiKeyCreated;
+use App\Support\Database\TimestampRange;
 use App\Support\EmailVerification;
 use App\Support\Security\SignInMethods;
 use Carbon\CarbonInterface;
@@ -398,7 +399,7 @@ class ApiKeys
      */
     private function mint(User $user, string $name, array $scopes, ?int $days, ?int $hourlyLimit, ?int $dailyLimit, ?CarbonInterface $limitsSetByStaffAt): NewAccessToken
     {
-        $key = $user->createToken($name, $scopes, $days === null ? null : now()->addDays($days));
+        $key = $user->createToken($name, $scopes, $days === null ? null : TimestampRange::daysFromNow($days));
 
         if ($hourlyLimit !== null || $dailyLimit !== null) {
             $key->accessToken->forceFill([
