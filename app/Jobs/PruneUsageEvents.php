@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\UsageEvent;
+use App\Support\Database\TimestampRange;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -26,7 +27,7 @@ class PruneUsageEvents implements ShouldQueue
         }
 
         // The start of the month `$months` ago, so that a month is never cut in half: the last few months always have all their events.
-        $cutoff = now()->startOfMonth()->subMonths($months);
+        $cutoff = TimestampRange::monthsAgo($months);
 
         // In chunks of ids: one huge delete would hold locks on a table that is being written to by every API request.
         do {

@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\SearchQuery;
 use App\Models\SearchQueryAggregate;
+use App\Support\Database\TimestampRange;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Query\Builder;
@@ -29,7 +30,7 @@ class AggregateSearchQueryStats implements ShouldQueue
     public function handle(): void
     {
         $windowDays = (int) config('search.queries.aggregation_window_days', 30);
-        $cutoff = $windowDays > 0 ? now()->subDays($windowDays) : null;
+        $cutoff = $windowDays > 0 ? TimestampRange::daysAgo($windowDays) : null;
 
         $terms = SearchQuery::query()
             ->toBase()

@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\SearchQuery;
+use App\Support\Database\TimestampRange;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -21,7 +22,7 @@ class PruneSearchQueryLogs implements ShouldQueue
             return;
         }
 
-        $cutoff = now()->subDays($retentionDays);
+        $cutoff = TimestampRange::daysAgo($retentionDays);
 
         SearchQuery::query()
             ->where('created_at', '<', $cutoff)

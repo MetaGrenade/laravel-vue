@@ -156,6 +156,8 @@ Every request made with a key is a row in `token_logs`: the route and method, th
 | `sign_in.scopes` | The scopes a key gets when `abilities` is not sent: a comma separated list from the scopes above, or `*` for every scope (how it used to be). Empty means `profile:read`. | `API_SIGN_IN_SCOPES` (`profile:read`) |
 | `sign_in.expiry_days` | How long the key lasts, in days. Empty or `0` means no end, where the site allows keys that never end (otherwise `keys.default_expiry_days`). | `API_SIGN_IN_EXPIRY_DAYS` (90) |
 
+**A key given a number of days ends no later than the end of 2037**, however many were asked for: MySQL and MariaDB can keep no time after January 2038. This is so for keys made in Settings too.
+
 A client that needs more than that sends `abilities` (any scopes the site has, or `*`): these are only the defaults. The response says what the key can do and when it ends:
 
 ```json

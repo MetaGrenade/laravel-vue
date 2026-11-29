@@ -139,7 +139,7 @@ class OrderPlacer
                     'billing_address' => $billingAddress?->toArray(),
                     'placed_at' => now(),
                     // A very long window would end after the last time the column keeps.
-                    'expires_at' => TimestampRange::nearest(now()->addMinutes($window)),
+                    'expires_at' => TimestampRange::ending(now()->addMinutes($window)),
                     'metadata' => array_filter([
                         'shipping_rate_id' => $pricing->shipping?->id,
                         'shipping_tax' => $pricing->shippingTax->isZero() ? null : $pricing->shippingTax->toDecimal(),

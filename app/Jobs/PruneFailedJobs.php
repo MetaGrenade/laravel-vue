@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Support\Database\TimestampRange;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -39,6 +40,6 @@ class PruneFailedJobs implements ShouldQueue
         }
 
         // The storage deletes in chunks of its own (1,000 at a time), so a backlog is not one statement that holds the table.
-        $failer->prune(now()->subDays($days));
+        $failer->prune(TimestampRange::daysAgo($days));
     }
 }

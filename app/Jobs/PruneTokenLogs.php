@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\TokenLog;
+use App\Support\Database\TimestampRange;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -29,7 +30,7 @@ class PruneTokenLogs implements ShouldQueue
             return;
         }
 
-        $cutoff = now()->subDays($days);
+        $cutoff = TimestampRange::daysAgo($days);
 
         // In chunks: one huge delete would hold locks on a table that every request made with a key writes to.
         do {

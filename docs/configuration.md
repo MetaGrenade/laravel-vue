@@ -166,7 +166,7 @@ All three of the cache, the sessions and the queue can use it ([redis.md](redis.
 | `API_KEYS_MAX` | `10` | How many keys that can still be used one person may have at a time ([api-keys.md](api-keys.md)). Revoked and expired keys do not count. |
 | `API_KEYS_ALLOW_NO_EXPIRY` | `true` | Whether a person may make a key that never expires. |
 | `API_SIGN_IN_SCOPES` | `profile:read` | The scopes of a key made by `POST /api/v1/auth/token` when the request does not ask for any: a list, or `*` for every scope. |
-| `API_SIGN_IN_EXPIRY_DAYS` | `90` | How long that key lasts. Empty or `0` is no end, where `API_KEYS_ALLOW_NO_EXPIRY` allows it. |
+| `API_SIGN_IN_EXPIRY_DAYS` | `90` | How long that key lasts. Empty or `0` is no end, where `API_KEYS_ALLOW_NO_EXPIRY` allows it. A key given a number of days ends no later than the end of 2037. |
 | `API_TOKEN_LOG_RETENTION_DAYS` | `30` | How many days the log of requests made with an API key is kept (Admin → Tokens; [api-keys.md](api-keys.md#the-request-log)). `0` keeps it for ever. Whatever number is chosen, a key's hourly and daily limits are not affected: they count the last day of it, and pruning never reaches that far. |
 | `CSP_ENABLED` | `true` | Send the Content Security Policy ([security-headers.md](security-headers.md)). |
 | `CSP_REPORT_ONLY` | `false` | Send it as report-only: the browser reports what it would have blocked and blocks nothing. For trying a change. |
@@ -310,7 +310,7 @@ The shop is [commerce.md](commerce.md). Taking payment needs Stripe or Tebex, a 
 | `COMMERCE_IMAGE_MAX_PIXELS` | `16000000` | The largest product picture accepted, as width times height. 16 million is a 4000 by 4000 photo. It also applies to blog covers and to forum and support pictures. With the GD that comes with PHP, `memory_limit` can allow fewer: with 128 MB, about 8 million ([images.md](images.md#how-much-memory-a-picture-needs)). |
 | `COMMERCE_DOWNLOAD_MAX_KB` | `102400` | The largest digital file, in kilobytes (100 MB). PHP's `upload_max_filesize` and `post_max_size` must allow it too. |
 | `COMMERCE_DOWNLOAD_LIMIT` | `10` | How many times a customer can download each file of an order. `0` is no limit. |
-| `COMMERCE_DOWNLOAD_EXPIRY_DAYS` | `0` | How many days after payment downloads stop working. `0` is never. |
+| `COMMERCE_DOWNLOAD_EXPIRY_DAYS` | `0` | How many days after payment downloads stop working. `0` is never. An end after 2037 is stored as the end of 2037. |
 | `COMMERCE_DOWNLOAD_LINK_MINUTES` | `30` | How long a download link on the order page works. The page makes a new one each time it is opened. |
 | `COMMERCE_WISHLIST_MAX` | `200` | The most products one customer can save. |
 | `COMMERCE_REVIEWS` | `true` | Allow and show product reviews. |

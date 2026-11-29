@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Support\Database\TimestampRange;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -31,7 +32,7 @@ class PruneReadNotifications implements ShouldQueue
             return;
         }
 
-        $cutoff = now()->subDays($days);
+        $cutoff = TimestampRange::daysAgo($days);
 
         // In chunks: one huge delete would hold locks on a table that is written to whenever a member is notified or reads the bell.
         // A notification that has not been read has no `read_at`, and a missing time is not before any date, so it is never in the list.
