@@ -5,6 +5,7 @@ namespace App\Support\Forum;
 use App\Models\ForumBoard;
 use App\Models\ForumPrefix;
 use App\Models\ForumThread;
+use App\Support\Text\XmlText;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 
@@ -88,7 +89,7 @@ class ForumFeed
             'entries' => $entries,
         ])->render();
 
-        return response($xml, 200, [
+        return response(XmlText::clean($xml), 200, [
             'Content-Type' => 'application/atom+xml; charset=UTF-8',
         ]);
     }

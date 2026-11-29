@@ -60,4 +60,40 @@ class BlogFeedTest extends TestCase
         $thirdEntry = $xml->entry[2];
         $this->assertSame(route('blogs.view', ['slug' => $olderPost->slug]), (string) $thirdEntry->link['href']);
     }
+
+    public function test_a_character_xml_cannot_hold_is_a_space_and_the_feed_still_reads(): void
+    {
+        Blog::factory()->published()->create([
+            'title' => "Release\x0Bnotes",
+            'excerpt' => "What changed\x02and why",
+            'published_at' => Carbon::now()->subDay(),
+        ]);
+
+        $response = $this->get(route('blogs.feed'))->assertOk();
+
+        $before = libxml_use_internal_errors(true);
+        $xml = simplexml_load_string($response->getContent());
+        libxml_clear_errors();
+        libxml_use_internal_errors($before);
+
+        $this->assertNotFalse($xml, 'Feed response should be valid XML.');
+        $this->assertSame('Release notes', (string) $xml->entry[0]->title);
+        $this->assertSame('What changed and why', trim((string) $xml->entry[0]->summary));
+    }
+
+    public function test_an_excerpt_is_given_as_text_so_a_tag_in_it_is_read_as_typed(): void
+    {
+        // The excerpt is typed into a plain box and shown as typed on the site. Called `html`, a feed reader takes `<video>` for an
+        // element and the words are not read.
+        Blog::factory()->published()->create([
+            'excerpt' => 'How to use the <video> tag, and Q&A',
+            'published_at' => Carbon::now()->subDay(),
+        ]);
+
+        $xml = simplexml_load_string($this->get(route('blogs.feed'))->assertOk()->getContent());
+
+        $this->assertNotFalse($xml);
+        $this->assertSame('text', (string) $xml->entry[0]->summary['type']);
+        $this->assertSame('How to use the <video> tag, and Q&A', trim((string) $xml->entry[0]->summary));
+    }
 }

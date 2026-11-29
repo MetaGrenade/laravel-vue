@@ -15,6 +15,7 @@ use App\Support\Localization\DateFormatter;
 use App\Support\Search\LikePattern;
 use App\Support\Seo\Seo;
 use App\Support\Spam\CommentGuard;
+use App\Support\Text\XmlText;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
@@ -225,7 +226,7 @@ class BlogController extends Controller
             'entries' => $entries,
         ])->render();
 
-        return response($xml, 200, [
+        return response(XmlText::clean($xml), 200, [
             'Content-Type' => 'application/atom+xml; charset=UTF-8',
         ]);
     }
