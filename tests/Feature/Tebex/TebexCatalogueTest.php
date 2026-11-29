@@ -329,6 +329,91 @@ class TebexCatalogueTest extends TestCase
         $this->assertSame(0, TebexPackage::query()->listed()->count());
     }
 
+    // --- Expiry dates -----------------------------------------------------------------------------
+
+    /**
+     * The fixture's first package, with this expiry date.
+     */
+    private function fakeTebexExpiring(string $date): void
+    {
+        $this->fakeTebex($this->tebexCategoriesChanged(function (array $categories) use ($date) {
+            $categories[0]['packages'][0]['expiration_date'] = $date;
+
+            return $categories;
+        }));
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function expiryDates(): array
+    {
+        return [
+            'one in UTC' => ['2027-06-01T12:00:00+00:00', '2027-06-01 12:00:00'],
+            'one east of UTC, as the same moment' => ['2027-06-01T12:00:00+05:00', '2027-06-01 07:00:00'],
+            'one west of UTC, as the same moment' => ['2027-06-01T12:00:00-08:00', '2027-06-01 20:00:00'],
+            'the last second of the range' => ['2037-12-31T23:59:59+00:00', '2037-12-31 23:59:59'],
+            'one past what a timestamp holds' => ['2038-01-20T00:00:00+00:00', '2037-12-31 23:59:59'],
+            'one far off' => ['9999-12-31T23:59:59+00:00', '2037-12-31 23:59:59'],
+            'one past the range only in UTC' => ['2037-12-31T23:00:00-05:00', '2037-12-31 23:59:59'],
+            'one inside the range only in UTC' => ['2038-01-01T02:00:00+05:00', '2037-12-31 21:00:00'],
+            'one from before the range' => ['1960-01-01T00:00:00+00:00', '1971-01-01 00:00:00'],
+            'a date of all zeros' => ['0000-00-00 00:00:00', '1971-01-01 00:00:00'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('expiryDates')]
+    public function an_expiry_date_is_kept_as_one_the_database_can_hold(string $sent, string $kept): void
+    {
+        $this->fakeTebexExpiring($sent);
+
+        $run = $this->sync();
+
+        $this->assertSame(TebexSync::OK, $run->status, (string) $run->error);
+        $this->assertSame($kept, DB::table('tebex_packages')->where('tebex_id', 50001)->value('expires_at'));
+        $this->assertSame(3, TebexPackage::query()->count(), 'the other packages are copied too');
+    }
+
+    #[Test]
+    public function a_package_that_expires_past_the_range_is_on_sale_and_one_from_before_it_is_not(): void
+    {
+        $this->fakeTebexExpiring('2099-01-01T00:00:00+00:00');
+        $this->sync();
+
+        $this->assertNull($this->package(50001)->whyNotForSale());
+        $this->assertTrue(TebexPackage::query()->onSale()->where('tebex_id', 50001)->exists());
+
+        $this->fakeTebexExpiring('1960-01-01T00:00:00+00:00');
+        $this->sync();
+
+        $this->assertSame('is no longer available', $this->package(50001)->whyNotForSale());
+        $this->assertFalse(TebexPackage::query()->onSale()->where('tebex_id', 50001)->exists());
+    }
+
+    #[Test]
+    public function a_date_cut_to_the_range_is_not_a_change_on_the_next_run(): void
+    {
+        $this->fakeTebexExpiring('2099-01-01T00:00:00+00:00');
+        $this->sync();
+
+        $this->travel(5)->minutes();
+        $run = $this->sync();
+
+        $this->assertEquals(['created' => 0, 'updated' => 0, 'unchanged' => 3, 'removed' => 0], $run->counts['packages']);
+    }
+
+    #[Test]
+    public function words_that_are_no_date_leave_the_package_without_one(): void
+    {
+        $this->fakeTebexExpiring('whenever');
+
+        $run = $this->sync();
+
+        $this->assertSame(TebexSync::OK, $run->status, (string) $run->error);
+        $this->assertNull($this->package(50001)->expires_at);
+    }
+
     // --- Failing safely ---------------------------------------------------------------------------
 
     #[Test]

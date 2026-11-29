@@ -6,6 +6,8 @@ use App\Models\TebexCategory;
 use App\Models\TebexPackage;
 use App\Models\TebexSync;
 use App\Models\User;
+use App\Support\Database\TimestampRange;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -358,17 +360,24 @@ class TebexCatalogue
         return number_format(round((float) $value, 2), 2, '.', '');
     }
 
-    private function date(mixed $value): ?Carbon
+    /**
+     * A date from Tebex, as one the shop can keep: the same moment on the site's clock (the database keeps no offset), and inside what
+     * the column holds, since MySQL and MariaDB refuse the rest and one refused date would fail the whole run. A date before the range
+     * becomes its start, so the package stays ended; one past it is cut to its end, as for anything that is to last until then.
+     */
+    private function date(mixed $value): ?CarbonInterface
     {
         if (! is_string($value) || $value === '') {
             return null;
         }
 
         try {
-            return Carbon::parse($value);
+            $moment = Carbon::parse($value)->setTimezone(config('app.timezone'));
         } catch (Throwable) {
             return null;
         }
+
+        return $moment->year < TimestampRange::FIRST_YEAR ? TimestampRange::nearest($moment) : TimestampRange::ending($moment);
     }
 
     /**

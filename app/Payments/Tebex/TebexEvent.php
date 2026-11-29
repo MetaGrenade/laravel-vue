@@ -404,7 +404,8 @@ final class TebexEvent
         }
 
         try {
-            return Carbon::parse($value);
+            // On the site's clock: the database keeps the time of day it is given and drops the offset it came with.
+            return Carbon::parse($value)->setTimezone(config('app.timezone'));
         } catch (InvalidFormatException) {
             return null;
         }
