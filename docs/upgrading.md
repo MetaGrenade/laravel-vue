@@ -273,7 +273,7 @@ Now only an administrator can give the role, or change the role, an administrato
 2. Each administrator's email address and linked sign-ins (**Admin → Users → Edit**) and API keys (**Admin → Tokens**).
 3. **Admin → Discord mappings**: a mapping of `admin` made earlier is still there and still works. Delete it unless you meant it.
 4. **Admin → Access control**: the roles still have their own names.
-5. The [audit log](audit-log.md) has what was changed under `/acp`. Changes to Discord mappings were never recorded.
+5. The [audit log](audit-log.md) has what was changed under `/acp`. It has nothing that an earlier build changed on the Discord pages.
 
 ### Staff accounts and giving permissions
 
@@ -430,6 +430,7 @@ Behaviour that was different in an earlier build and is different now. The CHANG
 | **A download or an API key that would last past 2037 ends on 31 December 2037.** | `COMMERCE_DOWNLOAD_EXPIRY_DAYS` and `API_SIGN_IN_EXPIRY_DAYS` could ask for a date MySQL and MariaDB cannot keep. A paid order then stayed unpaid, because the payment could not be recorded, and signing in over the API was a 500. SQLite and PostgreSQL kept such dates; what they saved stays. | Nothing. An order that was paid and stayed unpaid for this is completed when the job that expires unpaid orders next asks Stripe about it (it needs the scheduler and a queue worker; `php artisan commerce:expire-orders` does it at once). |
 | **A Stripe checkout ends from 31 minutes to 23 hours 59 minutes after its order.** | The setting went to Stripe as it was, and Stripe takes a checkout of 30 minutes to 24 hours: a longer `COMMERCE_PAYMENT_WINDOW` asked for one it does not take, and 30 asked for the very least, which the time the request takes falls short of. | Nothing. If you hold unpaid orders for more than a day, with Stripe they are now released after a day. |
 | **The cache tables hold times after 2038.** | `cache.expiration` and `cache_locks.expiration` were 32-bit. From 22 January 2028 nothing could be kept forever in a database cache on MySQL, MariaDB or PostgreSQL: no support ticket could be opened and `queue:restart` failed. | Nothing: `migrate` widens them. A cache table of your own has to be widened by hand ([The database cache after January 2028](#the-database-cache-after-january-2028)). |
+| **Changes on the Discord pages are in the audit log.** | Adding, changing or deleting a role mapping, and asking for a sync or a retry, left no entry. What was done on an earlier build is still not there. | Nothing, unless you took `web` out of `discord.admin_middleware`: put it back ([What is recorded](audit-log.md#what-is-recorded)). |
 | **New colours, type and logo.** | The interface, the logo and every icon in `public/` follow the MetaForger design. | If you changed any of them, read [theming.md](theming.md) before you check out the new code. |
 
 ## If you changed the code
