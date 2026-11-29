@@ -12,6 +12,7 @@ use App\Support\Forum\ForumFeed;
 use App\Support\WebsiteSections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use SimpleXMLElement;
 use Tests\TestCase;
 
 /**
@@ -106,6 +107,48 @@ class ForumFeedTest extends TestCase
         $this->assertSame(route('forum.threads.show', [$help, $kept[ForumFeed::LATEST]]), (string) $xml->entry[0]->link['href']);
     }
 
+    public function test_a_character_xml_cannot_hold_is_a_space_and_the_feed_still_reads(): void
+    {
+        // Text pasted from another program can carry these. XML 1.0 has no way to write one, so a reader refuses the whole
+        // document, with every other thread in it.
+        $author = User::factory()->create();
+        $board = $this->board("Help\x1Bdesk", 'help-board');
+        $prefix = ForumPrefix::create(['name' => "New\x08here", 'slug' => 'new', 'color' => 'slate', 'position' => 1]);
+
+        $this->thread($board, $author, "Line one\x0BLine two\x01end", Carbon::parse('2026-04-02 09:00:00'), $prefix, "Page one\x0CPage two\u{FFFE}end");
+        $this->thread($board, $author, 'Another thread', Carbon::parse('2026-04-01 09:00:00'));
+
+        foreach ([route('forum.feed'), route('forum.boards.feed', $board)] as $address) {
+            $response = $this->get($address)->assertOk();
+            $xml = $this->read($response->getContent());
+
+            $this->assertCount(2, $xml->entry);
+            $this->assertSame('New here: Line one Line two end', (string) $xml->entry[0]->title);
+            $this->assertSame('Page one Page two end', trim((string) $xml->entry[0]->summary));
+            $this->assertSame('Help desk', (string) $xml->entry[0]->category['label']);
+            $this->assertSame('Another thread', (string) $xml->entry[1]->title);
+        }
+
+        $this->assertSame(config('app.name').' Forum: Help desk', (string) $this->read((string) $this->get(route('forum.boards.feed', $board))->getContent())->title);
+    }
+
+    public function test_a_thread_a_member_posts_with_such_a_character_does_not_stop_the_feed(): void
+    {
+        // Through the form: nothing on the way in takes the character out, so the feed has to.
+        $board = $this->board('Help', 'help-board');
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('forum.threads.store', $board), ['title' => "Pasted\x0Btitle\x02here", 'body' => "<p>Pasted\x02body</p>"])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertSame("Pasted\x0Btitle\x02here", ForumThread::query()->sole()->title);
+
+        $xml = $this->read((string) $this->get(route('forum.feed'))->assertOk()->getContent());
+
+        $this->assertSame('Pasted title here', (string) $xml->entry[0]->title);
+    }
+
     public function test_the_feed_is_missing_when_the_forum_is_off(): void
     {
         $sections = WebsiteSections::defaults();
@@ -114,6 +157,24 @@ class ForumFeedTest extends TestCase
 
         $this->get(route('forum.feed'))->assertNotFound();
         $this->get('/forum/help-board/feed')->assertNotFound();
+    }
+
+    /** The document as a feed reader takes it: whole, or not at all. */
+    private function read(string $document): SimpleXMLElement
+    {
+        $before = libxml_use_internal_errors(true);
+
+        try {
+            $xml = simplexml_load_string($document);
+            $why = trim((string) (libxml_get_errors()[0]->message ?? ''));
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($before);
+        }
+
+        $this->assertNotFalse($xml, 'The feed is not XML: '.$why);
+
+        return $xml;
     }
 
     private function board(string $title, string $slug): ForumBoard

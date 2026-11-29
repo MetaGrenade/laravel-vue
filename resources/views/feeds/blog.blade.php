@@ -11,7 +11,7 @@
             <id>{{ $entry['link'] }}</id>
             <link href="{{ $entry['link'] }}" />
             @if (!empty($entry['excerpt']))
-                <summary type="html">{{ $entry['excerpt'] }}</summary>
+                <summary type="text">{{ $entry['excerpt'] }}</summary>
             @endif
             <published>{{ $entry['published_at'] }}</published>
             <updated>{{ $entry['updated_at'] }}</updated>
