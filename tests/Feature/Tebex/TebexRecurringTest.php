@@ -414,6 +414,22 @@ class TebexRecurringTest extends TestCase
     }
 
     #[Test]
+    public function a_moment_with_another_offset_is_kept_as_the_same_moment(): void
+    {
+        [$order, $payment] = $this->start();
+
+        $this->recurring('recurring-payment.started', $order, $payment, ['next_payment_at' => '2027-01-01T00:00:00+05:00'], '2026-11-01T12:00:00+05:00')->assertOk();
+
+        $this->assertSame('2026-12-31 19:00:00', $this->subscription()->next_payment_at->toDateTimeString());
+
+        // Sent an hour after that one, by a clock in UTC: the newer of the two, though the time it carries reads earlier.
+        $this->recurring('recurring-payment.renewed', $order, $payment, ['fail_count' => 2], '2026-11-01T08:00:00+00:00')->assertOk();
+
+        $this->assertSame(2, $this->subscription()->fail_count);
+        $this->assertSame('2026-11-01 08:00:00', $this->subscription()->last_event_at->toDateTimeString());
+    }
+
+    #[Test]
     public function a_delivery_with_no_date_is_applied(): void
     {
         [$order, $payment] = $this->start();
