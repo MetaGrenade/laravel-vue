@@ -2,13 +2,14 @@
 
 Every change somebody makes in the admin area is written to an **audit log**: who made it, what it was done to, what changed (as it was and as it became), where from, and whether it worked. Staff read it in **Admin → Audit log**.
 
-> **Status:** built: the log (append-only), recording for every change under `acp/`, before-and-after detail for accounts, roles, permissions, settings, plans, coupons, gift cards, orders, refunds and API tokens, the viewer with filters and a per-account view, retention, the permission, and every page staff open while [viewing as a customer](impersonation.md). **Not built:** recording staff actions made outside the admin area; a tamper-evident chain; export (see [not built](#not-built)).
+> **Status:** built: the log (append-only), recording for every change under `acp/` and on the Discord staff routes, before-and-after detail for accounts, roles, permissions, settings, plans, coupons, gift cards, orders, refunds, API tokens and Discord role mappings, the viewer with filters and a per-account view, retention, the permission, and every page staff open while [viewing as a customer](impersonation.md). **Not built:** recording staff actions made outside the admin area; a tamper-evident chain; export (see [not built](#not-built)).
 
 ## What is recorded
 
-A **POST, PUT, PATCH or DELETE to an address under `acp/`**, by somebody who is signed in. One entry for each request, written when it ends.
+A **POST, PUT, PATCH or DELETE to an address under `acp/`, or to the [Discord companion](discord-companion.md)'s staff routes**, by somebody who is signed in. One entry for each request, written when it ends.
 
 - **It recognises the address, not the route group.** `AuditAdminActions` is in the `web` group and looks at the URL, so a route added to the admin area later is covered without anybody having to tag it. A test checks every admin write route is under it.
+- **The Discord staff routes are not under `acp/`.** They belong to the companion package, under `discord/admin/` (`DISCORD_ADMIN_ROUTE_PREFIX`), and what staff change there is recorded the same way: adding, changing or deleting a role mapping (with what it was and what it became), asking to sync a member (in that member's history) and asking to retry failed syncs. For the two syncs, *succeeded* means the site took the request, not that a role changed in Discord, and a dry run is told apart only by `dry_run` among the fields sent. A test fails if the package offers staff a change that has no name in the log.
 - **Looking at a page is not recorded.** (Only changes are, with one exception: every page staff open while [viewing as a customer](impersonation.md), which is the whole point of a view being on record.)
 - **Not recorded:** a request nobody was signed in for (that is a bot, not an admin), and one that matches no route.
 - **Recorded as *denied*:** somebody signed in who is refused (`403`), whether it is a member of staff without the permission or a customer trying an admin address. Somebody trying the admin area is worth knowing about.
@@ -19,7 +20,7 @@ A **POST, PUT, PATCH or DELETE to an address under `acp/`**, by somebody who is 
 | Field | What it holds |
 |---|---|
 | `actor_id`, `actor_label` | Who did it, and what they were called then (`Ada Admin (ada@example.com)`). Plain columns, not foreign keys: the log outlives the accounts it is about. |
-| `event` | What was done, from the route's name without `acp.`: `users.ban`, `commerce.orders.refunds.store`. Plain names for the common ones are in `config/audit.php`. |
+| `event` | What was done, from the route's name without `acp.`: `users.ban`, `commerce.orders.refunds.store`. The Discord routes have no names, so theirs are `discord.role-mappings.store`, `.update` and `.destroy`, `discord.sync.user` and `discord.sync.retry`. Plain names for the common ones are in `config/audit.php`. |
 | `outcome` | `succeeded`; `failed` (it did not validate, ended with an error to read, or crashed: a `4xx` or `5xx`, or a redirect back with errors); `denied` (a `403`). Only what *this* request flashed counts: an error flashed by the request before says nothing about this one. |
 | `subject_type`, `subject_id`, `subject_label` | What it was done to: the first record the address names, and what it was called then. |
 | accounts (`audit_log_accounts`) | **Every** account it concerns, one row each (the person themselves, the owner of an order, the person a token is on): the account the address names, and the owner of each record that changed. A bulk action that bans fifty people concerns fifty accounts. This is what **Admin → Users → Audit log** filters on: everything done on one person's account, including as one of a bulk action. It does not stop at `max_changes`: the entry *describes* the first hundred changes but is in all fifty histories. |
@@ -44,7 +45,7 @@ While an entry is open, the models listed under `models` in `config/audit.php` a
 - **A request that changes a great deal** (a bulk action) keeps the first `max_changes` (100) and says how many it did not (`changes_not_kept`). The accounts it concerns are all kept, whether or not their change is among those described, so nobody's history leaves it out.
 - **Nothing is recorded for a change made when no entry is open,** so the same model changed by a customer or a job is not an "admin action".
 
-Listed by default: accounts (`User`), `Role`, `Permission`, `SystemSetting`, subscription plans, entitlements, coupons, gift cards, orders, refunds and API tokens. To add another, add its class to `models`.
+Listed by default: accounts (`User`), `Role`, `Permission`, `SystemSetting`, subscription plans, entitlements, coupons, gift cards, orders, refunds, API tokens and Discord role mappings. To add another, add its class to `models`.
 
 ### Roles and permissions
 
@@ -80,6 +81,7 @@ An entry holds the **address and browser** of a member of staff, and the **nickn
 - Run `php artisan migrate` (one new table, `audit_logs`).
 - Run `php artisan db:seed --class=RolePermissionSeeder` so the `audit.acp.view` permission exists and admins have it. Admins can open the page without it (they pass every permission check), but the **Audit log** link in the admin menu follows the permission, and other staff need it to be given.
 - The log starts from the day it is deployed. Nothing before it was recorded.
+- Earlier builds recorded nothing that was changed on the Discord pages.
 
 ## Not built
 
@@ -90,4 +92,4 @@ An entry holds the **address and browser** of a member of staff, and the **nickn
 
 ## Testing
 
-`tests/Feature/Audit/AuditLogTest.php` (what is recorded, outcomes, roles, settings, secrets, coverage), `AuditLogViewerTest.php` (who may look, filters, paging), `PruneAuditLogsTest.php`; `tests/Feature/Database/AuditLogsMigrationTest.php`.
+`tests/Feature/Audit/AuditLogTest.php` (what is recorded, outcomes, roles, settings, secrets, coverage), `DiscordAuditTest.php` (the Discord staff routes), `AuditLogViewerTest.php` (who may look, filters, paging), `PruneAuditLogsTest.php`; `tests/Feature/Database/AuditLogsMigrationTest.php`.

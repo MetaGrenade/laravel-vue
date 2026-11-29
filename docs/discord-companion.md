@@ -46,7 +46,7 @@ Think about who can hand out the mapped Discord role on your server: for the sit
 
 The rules for the Discord pages are `App\Http\Middleware\RestrictDiscordAdminChanges`, the last entry of `admin_middleware`. The package runs the list it finds there, so if you published your own `config/discord.php` or changed the list, keep that entry.
 
-These changes are **not** in the [audit log](audit-log.md), which records writes under `/acp` only.
+Every change on these pages is in the [audit log](audit-log.md), refused ones too: a mapping with what it was and what it became, and a sync of one member in that member's history. The log is written by middleware of the `web` group, so keep `web` in the list as well.
 
 ### Sync dead-letter queue (operators)
 

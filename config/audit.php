@@ -11,6 +11,7 @@ use App\Models\SubscriptionPlan;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Support\Config\EnvNumber;
+use MetaForge\Discord\Models\DiscordRoleMapping;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -21,8 +22,9 @@ return [
     | The admin audit log
     |--------------------------------------------------------------------------
     |
-    | Every change a signed-in person makes in the admin area (a POST, PUT, PATCH or DELETE to an `acp/` address) is written to the
-    | `audit_logs` table: who, what, to what, from where, and whether it worked. See docs/audit-log.md.
+    | Every change a signed-in person makes in the admin area (a POST, PUT, PATCH or DELETE to an `acp/` address, or to the Discord
+    | pages' staff routes) is written to the `audit_logs` table: who, what, to what, from where, and whether it worked. See
+    | docs/audit-log.md.
     |
     | `retention_days` is how long entries are kept: 0 keeps them for ever. The log is append-only, and pruning (the daily
     | `PruneAuditLogs` job) is the only thing that deletes from it.
@@ -62,6 +64,7 @@ return [
         Order::class => ['label' => 'public_id'],
         Refund::class => ['label' => 'id'],
         PersonalAccessToken::class => ['label' => 'name', 'ignore' => ['updated_at', 'last_used_at'], 'hide' => ['token']],
+        DiscordRoleMapping::class => ['label' => 'spatie_role_name'],
     ],
 
     // An attribute whose name contains one of these is hidden, whatever the model says (so is `token` and anything ending `_token`): a
@@ -78,7 +81,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | An action is named by its route (`acp.users.ban` is `users.ban`). These give the ones people look for a plain name; any other
-    | reads as its route name.
+    | reads as its route name. The Discord ones have no route names: `App\Support\Audit\DiscordStaffChanges` names them.
     |
     */
 
@@ -116,6 +119,11 @@ return [
         'billing.plans.update' => 'Changed a subscription plan',
         'billing.plans.destroy' => 'Deleted a subscription plan',
         'billing.webhooks.replay' => 'Ran a payment webhook again',
+        'discord.role-mappings.store' => 'Added a Discord role mapping',
+        'discord.role-mappings.update' => 'Changed a Discord role mapping',
+        'discord.role-mappings.destroy' => 'Deleted a Discord role mapping',
+        'discord.sync.user' => 'Asked to sync a member\'s Discord roles',
+        'discord.sync.retry' => 'Asked to retry failed Discord role syncs',
         'users.impersonate' => 'Tried to start viewing as a customer',
         'impersonation.started' => 'Started viewing as a customer',
         'impersonation.viewed' => 'Opened a page while viewing as a customer',
