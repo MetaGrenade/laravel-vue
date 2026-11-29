@@ -79,7 +79,7 @@ An entry holds the **address and browser** of a member of staff, and the **nickn
 ## Upgrading
 
 - Run `php artisan migrate` (one new table, `audit_logs`).
-- Run `php artisan db:seed --class=RolePermissionSeeder` so the `audit.acp.view` permission exists and admins have it. Admins can open the page without it (they pass every permission check), but the **Audit log** link in the admin menu follows the permission, and other staff need it to be given.
+- Run `php artisan db:seed --class=RolePermissionSeeder` so the `audit.acp.view` permission exists and admins have it. Admins see the page and its **Audit log** link in the admin menu without it (they pass every permission check); other staff need it to be given.
 - The log starts from the day it is deployed. Nothing before it was recorded.
 - Earlier builds recorded nothing that was changed on the Discord pages.
 

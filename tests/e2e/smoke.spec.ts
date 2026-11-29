@@ -939,6 +939,36 @@ test.describe('staff', () => {
         await expect(page.getByText(member.email)).toBeVisible();
     });
 
+    test('an administrator is shown the links and buttons of permissions their role does not list', async ({ page }) => {
+        // The browser is given the names of the permissions a person has been given. The server goes by the role for an administrator, and a
+        // permission that an upgrade adds is in no list until the role seeder has run: the page is served here with the list emptied, as it
+        // would be then. The second time the role is changed too, which shows that the page goes by what is changed here.
+        let role = 'admin';
+        const pageData = /(<script data-page="app" type="application\/json">)(.*?)(<\/script>)/s;
+        await page.route('**/acp/tokens', async (route) => {
+            const response = await route.fetch();
+            const body = (await response.text()).replace(pageData, (_, open, json, close) => {
+                const data = JSON.parse(json);
+                data.props.auth.permissions = [];
+                data.props.auth.user.roles = [{ ...data.props.auth.user.roles[0], name: role }];
+
+                return open + JSON.stringify(data).replace(/</g, '\\u003C') + close;
+            });
+            await route.fulfill({ response, body });
+        });
+
+        await signIn(page, admin.email);
+        await page.goto('/acp/tokens');
+        await expect(page.getByRole('link', { name: 'Audit log' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Create Token' })).toBeVisible();
+
+        role = 'moderator';
+        await page.reload();
+        await expect(page.getByRole('link', { name: 'Dashboard' }).first()).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Audit log' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Create Token' })).toHaveCount(0);
+    });
+
     test('an administrator makes a key for a member found by typing, and its secret is shown once', async ({ page }) => {
         await signIn(page, admin.email);
         await page.goto('/acp/tokens');

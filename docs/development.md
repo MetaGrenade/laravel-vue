@@ -64,7 +64,7 @@ Then point `.env` at them. Unless `DB_DATABASE` and `DB_PASSWORD` are set in `.e
   ```
 
   Use the colour tokens (`bg-card`, `text-muted-foreground` and so on) and not raw colours ([Theming](theming.md)).
-- **Roles and permissions in the interface.** Guard what is shown with the composables; the server still decides what is allowed:
+- **Roles and permissions in the interface.** Guard what is shown with the composables; the server still decides what is allowed. `hasPermission` is true for an administrator whatever it asks about, as the server's checks are:
 
   ```ts
   const { hasRole } = useRoles();
