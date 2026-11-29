@@ -2,6 +2,7 @@
 
 namespace App\Support\Audit;
 
+use App\Http\Middleware\RefuseImpossibleIds;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use MetaForge\Discord\Http\Controllers\Admin\RoleMappingController;
@@ -47,11 +48,11 @@ class DiscordStaffChanges
 
         $audit->event($event);
 
-        // The controller takes the member as a number, so nothing has looked them up. As a number here too: `007` is member 7, and
-        // PostgreSQL refuses to compare with one longer than its column holds.
+        // The controller takes the member as a number, so nothing has looked them up. What is no number names nobody, as the check
+        // that refuses it (it runs after this) reads it: `1abc` cast to a number would be member 1. `007` is member 7.
         $id = $request->route()?->parameter('userId');
 
-        if (is_string($id)) {
+        if (is_string($id) && RefuseImpossibleIds::couldBeAnId($id)) {
             /** @var class-string<Model> $users */
             $users = config('discord.user_model');
             $member = $users::query()->find((int) $id);

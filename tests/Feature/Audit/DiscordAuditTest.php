@@ -9,13 +9,16 @@ use App\Support\Audit\Audit;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Auth\Middleware\Authorize;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Route as RegisteredRoute;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use MetaForge\Discord\Http\Controllers\Admin\RoleMappingController;
+use MetaForge\Discord\Http\Controllers\Admin\SyncAdminController;
 use MetaForge\Discord\Jobs\SyncUserDiscordRolesJob;
 use MetaForge\Discord\Models\DiscordRoleMapping;
 use PHPUnit\Framework\Attributes\Test;
@@ -214,13 +217,72 @@ class DiscordAuditTest extends TestCase
     #[TestWith(['99999999999999999999'])]
     public function asking_to_sync_nobody_is_recorded_as_failed_with_nobody_named(string $id): void
     {
-        $this->actingAs($this->admin())->postJson("/discord/admin/sync/users/{$id}")->assertNotFound();
+        $admin = $this->admin();
+        $lookedUp = [];
+        // A number too long to be one would be cast to the biggest there is, and must not be looked up as that.
+        DB::listen(function (QueryExecuted $query) use (&$lookedUp) {
+            if (in_array(PHP_INT_MAX, $query->bindings, true)) {
+                $lookedUp[] = $query->sql;
+            }
+        });
+
+        $this->actingAs($admin)->postJson("/discord/admin/sync/users/{$id}")->assertNotFound();
+
+        $this->assertSame([], $lookedUp);
+        $entry = $this->entry();
+        $this->assertSame('discord.sync.user', $entry->event);
+        $this->assertSame(AuditLog::FAILED, $entry->outcome);
+        $this->assertNull($entry->subject_type);
+        $this->assertSame(0, $entry->accounts()->count());
+    }
+
+    /**
+     * The package's own address takes digits only, so this does not reach it: nothing answers, and there is no entry.
+     */
+    #[Test]
+    public function the_packages_address_does_not_take_a_member_number_with_anything_else_in_it(): void
+    {
+        $member = User::factory()->create();
+
+        $this->actingAs($this->admin())->postJson("/discord/admin/sync/users/{$member->id}abc")->assertNotFound();
+
+        $this->assertSame(0, AuditLog::query()->count());
+    }
+
+    /**
+     * An address that does take it, as a changed route of the package's, or one serving its controller somewhere else, could. The number
+     * is refused after the log has seen the request, so the log has to read it as that check does.
+     */
+    #[Test]
+    #[TestWith(['', 'abc'])]
+    #[TestWith(['', '.5'])]
+    #[TestWith(['', 'e0'])]
+    #[TestWith(['%20', ''])]
+    #[TestWith(['+', ''])]
+    public function text_that_only_starts_like_a_member_number_names_nobody(string $before, string $after): void
+    {
+        Route::middleware(['web', 'auth'])->post('elsewhere/sync/{userId}', [SyncAdminController::class, 'syncUser']);
+        $member = User::factory()->create();
+
+        $this->actingAs($this->admin())->postJson("/elsewhere/sync/{$before}{$member->id}{$after}")->assertNotFound();
 
         $entry = $this->entry();
         $this->assertSame('discord.sync.user', $entry->event);
         $this->assertSame(AuditLog::FAILED, $entry->outcome);
         $this->assertNull($entry->subject_type);
         $this->assertSame(0, $entry->accounts()->count());
+        Queue::assertNothingPushed();
+    }
+
+    #[Test]
+    public function a_member_synced_from_another_address_is_named_with_leading_zeros_too(): void
+    {
+        Route::middleware(['web', 'auth'])->post('elsewhere/sync/{userId}', [SyncAdminController::class, 'syncUser']);
+        $member = User::factory()->create();
+
+        $this->actingAs($this->admin())->postJson("/elsewhere/sync/00{$member->id}")->assertOk();
+
+        $this->assertSame([User::class, $member->id], [$this->entry()->subject_type, $this->entry()->subject_id]);
     }
 
     #[Test]

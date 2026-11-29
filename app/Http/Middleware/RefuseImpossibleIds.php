@@ -61,8 +61,11 @@ class RefuseImpossibleIds
         return $next($request);
     }
 
-    /** Digits, and no more of them than a database's biggest number (and PHP's) has. Leading zeros do not change a number. */
-    private static function couldBeAnId(string $value): bool
+    /**
+     * Digits, and no more of them than a database's biggest number (and PHP's) has. Leading zeros do not change a number. Anything
+     * that reads a number from an address before this has run asks this too.
+     */
+    public static function couldBeAnId(string $value): bool
     {
         return ctype_digit($value) && filter_var(ltrim($value, '0') ?: '0', FILTER_VALIDATE_INT) !== false;
     }
