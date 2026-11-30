@@ -290,6 +290,9 @@ const removeSocialLink = (index: number) => {
                         <div v-if="status === 'verification-link-sent'" class="mt-2 text-sm font-medium text-success">
                             We've sent a verification email to your new address. Please check your inbox.
                         </div>
+                        <div v-else-if="status === 'verification-link-not-sent'" role="alert" class="mt-2 text-sm font-medium text-destructive">
+                            The verification email could not be sent. Please try again later.
+                        </div>
                     </div>
 
                     <div class="flex items-center gap-4">

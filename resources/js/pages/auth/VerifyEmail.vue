@@ -29,6 +29,13 @@ const submit = () => {
         >
             {{ t('auth.verify_email.link_sent') }}
         </div>
+        <div
+            v-else-if="status === 'verification-link-not-sent'"
+            role="alert"
+            class="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-center text-sm font-medium text-destructive"
+        >
+            {{ t('auth.verify_email.link_not_sent') }}
+        </div>
 
         <form @submit.prevent="submit" class="space-y-6 text-center">
             <Button :disabled="form.processing" variant="secondary">
