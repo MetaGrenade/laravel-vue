@@ -40,6 +40,10 @@ You can choose any colour. The layout picks what goes on it so that it can still
 
 **The header** is a table with the badge and the name, each a link to the site. A link cannot hold a table (the renderer takes the table out of it), so do not wrap them in one.
 
+## Addresses nothing is sent to
+
+No email goes to an address ending in `@oauth.local`, which the site makes up for a member whose provider gave none ([Social login](social-login.md)). `app/Listeners/SkipMadeUpAddresses.php` is asked about every message before it leaves, a notification or not, and takes such an address off it; a message with nobody else on it is not sent, and with `MAIL_MAILER=log` it is not written to the log either.
+
 ## Writing a notification
 
 Use `MailMessage` as the notifications here do: `greeting()`, `line()`, `action()`. Do **not** call `->view()`, `->markdown()` or `->theme()`: that is a layout of its own, and a test fails when a notification does.
@@ -66,7 +70,7 @@ and open `mail.html`. Mail apps differ more than browsers do: check one that is 
 
 ## Testing
 
-`tests/Feature/Mail/BrandedMailTest.php` renders messages (and the real notifications, and Laravel's own) through the layout and checks the header, the colour of the button, the badge and links, the logo, the footer, the plain-text version, the dark styles, that markup in the name or footer is shown as text and not run, that a colour or logo that is not one cannot get into the page, and that no notification picks a layout of its own. `tests/Feature/Mail/MailBrandTest.php` covers what the settings may be and the contrast.
+`tests/Feature/Mail/BrandedMailTest.php` renders messages (and the real notifications, and Laravel's own) through the layout and checks the header, the colour of the button, the badge and links, the logo, the footer, the plain-text version, the dark styles, that markup in the name or footer is shown as text and not run, that a colour or logo that is not one cannot get into the page, and that no notification picks a layout of its own. `tests/Feature/Mail/MailBrandTest.php` covers what the settings may be and the contrast. `tests/Feature/Mail/MadeUpAddressMailTest.php` sends to made-up and real addresses.
 
 ## Not built
 
