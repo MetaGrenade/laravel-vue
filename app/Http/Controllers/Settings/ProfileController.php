@@ -60,9 +60,9 @@ class ProfileController extends Controller
         $this->tellThePreviousAddress($request, $user, $previousEmail);
 
         if ($user instanceof MustVerifyEmail) {
-            $user->sendEmailVerificationNotification();
+            $sent = $user->sendEmailVerificationNotification();
 
-            return to_route('profile.edit')->with('status', 'verification-link-sent');
+            return to_route('profile.edit')->with('status', $sent ? 'verification-link-sent' : 'verification-link-not-sent');
         }
 
         return to_route('profile.edit');

@@ -15,6 +15,8 @@ use App\Support\Search\CascadedDocuments;
 use App\Support\Search\DocumentsLeaving;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,7 +31,9 @@ use Illuminate\Notifications\Notification as BaseNotification;
 use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Billable;
 use Laravel\Sanctum\HasApiTokens;
+use SensitiveParameter;
 use Spatie\Permission\Traits\HasRoles;
+use Throwable;
 
 /**
  * @property CarbonInterface|null $banned_at
@@ -73,6 +77,42 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function routeNotificationForMail(BaseNotification $notification): string
     {
         return $notification instanceof EmailAddressChanged ? $notification->oldEmail : (string) $this->email;
+    }
+
+    /**
+     * The email that asks the member to verify their address.
+     *
+     * @return bool whether the mailer took it
+     */
+    public function sendEmailVerificationNotification(): bool
+    {
+        return $this->sendWhileTheyWait(new VerifyEmail);
+    }
+
+    /**
+     * The email with the link that sets a new password. The form answers the same when it cannot be sent: an error would only ever be
+     * seen for an address that has an account.
+     */
+    public function sendPasswordResetNotification(#[SensitiveParameter] $token): void
+    {
+        $this->sendWhileTheyWait(new ResetPassword($token));
+    }
+
+    /**
+     * Sends an email during the request that asked for it. A mail server that fails must not end that request, which has already made or
+     * changed the account: the failure is reported, and the member can ask for the email again.
+     */
+    private function sendWhileTheyWait(BaseNotification $notification): bool
+    {
+        try {
+            $this->notify($notification);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return false;
+        }
+
+        return true;
     }
 
     protected static function booted(): void

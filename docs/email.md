@@ -44,6 +44,12 @@ You can choose any colour. The layout picks what goes on it so that it can still
 
 No email goes to an address ending in `@oauth.local`, which the site makes up for a member whose provider gave none ([Social login](social-login.md)). `app/Listeners/SkipMadeUpAddresses.php` is asked about every message before it leaves, a notification or not, and takes such an address off it; a message with nobody else on it is not sent, and with `MAIL_MAILER=log` it is not written to the log either.
 
+## When an email cannot be sent
+
+The notifications of the site are queued: the worker sends them, and one that fails is tried again as often as its `--tries` allows, then kept as a failed job ([Deployment](deployment.md)).
+
+Two emails are sent while the request waits: "verify your email" and the password reset link. If the mailer fails, **the request goes on** and the failure is written to the log. A sign-up is completed and a changed address stays changed. Asking for the verification email again, and changing the address in Settings → Profile (where verification is required), say that it was not sent, and the member can ask again. **The reset form answers as it always does**, so that it cannot be used to find out which addresses have accounts: the log is where you learn of it. A new reset link can be asked for after a minute.
+
 ## Writing a notification
 
 Use `MailMessage` as the notifications here do: `greeting()`, `line()`, `action()`. Do **not** call `->view()`, `->markdown()` or `->theme()`: that is a layout of its own, and a test fails when a notification does.
@@ -70,7 +76,7 @@ and open `mail.html`. Mail apps differ more than browsers do: check one that is 
 
 ## Testing
 
-`tests/Feature/Mail/BrandedMailTest.php` renders messages (and the real notifications, and Laravel's own) through the layout and checks the header, the colour of the button, the badge and links, the logo, the footer, the plain-text version, the dark styles, that markup in the name or footer is shown as text and not run, that a colour or logo that is not one cannot get into the page, and that no notification picks a layout of its own. `tests/Feature/Mail/MailBrandTest.php` covers what the settings may be and the contrast. `tests/Feature/Mail/MadeUpAddressMailTest.php` sends to made-up and real addresses.
+`tests/Feature/Mail/BrandedMailTest.php` renders messages (and the real notifications, and Laravel's own) through the layout and checks the header, the colour of the button, the badge and links, the logo, the footer, the plain-text version, the dark styles, that markup in the name or footer is shown as text and not run, that a colour or logo that is not one cannot get into the page, and that no notification picks a layout of its own. `tests/Feature/Mail/MailBrandTest.php` covers what the settings may be and the contrast. `tests/Feature/Mail/MadeUpAddressMailTest.php` sends to made-up and real addresses. `tests/Feature/Mail/MailServerFailureTest.php` takes the mail server away from the sign-ups, the changed address, the second verification email and the reset form.
 
 ## Not built
 

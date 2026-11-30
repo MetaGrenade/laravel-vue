@@ -82,6 +82,7 @@ return [
         'title' => 'Verify email',
         'description' => 'Please verify your email address by clicking on the link we just emailed to you.',
         'link_sent' => 'A new verification link has been sent to the email address you provided during registration.',
+        'link_not_sent' => 'The verification email could not be sent. Please try again later.',
         'resend' => 'Resend verification email',
         'log_out' => 'Log out',
     ],
