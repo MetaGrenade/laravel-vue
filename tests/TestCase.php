@@ -6,6 +6,7 @@ use App\Support\Ownership;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Foundation\Testing\WithCachedRoutes;
+use Illuminate\Support\Facades\Http;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -22,6 +23,11 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // A request the test has not faked is an error and is not sent: phpunit.xml blanks the credentials a developer's .env holds, and
+        // this covers a test that sets some itself and forgets Http::fake(). It reaches Laravel's HTTP client only; the clients of Pusher,
+        // Stripe and Meilisearch are their own (docs/development.md, "Outside services in a test run").
+        Http::preventStrayRequests();
 
         // The app only logs a lazy load, and only locally (AppServiceProvider), so a page that asks one query per row goes unnoticed.
         // In the suite it is a failure: it throws where it happens, and is noted so that a catch that swallows the exception still

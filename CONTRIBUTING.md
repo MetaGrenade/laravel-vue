@@ -55,7 +55,7 @@ CI (`.github/workflows`) runs the suite on SQLite, MySQL 8 and PostgreSQL 16, th
 
 **When you add a page to `docs/`**, list it in [docs/README.md](docs/README.md) under the group it belongs to, with a line that says what it is for. `DocsIndexTest` fails for a page that is not there.
 
-**When you add a setting to `config/`** that reads `env()`, add its key to [docs/configuration.md](docs/configuration.md) in the same change. `ConfigurationDocsTest` fails for a key that page does not mention.
+**When you add a setting to `config/`** that reads `env()`, add its key to [docs/configuration.md](docs/configuration.md) in the same change. `ConfigurationDocsTest` fails for a key that page does not mention. If it is a credential, or switches on a call to an outside service, blank it in `phpunit.xml` as well, so that no test uses the one in your `.env` ([how](docs/development.md#outside-services-in-a-test-run)).
 
 **When you add or update a dependency**, run `npm run licences:check`. A new package makes `THIRD-PARTY-NOTICES.md` out of date: run `npm run licences:notices` and commit the file with the dependency. A package under a licence the project does not allow fails the check; that is a decision to make and write down, see [docs/licences.md](docs/licences.md).
 
