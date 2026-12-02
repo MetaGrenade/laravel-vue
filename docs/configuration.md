@@ -58,6 +58,8 @@ These are the settings that are different on a live site from a machine that is 
 | `MODERATION_CONTACT` | — | Where a member can ask about a warning or a ban: an email address or a web address. It is added to the emails they are sent and to what a banned member is told when they try to sign in ([moderation.md](moderation.md)). |
 | `FORUM_INDEX_CACHE_TTL` | `300` | Seconds the forum's front page (the boards with their counts, the trending threads, the latest posts) is kept before it is worked out again. |
 
+**There is no time zone setting.** The site runs on UTC (`config/app.php` says so): every time is stored in UTC and shown in the viewer's own zone, the times in the scheduler (`php artisan schedule:list`, the nightly clean-ups, the digests at 08:00) are UTC whatever zone the server is in, and the month that usage is counted by ([usage.md](usage.md#the-month)) is a UTC month. A line `APP_TIMEZONE=...` in `.env` is not read.
+
 ## The database
 
 | Key | Default | What it does |

@@ -149,7 +149,7 @@ Use `redis` in place of `database` when `QUEUE_CONNECTION=redis`. **It has to be
 * * * * * cd /var/www/metaforger && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-Run it on **one** machine only: the scheduled jobs are not locked against each other, so two servers would do each of them twice. `php artisan schedule:list` shows what it will run and when.
+Run it on **one** machine only: the scheduled jobs are not locked against each other, so two servers would do each of them twice. `php artisan schedule:list` shows what it will run and when. Every time there is UTC, whatever zone the server is set to: the site always runs on UTC ([configuration.md](configuration.md#the-application)), so the nightly clean-ups at 00:30 to 04:00 and the digests at 08:00 are those hours in UTC.
 
 **11. Check it** (see [Checking a deploy](#checking-a-deploy)).
 
