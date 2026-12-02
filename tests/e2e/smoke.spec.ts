@@ -1166,4 +1166,58 @@ test.describe('staff', () => {
         await row.getByRole('button', { name: 'Delete' }).click();
         await expect(row).toHaveCount(0);
     });
+
+    test('when Discord does not give the role list the page says so, shows the mappings meanwhile, and asks again on request', async ({ page }) => {
+        // What the companion package answers when Discord cannot be reached (502 with a message), and an answer that is a whole error page.
+        // The first answer is held back, to see what the page does while Discord is slow. Nothing here asks Discord: a test cannot reach it.
+        let asked = 0;
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+
+        await page.route('**/discord/admin/discord-roles', async (route) => {
+            asked += 1;
+
+            if (asked === 1) {
+                await held;
+
+                return route.fulfill({ status: 502, json: { message: 'Could not reach Discord: cURL error 28: Operation timed out' } });
+            }
+
+            if (asked === 2) {
+                return route.fulfill({ status: 502, json: { message: `<html>${'Bad gateway page. '.repeat(60)}</html>` } });
+            }
+
+            return route.fulfill({ json: { data: [{ id: '4242424242', name: 'Moderators' }] } });
+        });
+
+        await signIn(page, admin.email);
+        await page.goto('/acp/discord/role-mappings');
+
+        const roles = page.getByLabel('Discord role');
+        const problem = page.getByRole('alert').filter({ hasText: 'The Discord roles could not be loaded' });
+
+        // Discord has not answered yet, and the site's own mappings are not kept waiting for it.
+        await expect(roles.locator('option', { hasText: 'Loading Discord roles…' })).toHaveCount(1);
+        await expect(page.getByText('Loading…', { exact: true })).toBeHidden();
+        await expect(problem).toHaveCount(0);
+
+        // It fails: the page says why, offers another try, and the dropdown says it has nothing to offer.
+        release();
+        await expect(problem).toContainText('Could not reach Discord: cURL error 28');
+        await expect(roles.locator('option', { hasText: 'Discord roles unavailable' })).toHaveCount(1);
+        await expect(roles).toHaveAccessibleDescription(/could not be loaded/);
+
+        // Again, and the answer is a whole page: it is cut short.
+        await problem.getByRole('button', { name: 'Try again' }).click();
+        await expect(problem).toContainText('Bad gateway page.');
+        await expect(problem).not.toContainText('Bad gateway page. '.repeat(25));
+
+        // The third time Discord answers: the message goes and the role is offered.
+        await problem.getByRole('button', { name: 'Try again' }).click();
+        await expect(roles.locator('option', { hasText: 'Moderators' })).toHaveCount(1);
+        await expect(problem).toHaveCount(0);
+        expect(asked).toBe(3);
+    });
 });
