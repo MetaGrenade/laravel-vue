@@ -68,7 +68,7 @@ On a route, `usage:exports` does what `usage:api-calls` does. An unknown meter n
 
 ## The month
 
-Usage is added up per **calendar month in the application's time zone** (`APP_TIMEZONE`, UTC by default), and the count starts again at the start of the next. It is not each subscription's own billing period: those start on the day someone subscribed, and Cashier does not store them (it asks Stripe each time). Nothing here bills by the period yet, and a calendar month is the same for everybody. `App\Support\Usage\UsagePeriod` is the one place that would change when the periods are lined up, which needs the dates from Stripe's subscription webhooks.
+Usage is added up per **calendar month in UTC**, the zone the site runs on ([configuration.md](configuration.md#the-application): there is no setting for another), and the count starts again at the start of the next. It is not each subscription's own billing period: those start on the day someone subscribed, and Cashier does not store them (it asks Stripe each time). Nothing here bills by the period yet, and a calendar month is the same for everybody. `App\Support\Usage\UsagePeriod` is the one place that would change when the periods are lined up, which needs the dates from Stripe's subscription webhooks.
 
 ## Privacy and retention
 
@@ -89,7 +89,7 @@ The hook is there: `App\Events\UsageRecorded` is dispatched for every use that i
 | An API caller gets a 429 *You have reached this month's limit* | They have used what their plan gives. **Billing → Metered usage** shows it; raise the amount on the plan (**Billing → Plans → Gives**), or set `BILLING_API_OVERAGE=allow` to stop refusing. It starts again at the start of the month. |
 | A subscriber's billing page says *No limit on your account* | Their plan does not give the `api-calls` entitlement. On an existing site, run the plan seeder or set it by hand (see above). |
 | Counts are lower than expected | A request that failed on the server's side or was rate limited is not counted, and a ledger that could not be written to is reported in the log (*the ledger*) and the request goes on. |
-| The count starts again at the "wrong" time | The month is the site's calendar month (`APP_TIMEZONE`), shown in each viewer's time. |
+| The count starts again at the "wrong" time | The month is the calendar month in UTC, shown in each viewer's time: for someone west of Greenwich it starts the evening before. |
 | `usage_events` keeps growing | The scheduler is not running, so `PruneUsageEvents` is not. |
 
 ## Testing

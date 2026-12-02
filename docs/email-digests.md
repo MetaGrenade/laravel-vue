@@ -8,7 +8,7 @@ A member can have community email gathered into one message a day, instead of an
 
 **Settings → Notifications.** Forum updates, blog activity, and direct messages each have **Daily digest**. It is off until it is turned on. Email for that area has to be on as well. A notice in the site, and a browser alert, still arrive at once.
 
-What would have been an email waits. At 08:00, in the site's timezone, one email goes out with what was waiting. Each area lists the latest twenty lines. A line past that is counted ("And 3 earlier updates") and is not written out. At most one hundred lines wait per area; anything after that is only in the site.
+What would have been an email waits. At 08:00 UTC (the site's zone: it is the same for everybody, whatever zone a member has chosen), one email goes out with what was waiting. Each area lists the latest twenty lines. A line past that is counted ("And 3 earlier updates") and is not written out. At most one hundred lines wait per area; anything after that is only in the site.
 
 The words somebody else wrote are shown as words. A title that looks like a link does not become one. Each line links to the update, and the email links to the notification settings.
 
