@@ -111,6 +111,12 @@ Then point `.env` at them. Unless `DB_DATABASE` and `DB_PASSWORD` are set in `.e
 
 Checking your work (`vendor/bin/pint`, `composer analyse`, `php artisan test`, `npm run lint:check`, `npm run types:check`, `npm run format:check` and the rest) is in [CONTRIBUTING.md](../CONTRIBUTING.md#checks). Tests use an in-memory SQLite database whatever `.env` says, so they never touch your data.
 
+## Outside services in a test run
+
+A test run reads `.env`, and yours may hold the keys of real services. `phpunit.xml` sets each of those to nothing, or to a made-up value, with `force="true"`, so neither `.env` nor your shell can change it: Pusher and Ably, Stripe, Discord (the bot, its webhooks and its channels), Tebex, Meilisearch, the mail server, Slack and Papertrail logging, and S3. Broadcasting and logs go to `storage/logs`, mail to the array driver and uploads to the local disk. On top of that, `Tests\TestCase` refuses a request of Laravel's HTTP client that a test has not faked: it is an error, and nothing is sent. The clients of Pusher, Stripe and Meilisearch are their own, and for them the blank settings are what counts.
+
+A test that needs a service to look set up gives it made-up settings with `config([...])` and fakes what it would send. When a config file starts to read a new credential, add `<env name="THE_NAME" value="" force="true"/>` to `phpunit.xml`: [`tests/Feature/TestsStayOffRealServicesTest.php`](../tests/Feature/TestsStayOffRealServicesTest.php) fails until you do, and the [browser tests](e2e-tests.md) blank whatever is blank there. The tests in `tests/Live` talk to a real Meilisearch or Redis on purpose: `php artisan test` does not run them, and they take the address from settings of their own ([CONTRIBUTING.md](../CONTRIBUTING.md#testing-on-redis)).
+
 ## Memory of a test run
 
 The whole suite runs in one PHP process, and `phpunit.xml` allows it 512 MB. PHP keeps part of every file it compiles until the process ends, so a file that is compiled again for every test is paid for thousands of times. The route files were such files: they left about 31 KB behind for every test that boots the application. `Tests\TestCase` therefore uses Laravel's `WithCachedRoutes`: the route files are read for the first application of a run, and every later one is given the same routes compiled, as a site has them after `php artisan optimize`.

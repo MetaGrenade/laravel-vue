@@ -21,7 +21,6 @@
         <!-- The whole suite runs in one process whose memory grows with every test, and a few tests (a picture with too many pixels)
              allocate a lot at once, so a php.ini that allows 256M no longer holds the run. -->
         <ini name="memory_limit" value="512M"/>
-        <env name="BROADCAST_CONNECTION" value="log"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
@@ -29,19 +28,67 @@
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="DB_URL" value=""/>
-        <!-- A provider's button is offered only when its credentials are set, so the sign-in tests that use a fake provider need some.
-             The tests of "no credentials" blank them (tests/Feature/OAuthProvidersTest.php). -->
-        <env name="GOOGLE_CLIENT_ID" value="phpunit-google-client"/>
-        <env name="GOOGLE_CLIENT_SECRET" value="phpunit-google-secret"/>
-        <env name="DISCORD_CLIENT_ID" value="phpunit-discord-client"/>
-        <env name="DISCORD_CLIENT_SECRET" value="phpunit-discord-secret"/>
-        <env name="STEAM_API_KEY" value="phpunit-steam-key"/>
-        <env name="MAIL_MAILER" value="array"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
-        <env name="SEARCH_DRIVER" value="database" force="true"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+
+        <!-- A test run reads .env, and a developer's .env can hold the keys of real services. Every setting that would let a test reach
+             one is made blank or harmless below, whatever .env or the shell says (force). A new one belongs here too:
+             tests/Feature/TestsStayOffRealServicesTest.php fails for a credential that a config file reads and this file leaves alone,
+             and the browser suites blank what is blank here (tests/e2e/serve.mjs). See docs/development.md. -->
+        <env name="BROADCAST_CONNECTION" value="log" force="true"/>
+        <env name="FILESYSTEM_DISK" value="local" force="true"/>
+        <env name="LOG_CHANNEL" value="stack" force="true"/>
+        <env name="LOG_STACK" value="single" force="true"/>
+        <env name="MAIL_MAILER" value="array" force="true"/>
+        <env name="SEARCH_DRIVER" value="database" force="true"/>
+        <!-- A provider's button is offered only when its credentials are set, so the sign-in tests that use a fake provider need some.
+             These are made up. The tests of "no credentials" blank them (tests/Feature/OAuthProvidersTest.php). -->
+        <env name="GOOGLE_CLIENT_ID" value="phpunit-google-client" force="true"/>
+        <env name="GOOGLE_CLIENT_SECRET" value="phpunit-google-secret" force="true"/>
+        <env name="DISCORD_CLIENT_ID" value="phpunit-discord-client" force="true"/>
+        <env name="DISCORD_CLIENT_SECRET" value="phpunit-discord-secret" force="true"/>
+        <env name="STEAM_API_KEY" value="phpunit-steam-key" force="true"/>
+        <env name="ABLY_KEY" value="" force="true"/>
+        <env name="AWS_ACCESS_KEY_ID" value="" force="true"/>
+        <env name="AWS_SECRET_ACCESS_KEY" value="" force="true"/>
+        <env name="AWS_BUCKET" value="" force="true"/>
+        <env name="AWS_ENDPOINT" value="" force="true"/>
+        <env name="DISCORD_APPLICATION_ID" value="" force="true"/>
+        <env name="DISCORD_BOT_SHARED_SECRET" value="" force="true"/>
+        <env name="DISCORD_BOT_TOKEN" value="" force="true"/>
+        <env name="DISCORD_FORUM_CROSSPOST_CHANNEL_ID" value="" force="true"/>
+        <env name="DISCORD_FORUM_CROSSPOST_WEBHOOK_URL" value="" force="true"/>
+        <env name="DISCORD_FORUM_RSS_URL" value="" force="true"/>
+        <env name="DISCORD_GUILD_ID" value="" force="true"/>
+        <env name="DISCORD_MODERATION_CHANNEL_ID" value="" force="true"/>
+        <env name="DISCORD_MODERATION_WEBHOOK_URL" value="" force="true"/>
+        <env name="DISCORD_OTEL_EXPORTER_OTLP_ENDPOINT" value="" force="true"/>
+        <env name="DISCORD_SUPPORT_TICKET_CHANNEL_ID" value="" force="true"/>
+        <env name="DISCORD_SUPPORT_TICKET_WEBHOOK_URL" value="" force="true"/>
+        <env name="DISCORD_WEBHOOK_URL" value="" force="true"/>
+        <env name="DISCORD_WELCOME_CHANNEL_ID" value="" force="true"/>
+        <env name="LOG_SLACK_WEBHOOK_URL" value="" force="true"/>
+        <env name="MAIL_PASSWORD" value="" force="true"/>
+        <env name="MAIL_URL" value="" force="true"/>
+        <env name="MAIL_USERNAME" value="" force="true"/>
+        <env name="MEILISEARCH_KEY" value="" force="true"/>
+        <env name="PAPERTRAIL_URL" value="" force="true"/>
+        <env name="POSTMARK_API_KEY" value="" force="true"/>
+        <env name="PUSHER_APP_ID" value="" force="true"/>
+        <env name="PUSHER_APP_KEY" value="" force="true"/>
+        <env name="PUSHER_APP_SECRET" value="" force="true"/>
+        <env name="RESEND_API_KEY" value="" force="true"/>
+        <env name="SLACK_BOT_USER_OAUTH_TOKEN" value="" force="true"/>
+        <env name="STRIPE_CLI_WEBHOOK_SECRET" value="" force="true"/>
+        <env name="STRIPE_KEY" value="" force="true"/>
+        <env name="STRIPE_SECRET" value="" force="true"/>
+        <env name="STRIPE_WEBHOOK_SECRET" value="" force="true"/>
+        <env name="TEBEX_PRIVATE_KEY" value="" force="true"/>
+        <env name="TEBEX_PROJECT_ID" value="" force="true"/>
+        <env name="TEBEX_PUBLIC_TOKEN" value="" force="true"/>
+        <env name="TEBEX_WEBHOOK_SECRET" value="" force="true"/>
     </php>
 </phpunit>

@@ -33,9 +33,21 @@ if (!fs.existsSync(path.join(root, 'public/build/manifest.json'))) {
 
 const database = path.join(root, 'database', databaseName);
 
+// What phpunit.xml blanks so that no test reaches a real service is blank here too: the credentials of Pusher, Stripe, Discord, Tebex
+// and the rest, whatever .env holds. A new service is added there, once.
+const testSettings = fs.readFileSync(path.join(root, 'phpunit.xml'), 'utf8');
+const blanked = testSettings.matchAll(/<env name="([A-Z0-9_]+)" value="" force="true"\/>/g);
+const blank = Object.fromEntries(Array.from(blanked, ([, name]) => [name, '']));
+
+// An empty list would hand every one of them from .env to the server without a word.
+if (!['PUSHER_APP_SECRET', 'STRIPE_SECRET', 'DISCORD_WEBHOOK_URL', 'TEBEX_PRIVATE_KEY'].every((name) => name in blank)) {
+    refuse('phpunit.xml no longer lists the settings to blank in the form this script reads.');
+}
+
 // Everything the application would otherwise take from .env that reaches outside this machine, or this database, is set here.
 const env = {
     ...process.env,
+    ...blank,
     APP_URL: `http://127.0.0.1:${port}`,
     APP_FORCE_HTTPS: 'false',
     DB_CONNECTION: 'sqlite',
@@ -54,12 +66,9 @@ const env = {
     MAIL_MAILER: 'array',
     BROADCAST_CONNECTION: 'log',
     BROADCAST_FORCE_LOG: 'true',
-    PUSHER_APP_ID: '',
-    PUSHER_APP_KEY: '',
-    PUSHER_APP_SECRET: '',
-    STRIPE_KEY: '',
-    STRIPE_SECRET: '',
-    STRIPE_WEBHOOK_SECRET: '',
+    FILESYSTEM_DISK: 'local',
+    LOG_CHANNEL: 'stack',
+    LOG_STACK: 'single',
     // No sign-in provider is set up, whatever .env has: a site with the credentials of a real Google or Discord application would offer
     // the buttons, and the test of "none set, none offered" would depend on whose machine it ran on.
     GOOGLE_CLIENT_ID: '',
