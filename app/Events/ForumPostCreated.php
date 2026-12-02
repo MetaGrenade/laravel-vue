@@ -8,10 +8,19 @@ use App\Support\Text\PlainText;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class ForumPostCreated implements ShouldBroadcastNow
+/**
+ * A reply is out in the thread: the people reading it are told so live.
+ *
+ * It is sent in the request that posted the reply, and it is a nicety: the reply is in the thread, and in the notices and the
+ * reputation that follow it, whether or not this reaches anyone. `ShouldRescue` lets a live update that fails (Pusher cannot be reached,
+ * does not answer, or refuses the call) be reported instead of ending that request in an error page, after the reply was saved and
+ * before the files, the reputation and the Discord crosspost that come after it (docs/realtime.md).
+ */
+class ForumPostCreated implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
     use InteractsWithSockets;
