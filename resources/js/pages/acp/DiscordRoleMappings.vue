@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
+import { CircleAlert } from '@lucide/vue';
 import { toast } from 'vue-sonner';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import AdminLayout from '@/layouts/acp/AdminLayout.vue';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -32,6 +34,12 @@ const discordRoles = ref<DiscordGuildRole[]>([]);
 const loading = ref(true);
 const saving = ref(false);
 
+/** Only a person who can add a mapping uses the roles, and only a site with a server and a bot token can be asked for them. */
+const needsRoles = computed(() => props.discordConfigured && props.canEdit);
+const rolesLoading = ref(needsRoles.value);
+/** Why the roles could not be loaded; null while they have not failed. */
+const rolesError = ref<string | null>(null);
+
 const form = ref({
     spatie_role_name: '',
     discord_role_id: '',
@@ -46,23 +54,53 @@ const discordRoleOptions = computed(() =>
     })),
 );
 
-const loadData = async () => {
+const rolePlaceholder = computed(() => {
+    if (rolesLoading.value) {
+        return 'Loading Discord roles…';
+    }
+
+    return rolesError.value === null ? 'Select Discord role' : 'Discord roles unavailable';
+});
+
+/** What the site said went wrong, cut short: the answer of a proxy that is down can be a whole page. */
+const reasonFor = (error: unknown): string => {
+    const text = error instanceof Error ? error.message.trim() : '';
+
+    if (text === '') {
+        return 'No reason was given.';
+    }
+
+    return text.length > 240 ? `${text.slice(0, 240)}…` : text;
+};
+
+const loadMappings = async () => {
     loading.value = true;
 
     try {
-        const [mappingResponse, rolesResponse] = await Promise.all([
-            discordAdminApi.listRoleMappings(),
-            props.discordConfigured
-                ? discordAdminApi.listDiscordRoles().catch(() => ({ data: [] as DiscordGuildRole[] }))
-                : { data: [] as DiscordGuildRole[] },
-        ]);
-
-        mappings.value = mappingResponse.data;
-        discordRoles.value = rolesResponse.data;
+        mappings.value = (await discordAdminApi.listRoleMappings()).data;
     } catch (error) {
         toast.error(error instanceof Error ? error.message : 'Unable to load Discord role mappings.');
     } finally {
         loading.value = false;
+    }
+};
+
+// Discord is asked on its own, apart from the mappings: it can be slow or down, and the mappings are the site's own.
+const loadRoles = async () => {
+    if (!needsRoles.value) {
+        return;
+    }
+
+    rolesLoading.value = true;
+    rolesError.value = null;
+
+    try {
+        discordRoles.value = (await discordAdminApi.listDiscordRoles()).data;
+    } catch (error) {
+        discordRoles.value = [];
+        rolesError.value = reasonFor(error);
+    } finally {
+        rolesLoading.value = false;
     }
 };
 
@@ -106,7 +144,10 @@ const deleteMapping = async (mapping: DiscordRoleMapping) => {
     }
 };
 
-onMounted(loadData);
+onMounted(() => {
+    loadMappings();
+    loadRoles();
+});
 </script>
 
 <template>
@@ -140,14 +181,28 @@ onMounted(loadData);
                             <select
                                 id="discord-role"
                                 v-model="form.discord_role_id"
+                                :aria-busy="rolesLoading"
+                                :aria-describedby="rolesError === null ? undefined : 'discord-roles-error'"
                                 class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs"
                             >
-                                <option value="" disabled>Select Discord role</option>
+                                <option value="" disabled>{{ rolePlaceholder }}</option>
                                 <option v-for="role in discordRoleOptions" :key="role.value" :value="role.value">
                                     {{ role.label }}
                                 </option>
                             </select>
                         </div>
+                        <Alert v-if="rolesError !== null" id="discord-roles-error" variant="destructive" class="md:col-span-2">
+                            <CircleAlert class="size-4" />
+                            <AlertTitle>The Discord roles could not be loaded</AlertTitle>
+                            <AlertDescription>
+                                <p>{{ rolesError }}</p>
+                                <p>
+                                    The mappings you already have are not affected. Check that the bot token and the server ID are right and that this
+                                    site can reach Discord, then try again.
+                                </p>
+                                <Button type="button" variant="outline" size="sm" class="mt-2" @click="loadRoles">Try again</Button>
+                            </AlertDescription>
+                        </Alert>
                         <div class="flex items-center gap-2">
                             <Switch id="sync-to" v-model="form.sync_to_discord" />
                             <Label for="sync-to">Sync to Discord</Label>
