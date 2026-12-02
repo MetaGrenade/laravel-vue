@@ -261,6 +261,8 @@ Notifications are pushed to the browser through Pusher or a service that speaks 
 | `PUSHER_FORCE_TLS` | — | Use TLS whatever the scheme says. Empty follows the scheme. |
 | `PUSHER_VERIFY_SSL` | — | `false` skips checking the server's certificate, for a self-signed one in development. |
 | `PUSHER_CA_BUNDLE` | — | The path of a certificate authority file to check it against. |
+| `PUSHER_TIMEOUT` | `5` | Seconds a call to Pusher may take before it is given up on and reported (the library's own is 30). The live update of a reply is sent while the author waits for the page ([When Pusher does not answer](realtime.md#when-pusher-does-not-answer)). `0` is no limit; empty or a word is `5`. |
+| `PUSHER_CONNECT_TIMEOUT` | `2` | Seconds to wait for the connection to Pusher to be made (Laravel's own is 10). `0` is no limit; empty or a word is `2`. |
 | `ABLY_KEY` | — | **Secret.** For the `ably` connection, which needs `ably/ably-php`. |
 | `VITE_APP_NAME` | `Laravel` | The name in the browser's page titles. `.env.example` sets it to `${APP_NAME}`. Built into the JavaScript. |
 | `VITE_BROADCAST_DRIVER` | `pusher` | Set to anything else to switch off the browser's connection. Built into the JavaScript. |
