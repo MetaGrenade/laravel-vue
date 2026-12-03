@@ -33,6 +33,8 @@ JSON APIs are provided by the package under `/discord/admin/*` and `/discord/use
 
 The dropdown of Discord roles on the role mappings page is filled by asking Discord, once per visit, and only for somebody who can add a mapping. When Discord does not answer, the *Add mapping* card says **The Discord roles could not be loaded**, gives the reason the site was told and offers *Try again*; the mappings you already have are shown either way. The usual causes are a wrong `DISCORD_BOT_TOKEN` or `DISCORD_GUILD_ID`, a bot that is not in the server, and a host that cannot reach discord.com.
 
+*Add mapping* is off until the list of current mappings has arrived. When the site cannot give the list, the *Current mappings* card says **The mappings could not be loaded**, with the reason and *Try again*, and adding stays off until a try succeeds.
+
 ### Who can change what
 
 The admin routes need a member of staff with `system.acp.view`. That is enough to open the two admin pages and read their lists. **Every change needs `system.acp.edit`**: adding, changing or deleting a mapping, syncing a user, and retrying failures.

@@ -1220,4 +1220,67 @@ test.describe('staff', () => {
         await expect(problem).toHaveCount(0);
         expect(asked).toBe(3);
     });
+
+    test('a Discord role mapping is added only to a list that has arrived, and a list that cannot be loaded says so', async ({ page }) => {
+        // A list still on its way can be older than a mapping added meanwhile, and took it off the page again when it landed. Here the
+        // first answer is held back and then fails, and the answer to the second try is the list as it was then, held back too.
+        let asked = 0;
+        const release: Array<() => void> = [];
+        const held = [0, 1].map(() => new Promise<void>((resolve) => release.push(resolve)));
+
+        await page.route('**/discord/admin/discord-roles', (route) => route.fulfill({ json: { data: [{ id: '5353535353', name: 'Editors' }] } }));
+        await page.route('**/discord/admin/role-mappings', async (route) => {
+            if (route.request().method() !== 'GET') {
+                return route.fallback();
+            }
+
+            asked += 1;
+
+            if (asked === 1) {
+                await held[0];
+
+                return route.fulfill({ status: 500, json: { message: 'Server Error' } });
+            }
+
+            const asItWas = await route.fetch();
+            await held[1];
+
+            return route.fulfill({ response: asItWas });
+        });
+
+        await signIn(page, admin.email);
+        await page.goto('/acp/discord/role-mappings');
+
+        const add = page.getByRole('button', { name: 'Add mapping' });
+        const problem = page.getByRole('alert').filter({ hasText: 'The mappings could not be loaded' });
+        const row = page.getByRole('row').filter({ hasText: '5353535353' });
+
+        // Discord has answered, so the form can be filled in; the list has not, so nothing can be added to it yet.
+        await page.getByLabel('Spatie role').selectOption('editor');
+        await page.getByLabel('Discord role').selectOption('5353535353');
+        await expect(add).toBeDisabled();
+
+        // The list fails: the page says so, not that there are no mappings, and adding still waits.
+        release[0]();
+        await expect(problem).toContainText('Server Error');
+        await expect(page.getByText('No mappings yet.')).toBeHidden();
+        await expect(add).toBeDisabled();
+        await expect(add).toHaveAccessibleDescription(/could not be loaded/);
+
+        // Asked again: the message goes, and adding waits for this answer too.
+        await problem.getByRole('button', { name: 'Try again' }).click();
+        await expect(problem).toHaveCount(0);
+        await expect(add).toBeDisabled();
+
+        // The list arrives: the mapping can be added, and it stays.
+        release[1]();
+        await expect(add).toBeEnabled();
+        await add.click();
+        await expect(row).toBeVisible();
+        expect(asked).toBe(2);
+
+        // Leave the table as it was found.
+        await row.getByRole('button', { name: 'Delete' }).click();
+        await expect(row).toHaveCount(0);
+    });
 });

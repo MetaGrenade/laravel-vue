@@ -32,7 +32,13 @@ const canChange = (mapping: DiscordRoleMapping) => props.canEdit && !props.locke
 const mappings = ref<DiscordRoleMapping[]>([]);
 const discordRoles = ref<DiscordGuildRole[]>([]);
 const loading = ref(true);
+/** Why the mappings could not be loaded; null while they have not failed. */
+const mappingsError = ref<string | null>(null);
 const saving = ref(false);
+
+// A mapping is added only to a list that has arrived. One still on its way may be older than the new mapping and would replace the list
+// that holds it, and after a failure the page does not know what is mapped.
+const mappingsReady = computed(() => !loading.value && mappingsError.value === null);
 
 /** Only a person who can add a mapping uses the roles, and only a site with a server and a bot token can be asked for them. */
 const needsRoles = computed(() => props.discordConfigured && props.canEdit);
@@ -75,11 +81,12 @@ const reasonFor = (error: unknown): string => {
 
 const loadMappings = async () => {
     loading.value = true;
+    mappingsError.value = null;
 
     try {
         mappings.value = (await discordAdminApi.listRoleMappings()).data;
     } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'Unable to load Discord role mappings.');
+        mappingsError.value = reasonFor(error);
     } finally {
         loading.value = false;
     }
@@ -212,7 +219,14 @@ onMounted(() => {
                             <Label for="sync-from">Sync from Discord (phase 3)</Label>
                         </div>
                         <div class="md:col-span-2">
-                            <Button type="button" :disabled="saving" @click="createMapping">Add mapping</Button>
+                            <Button
+                                type="button"
+                                :disabled="saving || !mappingsReady"
+                                :aria-describedby="mappingsError === null ? undefined : 'discord-mappings-error'"
+                                @click="createMapping"
+                            >
+                                Add mapping
+                            </Button>
                         </div>
                     </CardContent>
                 </Card>
@@ -224,7 +238,16 @@ onMounted(() => {
                         <CardDescription v-else-if="!canEdit">Changing these needs the system.acp.edit permission.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <Table v-if="!loading && mappings.length">
+                        <Alert v-if="mappingsError !== null" id="discord-mappings-error" variant="destructive">
+                            <CircleAlert class="size-4" />
+                            <AlertTitle>The mappings could not be loaded</AlertTitle>
+                            <AlertDescription>
+                                <p>{{ mappingsError }}</p>
+                                <p v-if="canEdit">Adding a mapping waits until they have loaded.</p>
+                                <Button type="button" variant="outline" size="sm" class="mt-2" @click="loadMappings">Try again</Button>
+                            </AlertDescription>
+                        </Alert>
+                        <Table v-else-if="!loading && mappings.length">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Spatie role</TableHead>
