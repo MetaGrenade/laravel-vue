@@ -52,6 +52,9 @@ class TextLengthTest extends TestCase
     /** What a `text` column is sure to hold (65,535 bytes at four bytes a character, rounded down). */
     private const TEXT = 16000;
 
+    /** The longest address the `email` rule takes, in bytes (RFC 5321, from Laravel 13.43.0): one less than its column holds. */
+    private const EMAIL = 254;
+
     /**
      * @return iterable<string, array{class-string<FormRequest>, array<string, object>, string, int}>
      */
@@ -67,9 +70,6 @@ class TextLengthTest extends TestCase
         yield 'permission, new: name' => [StorePermissionRequest::class, [], 'name', self::VARCHAR];
         yield 'permission, changed: name' => [UpdatePermissionRequest::class, ['permission' => (object) $id], 'name', self::VARCHAR];
         yield 'role, changed: name' => [UpdateRoleRequest::class, ['role' => (object) $id], 'name', self::VARCHAR];
-        // The `email` rule checks the shape and not the length: addresses of 268 and 312 characters pass it.
-        yield 'member (staff), new: email' => [StoreUserRequest::class, [], 'email', self::VARCHAR];
-        yield 'member (staff), changed: email' => [UpdateUserRequest::class, ['user' => (object) $id], 'email', self::VARCHAR];
 
         // text
         yield 'poll: description' => [PollRequest::class, [], 'description', self::TEXT];
@@ -95,12 +95,33 @@ class TextLengthTest extends TestCase
     #[DataProvider('fields')]
     public function test_a_field_takes_what_its_column_holds_and_not_one_character_more(string $class, array $route, string $field, int $limit): void
     {
-        $this->assertTrue($this->errorsFor($class, $route, $field, $this->valueOf($field, $limit))->isEmpty(), "{$limit} characters were refused");
+        $this->assertTrue($this->errorsFor($class, $route, $field, str_repeat('a', $limit))->isEmpty(), "{$limit} characters were refused");
 
-        $errors = $this->errorsFor($class, $route, $field, $this->valueOf($field, $limit + 1));
+        $errors = $this->errorsFor($class, $route, $field, str_repeat('a', $limit + 1));
 
         $this->assertNotEmpty($errors, 'one character more than the column holds was accepted');
         $this->assertStringContainsString((string) $limit, $errors[0], 'the message does not say how long the field can be');
+    }
+
+    /**
+     * @return iterable<string, array{class-string<FormRequest>, array<string, object>}>
+     */
+    public static function addressFields(): iterable
+    {
+        yield 'member (staff), new' => [StoreUserRequest::class, []];
+        yield 'member (staff), changed' => [UpdateUserRequest::class, ['user' => (object) ['id' => 1]]];
+    }
+
+    /**
+     * @param  class-string<FormRequest>  $class
+     * @param  array<string, object>  $route
+     */
+    #[DataProvider('addressFields')]
+    public function test_an_address_is_refused_before_it_can_overflow_its_column(string $class, array $route): void
+    {
+        $this->assertTrue($this->errorsFor($class, $route, 'email', $this->addressOf(self::EMAIL))->isEmpty(), 'the longest address was refused');
+        $this->assertNotEmpty($this->errorsFor($class, $route, 'email', $this->addressOf(self::EMAIL + 1)), 'a longer address was accepted');
+        $this->assertNotEmpty($this->errorsFor($class, $route, 'email', $this->addressOf(self::VARCHAR + 1)), 'one the column cannot hold was accepted');
     }
 
     public function test_the_length_is_counted_in_characters_and_not_in_bytes(): void
@@ -165,15 +186,11 @@ class TextLengthTest extends TestCase
     }
 
     /**
-     * A value of exactly this many characters that is good in every other way: an email address has to be one (a 64 character name, then
-     * labels of at most 63 characters), or the shape would be refused and the length never reached.
+     * An address of exactly this many characters that is good in every other way (a 64 character name, then labels of at most 63
+     * characters), or its shape would be refused and the length never reached.
      */
-    private function valueOf(string $field, int $length): string
+    private function addressOf(int $length): string
     {
-        if ($field !== 'email') {
-            return str_repeat('a', $length);
-        }
-
         // 64 + "@" + the labels + ".com", with a dot after every 62 characters of the labels (the check counts a label's dot with it, so
         // 63 characters and a dot are refused) and none of them empty.
         $labels = str_repeat('b', $length - 64 - 1 - 4);

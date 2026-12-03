@@ -247,7 +247,7 @@ HTTPS can end in two places.
   SESSION_SECURE_COOKIE=true
   ```
 
-  `TRUSTED_PROXIES` takes the addresses or ranges of the proxies, separated by commas. `*` (or `REMOTE_ADDR`) believes whoever connects, which is right only when PHP cannot be reached except through the proxy, by a firewall or a private network: otherwise anybody can send an `X-Forwarded-For` of their choice and choose which address the limits count. Cloudflare publishes its [addresses](https://www.cloudflare.com/ips/): list them, or close the server to every other address and use `*`. Run `php artisan optimize` after the change.
+  `TRUSTED_PROXIES` takes the addresses or ranges of the proxies, separated by commas. `*` (or `REMOTE_ADDR`) believes whoever connects, and nobody before that one, which is right only when PHP cannot be reached except through the proxy, by a firewall or a private network: otherwise anybody can send an `X-Forwarded-For` of their choice and choose which address the limits count. With two proxies in a row (a CDN in front of a load balancer, say) list both: `*` stops at the nearer one, and the site then sees the CDN's address in place of the visitor's. Cloudflare publishes its [addresses](https://www.cloudflare.com/ips/): list them, or, where it connects straight to the web server that runs PHP, close the server to every other address and use `*`. Run `php artisan optimize` after the change.
 
   Check it: `curl -sI https://example.com/ | grep -i strict-transport-security` prints a line, and the link in a verification email opens. `TrustedProxiesTest` holds the rule in place.
 
