@@ -247,6 +247,28 @@ Nothing stored changes and nothing has to be run. For code of your own, see the 
 
 The security headers used to go only on what got as far as a page of the site. A page that was not found, a visitor sent to sign in, an expired form, the maintenance page of `php artisan down` and every answer of the API went out without them. Every answer the application gives carries them now, and an error page carries the content security policy ([security-headers.md](security-headers.md)). Nothing has to be run. If your web server was adding the same headers for the application's answers, take them out there, or they are sent twice. A page of a route of your own that is in neither the `web` nor the `api` group gets the headers and no policy.
 
+### A visitor's address behind `TRUSTED_PROXIES=*`
+
+In the build before this one (Laravel 13.42.0), `*` believed every address in `X-Forwarded-For`, not only the proxy that connected. A visitor could then choose the address the site saw, by sending the header themselves, even through a proxy that adds the real address after theirs. The limits kept for each address went by it, the sign-in limits among them, and so did the audit log and the API token log. `*` now believes the connecting address and no other, as `REMOTE_ADDR` always did.
+
+- **One proxy in front of the site:** nothing to do.
+- **Two or more in a row** (a CDN in front of a load balancer, say): `*` stops at the nearest one, and the site sees the proxy before it in place of the visitor. List the addresses or ranges of all of them in `TRUSTED_PROXIES` ([Behind a proxy or a load balancer](deployment.md#behind-a-proxy-or-a-load-balancer)), then `php artisan optimize`.
+
+Addresses written down while `*` was in use may be ones the visitor chose.
+
+### An email address longer than 254 bytes
+
+From Laravel 13.43.0 the `email` rule refuses an address of more than 254 bytes, the longest RFC 5321 allows. The site took up to 255 characters, and a character outside ASCII is two to four bytes. An account with a longer address can no longer sign in with its password, on the site or through the API, or ask for a reset link, and cannot save its profile without changing it. To see whether there is one:
+
+```sql
+-- MySQL, MariaDB, PostgreSQL
+SELECT id, nickname FROM users WHERE OCTET_LENGTH(email) > 254;
+-- SQLite
+SELECT id, nickname FROM users WHERE LENGTH(CAST(email AS BLOB)) > 254;
+```
+
+An administrator can give such an account a shorter address under **Admin → Members**.
+
 ### Stripe events sent to `/billing/webhook`
 
 Laravel Cashier adds a webhook of its own at `/billing/webhook` (under `CASHIER_PATH`), beside the site's `/stripe/webhook`. The documentation never used it, and it is switched off: the address answers **404**. It checked a signature only when `STRIPE_WEBHOOK_SECRET` was set, so a site without one applied an unsigned event from anybody who knew a customer's Stripe id.
@@ -379,6 +401,8 @@ Behaviour that was different in an earlier build and is different now. The CHANG
 | **An editor or a moderator can no longer do something in the admin area.** | Changing billing plans, replaying a webhook delivery, deleting one member and banning a member each check their own permission now: `billing.acp.create`, `.edit` and `.delete`, `users.acp.delete`, `users.acp.ban` (and a ban needs a reason). | Give the permission under **Admin → Access control** to the roles that need it. Administrators are not affected. |
 | **The failed deliveries on Stripe's webhook endpoint stop.** | The webhook answered `500` to every event that Cashier handles and to every one nobody handles. It answers `200` now, and a renewal that needs the customer's bank no longer ends in an error. | Check that the endpoint receives the events the site needs ([Webhook events](billing.md#webhook-events)). `CASHIER_PAYMENT_NOTIFICATION` is unset by default, as in Cashier. |
 | **Links in emails say `403 Invalid signature`, or the site sends no `Strict-Transport-Security` header.** | The site sits behind a proxy or load balancer that ends HTTPS and does not trust it. | Set `TRUSTED_PROXIES` ([Behind a proxy or a load balancer](deployment.md#behind-a-proxy-or-a-load-balancer)). |
+| **Many visitors seem to come from one address**: they share the limits for each address, and the audit log names the same one. | `TRUSTED_PROXIES` is `*` and there are two proxies in a row. | List both ([A visitor's address behind `TRUSTED_PROXIES=*`](#a-visitors-address-behind-trusted_proxies)). |
+| **An email address of more than 254 bytes is refused, at sign-in too.** | Laravel 13.43.0 added the limit that RFC 5321 gives an address. The site took 255 characters. | Nothing, unless an account has one ([An email address longer than 254 bytes](#an-email-address-longer-than-254-bytes)). |
 | **Checkout asks for a shipping address.** | Products are shipped by default. A shop with no shipping zones still ships anywhere at no charge. | See the notes on the shop in [commerce.md](commerce.md#upgrading-an-existing-installation). |
 | **The cart in the header shows only a subtotal.** | The estimate of 7% tax and a flat shipping charge it used to show was never real. | Nothing. |
 | **Search is saved on the queue.** | With Meilisearch, `SCOUT_QUEUE` is on unless you set it. | Keep a worker running, or set `SCOUT_QUEUE=false` ([search-index.md](search-index.md#when-meilisearch-is-down)). |

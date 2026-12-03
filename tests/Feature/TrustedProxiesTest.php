@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Env;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -61,6 +62,24 @@ class TrustedProxiesTest extends TestCase
 
         config(['trustedproxy.proxies' => 'REMOTE_ADDR']);
         $this->get('http://localhost/', ['X-Forwarded-Proto' => 'https'])->assertHeader('Strict-Transport-Security');
+    }
+
+    #[Test]
+    public function a_visitor_cannot_choose_their_own_address(): void
+    {
+        // A proxy writes the address a visitor came from after whatever the visitor sent, so only the last address, the proxy's own
+        // addition, is to be believed: the limits for each address and the audit log go by it. With `*`, Laravel 13.42.0 believed the
+        // first one, which the visitor writes.
+        Route::get('/whose-address', fn (Request $request) => (string) $request->ip());
+
+        foreach (['*', 'REMOTE_ADDR', '127.0.0.1'] as $proxies) {
+            Request::setTrustedProxies([], -1);
+            config(['trustedproxy.proxies' => $proxies]);
+
+            $seen = $this->get('/whose-address', ['X-Forwarded-For' => '198.51.100.7, 203.0.113.9'])->getContent();
+
+            $this->assertSame('203.0.113.9', $seen, "TRUSTED_PROXIES={$proxies}");
+        }
     }
 
     #[Test]

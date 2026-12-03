@@ -17,7 +17,8 @@ return [
     |
     |   empty        no proxy is trusted (the default), except where Laravel knows the host: Forge's *.on-forge.com, Vapor and Cloud;
     |   *            whatever address the request comes from. Right only when the site can be reached through the proxy and in no other
-    |                way (a firewall, a private network), because anybody who can reach PHP directly could then claim to be anybody;
+    |                way (a firewall, a private network), because anybody who can reach PHP directly could then claim to be anybody.
+    |                That one address and no other: with two proxies in a row, list both;
     |   REMOTE_ADDR  the same, written the way that says what it does: the address that connected;
     |   a list       the addresses or ranges of the proxies, separated by commas: 10.0.0.0/8,172.16.0.0/12
     |
