@@ -10,15 +10,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 class SteamProvider extends AbstractProvider
 {
+    private const ENDPOINT = 'https://steamcommunity.com/openid/login';
+
+    /** What Steam's signature has to cover (OpenID 2.0, section 10.1): a field outside it is only what the visitor wrote. */
+    private const SIGNED = ['op_endpoint', 'claimed_id', 'identity', 'return_to', 'response_nonce', 'assoc_handle'];
+
     public function redirect(): RedirectResponse
     {
-        $state = $this->generateState();
-
-        $returnTo = $this->url->route('oauth.callback', ['provider' => 'steam'], true);
-        $returnTo .= (str_contains($returnTo, '?') ? '&' : '?').'state='.$state;
+        $returnTo = $this->returnTo($this->generateState());
 
         $realm = rtrim((string) ($this->config['realm'] ?? config('app.url')), '/');
 
@@ -31,7 +34,7 @@ class SteamProvider extends AbstractProvider
             'openid.claimed_id' => 'http://specs.openid.net/auth/2.0/identifier_select',
         ];
 
-        $uri = 'https://steamcommunity.com/openid/login?'.http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+        $uri = self::ENDPOINT.'?'.http_build_query($params, '', '&', PHP_QUERY_RFC3986);
 
         return new RedirectResponse($uri);
     }
@@ -40,31 +43,23 @@ class SteamProvider extends AbstractProvider
     {
         $this->validateState($request);
 
-        if ($request->query('openid_mode') === 'cancel') {
+        $answer = $this->answer($request);
+
+        if (($answer['openid.mode'] ?? '') === 'cancel') {
             throw new OAuthException('Steam authentication was cancelled.');
         }
 
-        $claimedId = RequestText::query($request, 'openid_claimed_id');
+        $claimedId = $answer['openid.claimed_id'] ?? '';
 
-        if ($claimedId === '') {
+        if (preg_match('#\Ahttps?://steamcommunity\.com/openid/id/([0-9]+)\z#', $claimedId, $matches) !== 1) {
             throw new OAuthException('Steam did not return a valid identifier.');
         }
 
-        $verificationPayload = $this->verificationPayload($request);
-        $verificationPayload['openid.mode'] = 'check_authentication';
-
-        $response = Http::asForm()->post('https://steamcommunity.com/openid/login', $verificationPayload);
-
-        if ($response->failed() || ! Str::contains($response->body(), 'is_valid:true')) {
+        if (! $this->isForThisVisit($answer, RequestText::query($request, 'state')) || ! $this->isGenuine($answer)) {
             throw new OAuthException('Unable to verify Steam login response.');
         }
 
-        $steamId = $this->extractSteamId($claimedId);
-
-        if ($steamId === null) {
-            throw new OAuthException('Unable to determine Steam account identifier.');
-        }
-
+        $steamId = $matches[1];
         $profile = $this->fetchSteamProfile($steamId);
 
         return new OAuthUser(
@@ -81,33 +76,60 @@ class SteamProvider extends AbstractProvider
     }
 
     /**
-     * Build the verification payload from the incoming request.
-     *
-     * @return array<string, mixed>
+     * The address Steam is told to send the person back to.
      */
-    protected function verificationPayload(Request $request): array
+    private function returnTo(string $state): string
     {
-        $payload = [];
+        $address = $this->url->route('oauth.callback', ['provider' => 'steam'], true);
 
-        foreach ($request->query() as $key => $value) {
-            if (! str_starts_with($key, 'openid_')) {
-                continue;
-            }
-
-            $payload[str_replace('_', '.', $key)] = $value;
-        }
-
-        return $payload;
+        return $address.(str_contains($address, '?') ? '&' : '?').'state='.$state;
     }
 
     /**
-     * Attempt to extract the Steam ID from the claimed identifier URL.
+     * Steam's answer, each field under the name Steam gave it. PHP writes a dot in a name as an underscore (`openid.claimed_id` arrives
+     * as `openid_claimed_id`) and which underscore was the dot cannot be told afterwards, so the query string is read itself.
+     *
+     * @return array<string, string>
      */
-    protected function extractSteamId(string $claimedId): ?string
+    private function answer(Request $request): array
     {
-        $id = Str::afterLast($claimedId, '/');
+        $answer = [];
 
-        return $id !== '' ? $id : null;
+        foreach (HeaderUtils::parseQuery((string) $request->server('QUERY_STRING')) as $name => $value) {
+            if (str_starts_with((string) $name, 'openid.') && is_string($value)) {
+                $answer[(string) $name] = $value;
+            }
+        }
+
+        return $answer;
+    }
+
+    /**
+     * Whether the answer was given to this site, for this visit. Steam can only say that it gave an answer, and one it gave to any
+     * other website is just as genuine: whoever runs that website could bring it here and be signed in as the person who signed in
+     * there. The address Steam was told to send the person back to is under its signature, so it has to be the one this visit asked
+     * for, with its state (OpenID 2.0, section 11).
+     *
+     * @param  array<string, string>  $answer
+     */
+    private function isForThisVisit(array $answer, string $state): bool
+    {
+        return ($answer['openid.mode'] ?? '') === 'id_res'
+            && ($answer['openid.op_endpoint'] ?? '') === self::ENDPOINT
+            && ($answer['openid.return_to'] ?? '') === $this->returnTo($state)
+            && array_diff(self::SIGNED, explode(',', $answer['openid.signed'] ?? '')) === [];
+    }
+
+    /**
+     * Ask Steam whether it gave this answer, sending back every field as it came but for the mode.
+     *
+     * @param  array<string, string>  $answer
+     */
+    private function isGenuine(array $answer): bool
+    {
+        $response = Http::asForm()->post(self::ENDPOINT, ['openid.mode' => 'check_authentication'] + $answer);
+
+        return ! $response->failed() && Str::contains($response->body(), 'is_valid:true');
     }
 
     /**

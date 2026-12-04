@@ -269,6 +269,14 @@ SELECT id, nickname FROM users WHERE LENGTH(CAST(email AS BLOB)) > 254;
 
 An administrator can give such an account a shorter address under **Admin → Members**.
 
+### Signing in with Steam
+
+An earlier build did not check which website Steam's answer had been given to, and passed it back to Steam with its field names changed. If Steam accepted the changed names, whoever had the answer Steam gave to another website could sign in here as the member with that Steam account; if it did not, nobody could sign in with Steam at all. Both are put right. Nothing has to be run, and linked accounts stay linked.
+
+- **Sign in with Steam once after the upgrade.** The fix was tested with a faked Steam, not with the real one.
+- **If members have been signing in with Steam,** the site's records cannot show whether any of those sign-ins was somebody else's: sign-ins are not written to the audit log. Ask the members who have Steam linked to check the email address and the linked accounts under **Settings**. `SELECT user_id FROM social_accounts WHERE provider = 'steam';` lists them.
+- **If Steam sign-in never worked on your site,** there is nothing to look at.
+
 ### Stripe events sent to `/billing/webhook`
 
 Laravel Cashier adds a webhook of its own at `/billing/webhook` (under `CASHIER_PATH`), beside the site's `/stripe/webhook`. The documentation never used it, and it is switched off: the address answers **404**. It checked a signature only when `STRIPE_WEBHOOK_SECRET` was set, so a site without one applied an unsigned event from anybody who knew a customer's Stripe id.
@@ -403,6 +411,7 @@ Behaviour that was different in an earlier build and is different now. The CHANG
 | **Links in emails say `403 Invalid signature`, or the site sends no `Strict-Transport-Security` header.** | The site sits behind a proxy or load balancer that ends HTTPS and does not trust it. | Set `TRUSTED_PROXIES` ([Behind a proxy or a load balancer](deployment.md#behind-a-proxy-or-a-load-balancer)). |
 | **Many visitors seem to come from one address**: they share the limits for each address, and the audit log names the same one. | `TRUSTED_PROXIES` is `*` and there are two proxies in a row. | List both ([A visitor's address behind `TRUSTED_PROXIES=*`](#a-visitors-address-behind-trusted_proxies)). |
 | **An email address of more than 254 bytes is refused, at sign-in too.** | Laravel 13.43.0 added the limit that RFC 5321 gives an address. The site took 255 characters. | Nothing, unless an account has one ([An email address longer than 254 bytes](#an-email-address-longer-than-254-bytes)). |
+| **Steam's answer is checked before anybody is signed in with it.** | The site did not look at which website the answer had been given to. | Sign in with Steam once to see that it works, and see [Signing in with Steam](#signing-in-with-steam). |
 | **Checkout asks for a shipping address.** | Products are shipped by default. A shop with no shipping zones still ships anywhere at no charge. | See the notes on the shop in [commerce.md](commerce.md#upgrading-an-existing-installation). |
 | **The cart in the header shows only a subtotal.** | The estimate of 7% tax and a flat shipping charge it used to show was never real. | Nothing. |
 | **Search is saved on the queue.** | With Meilisearch, `SCOUT_QUEUE` is on unless you set it. | Keep a worker running, or set `SCOUT_QUEUE=false` ([search-index.md](search-index.md#when-meilisearch-is-down)). |
