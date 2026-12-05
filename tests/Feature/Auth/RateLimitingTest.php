@@ -20,7 +20,7 @@ class RateLimitingTest extends TestCase
             'two_factor_confirmed_at' => now(),
         ])->save();
 
-        $this->withSession(['two_factor:id' => $user->id]);
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('two-factor.login'));
         $this->clearTwoFactorLimits($user->id);
 
         for ($attempt = 0; $attempt < 5; $attempt++) {
@@ -39,7 +39,7 @@ class RateLimitingTest extends TestCase
             'two_factor_recovery_codes' => TwoFactorAuthenticator::encryptRecoveryCodes(['ABCD-EFGH-IJKL']),
         ])->save();
 
-        $this->withSession(['two_factor:id' => $user->id]);
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('two-factor.login'));
         $this->clearTwoFactorLimits($user->id);
 
         for ($attempt = 0; $attempt < 5; $attempt++) {

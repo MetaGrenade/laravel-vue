@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Commerce\GuestCarryOver;
 use App\Support\Http\RequestText;
+use App\Support\Security\PendingSignIn;
 use App\Support\Security\TwoFactorAuthenticator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,11 +30,9 @@ class TwoFactorChallengeController extends Controller
      */
     public function create(Request $request): Response|RedirectResponse
     {
-        if (! $request->session()->has('two_factor:id')) {
-            return redirect()->route('login');
-        }
+        $member = $this->memberWaiting($request);
 
-        return Inertia::render('auth/TwoFactorChallenge');
+        return $member instanceof User ? Inertia::render('auth/TwoFactorChallenge') : $member;
     }
 
     /**
@@ -46,20 +45,10 @@ class TwoFactorChallengeController extends Controller
             'recovery_code' => ['nullable', 'string'],
         ]);
 
-        $userId = $request->session()->get('two_factor:id');
+        $user = $this->memberWaiting($request);
 
-        if (! $userId) {
-            $this->clearTwoFactorSession($request);
-
-            return redirect()->route('login');
-        }
-
-        $user = User::find($userId);
-
-        if (! $user || is_null($user->two_factor_confirmed_at)) {
-            $this->clearTwoFactorSession($request);
-
-            return redirect()->route('login');
+        if (! $user instanceof User) {
+            return $user;
         }
 
         $code = str(RequestText::input($request, 'code'))->trim()->value();
@@ -112,8 +101,8 @@ class TwoFactorChallengeController extends Controller
             ]);
         }
 
-        $remember = (bool) $request->session()->pull('two_factor:remember', false);
-        $request->session()->forget('two_factor:id');
+        $remember = PendingSignIn::wantsRemembering($request);
+        PendingSignIn::forget($request);
 
         // The password step already moved the browser to a new session, and the shopper may have filled a cart
         // in it while the code was awaited. Signing in moves it again, so this one is noted as well.
@@ -130,8 +119,25 @@ class TwoFactorChallengeController extends Controller
         return redirect()->intended(route('dashboard', absolute: false));
     }
 
-    private function clearTwoFactorSession(Request $request): void
+    /**
+     * The member whose sign-in is waiting for its code, or where to send a browser that has no such sign-in, or one that no longer counts.
+     */
+    private function memberWaiting(Request $request): User|RedirectResponse
     {
-        $request->session()->forget(['two_factor:id', 'two_factor:remember']);
+        $member = PendingSignIn::member($request);
+
+        if (! $member || is_null($member->two_factor_confirmed_at)) {
+            PendingSignIn::forget($request);
+
+            return redirect()->route('login');
+        }
+
+        if (! PendingSignIn::passwordUnchanged($request, $member)) {
+            PendingSignIn::forget($request);
+
+            return redirect()->route('login')->withErrors(['email' => trans('auth.two_factor_sign_in_ended')]);
+        }
+
+        return $member;
     }
 }

@@ -606,6 +606,58 @@ test.describe('members', () => {
         await other.context().close();
     });
 
+    test('a sign-in waiting for its code ends when the password changes, and the sign-in page says so', async ({ page, browser, baseURL }) => {
+        // A member of its own: with two-factor on, and a password this test changes twice.
+        const email = await registerMember(page, 'Waiting');
+
+        await startTwoFactorSetup(page);
+        const secret = await page.locator('input[readonly]').first().inputValue();
+        await page.getByLabel('Verification code').fill(authenticatorCode(secret));
+        await page.getByRole('button', { name: 'Confirm setup' }).click();
+        await expect(page.getByText('Multi-factor authentication is enabled')).toBeVisible();
+
+        const changePassword = async (from: string, to: string) => {
+            await page.goto('/settings/password');
+            await page.getByLabel('Current password').fill(from);
+            await page.getByLabel('New password').fill(to);
+            await page.getByLabel('Confirm password').fill(to);
+            await page.getByRole('button', { name: 'Save password' }).click();
+            await expect(page.getByText('Saved.')).toBeVisible();
+        };
+
+        // A second browser gives the password and stops at the code.
+        const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true });
+        const other = await context.newPage();
+        const giveThePassword = async (given: string) => {
+            await other.getByLabel('Email address').fill(email);
+            await other.getByLabel('Password', { exact: true }).fill(given);
+            await other.getByRole('button', { name: 'Log in' }).click();
+            await expect(other).toHaveURL(/\/two-factor-challenge$/);
+        };
+        const ended = other.getByText('This sign-in is no longer valid. Please sign in again.');
+
+        await other.goto('/login');
+        await chooseNecessaryCookiesOnly(other);
+        await giveThePassword(password);
+
+        // Loading the code page again, after the change, lands on the sign-in page with the reason on it.
+        await changePassword(password, 'a-new-password-1');
+        await other.reload();
+        await expect(other).toHaveURL(/\/login$/);
+        await expect(ended).toBeVisible();
+
+        // And so does sending a code from a code page that was open all along.
+        await giveThePassword('a-new-password-1');
+        await changePassword('a-new-password-1', 'a-new-password-2');
+        await other.getByLabel('Authentication code').fill(authenticatorCode(secret, 1));
+        await other.getByRole('button', { name: 'Continue' }).click();
+        await expect(other).toHaveURL(/\/login$/);
+        await expect(ended).toBeVisible();
+        await expect(other.getByRole('button', { name: 'Account menu' })).toHaveCount(0);
+
+        await context.close();
+    });
+
     test('a new email address asks for the password, and the profile keeps it only with the right one', async ({ page }) => {
         // A member of its own: the address is what the other tests sign in with.
         const email = await registerMember(page, 'Moving');

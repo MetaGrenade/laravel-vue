@@ -37,6 +37,18 @@ class TwoFactorRememberedSignInTest extends TestCase
     }
 
     #[DataProvider('firstSteps')]
+    public function test_a_browser_that_did_not_ask_to_be_remembered_is_not(string $step): void
+    {
+        $member = $this->member();
+        $this->firstStep($member, $step);
+
+        $response = $this->post(route('two-factor.login'), ['recovery_code' => self::CODES[0]])
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertNull($response->getCookie($this->rememberCookie()));
+    }
+
+    #[DataProvider('firstSteps')]
     public function test_a_first_step_with_no_code_after_it_leaves_another_browser_remembered(string $step): void
     {
         $member = $this->member();

@@ -25,7 +25,7 @@ Guessing is limited on the challenge itself: five tries a minute for that sign-i
 Somebody who has the password reaches the code prompt, and a 6-digit code can be guessed: three in a million are right at any moment. Five tries a minute would still be 7,200 a day, so **an account takes twenty wrong codes an hour**, authenticator and recovery codes together, whatever browser or address they come from. After the twentieth every code is refused, a right one included, until an hour has passed since the first of them. The page says how many minutes are left.
 
 - **Not counted:** a sign-in that works, an empty form, and a right code that was already used. Signing in does not start the count again, or each sign-in by the member would hand a guesser another twenty.
-- **What it costs.** Somebody with the password can use up the twenty and so keep the member out, an hour at a time, for as long as they keep at it. The thing to do is change the password (**Forgot your password?** on the sign-in page), since that is what they have. A sign-in of theirs that is already waiting for its code is not ended by that ([Not built](#not-built)). Do not switch two-factor off while they have the password: it is what is keeping them out.
+- **What it costs.** Somebody with the password can use up the twenty and so keep the member out, an hour at a time, for as long as they keep at it. The thing to do is change the password (**Forgot your password?** on the sign-in page), since that is what they have: it also ends a sign-in of theirs that is waiting for its code ([Browser sessions](#browser-sessions)). Do not switch two-factor off while they have the password: it is what is keeping them out.
 - **The count is in the cache,** like the used codes above: with `CACHE_STORE=array` there is no limit, and clearing the cache starts the count again.
 - **Nobody is told.** Neither the member nor staff hear that codes are being guessed.
 
@@ -98,6 +98,8 @@ Three things end a browser that is signed in to the account, and none of them de
 
 Nobody is signed out by the upgrade that added this. A session that has not stored a fingerprint yet stores one at its next request.
 
+**A sign-in that is waiting for its code** has given the password (or come back from Google, Discord or Steam) and is not signed in yet. Changing or resetting the password and **Sign out other browsers** end it too: it keeps a fingerprint of its own, and the code page or the next code sends the browser back to the sign-in page, which says that the sign-in is no longer valid. The code is not looked at, so a recovery code is not used up. (Before, whoever had given the old password could still give a code for as long as that session lasted.) One that has no fingerprint, which is one that was waiting while the site was upgraded, is sent back the same way.
+
 ### "Remember me"
 
 Signing in on one browser leaves the others remembered, with or without two-factor, and nothing is remembered until the code has been given. (Before, a member with two-factor on was forgotten by their other browsers at every sign-in, and anybody who had the password alone could do that to them.)
@@ -131,7 +133,6 @@ The address is where **Forgot your password?** sends its link. Whoever can chang
 
 ## Not built
 
-- **Ending a sign-in that waits for its code when the password changes.** Somebody who gave the password before it was changed can still give a code afterwards, for as long as that session lasts.
 - **A way through the password prompt for members who have no password.** A made-up `…@oauth.local` address cannot receive a reset link, and **Settings → Password** asks for the current password, so such a member can never give one. They can still sign in (provider, then code); they cannot turn two-factor off or replace the codes themselves (staff can reset it, [When a member is locked out](#when-a-member-is-locked-out)). Asking the provider again would be the fix. (They can change their address, which is how they get a real one.)
 - **A safe way to set two-factor up without a password.** A member whose address the site made up is not asked for the password when they set it up (they have none to give), so a stolen session of that account can still put its own authenticator on it. The way back is a staff reset ([When a member is locked out](#when-a-member-is-locked-out)), which cannot email them. Asking the provider again would be the fix.
 - **A way for the member to get back in on their own.** A member who has lost the app and the recovery codes needs somebody who runs the site to reset it ([When a member is locked out](#when-a-member-is-locked-out)). Nothing lets them prove who they are by email alone.
@@ -150,6 +151,8 @@ The address is where **Forgot your password?** sends its link. Whoever can chang
 `tests/Feature/Auth/TwoFactorCodeUsedOnceTest.php`: a 6-digit code that signed one browser in does not sign another in, for as long as it would be accepted, while the next one does; a wrong code is called wrong and uses nothing up; one member's used code takes nothing from another, nor from a new secret; the code that finishes a setup does not then sign in or finish it again; a recovery code works once, also when another request uses it while this one is being answered, and two requests with different codes leave neither behind.
 
 `tests/Feature/Auth/TwoFactorWrongCodeCapTest.php`: nineteen wrong codes leave room for the right one and twenty do not; the hour runs from the first of them and the page says how long is left; wrong recovery codes count too, and a right one is not used up while the account waits; the count is the account's, whatever session or address, and stops no other account; an empty form, a used code and a sign-in are not counted, and a sign-in does not start the count again.
+
+`tests/Feature/Auth/TwoFactorPendingSignInTest.php`: a sign-in waiting for its code, started by a password or by a provider, ends when the password is changed, reset or stored again by **Sign out other browsers**, both on the code page and when a code is sent, without using the code up; signing in with the new password works; another change to the account does not end it, nor does the sign-in's own rehash of the password; one with no fingerprint is sent back; and the session holds no copy of the password hash. The browser suite checks that the sign-in page shows why.
 
 `tests/Feature/Auth/TwoFactorRememberedSignInTest.php`: neither a password nor a provider, with or without a code after it, makes another browser forget the member; two browsers can both be remembered; nothing that comes before the code gets past it; and signing out still ends every remembered sign-in. Turning two-factor on ends the ones elsewhere and leaves open sessions alone; the browser that does it stays remembered if it was, and one that was not (or whose cookie no longer worked, or is garbled) is not made so; a setup that is not confirmed ends nothing.
 
