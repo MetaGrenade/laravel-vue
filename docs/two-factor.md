@@ -83,6 +83,13 @@ Three things end a browser that is signed in to the account, and none of them de
 
 Nobody is signed out by the upgrade that added this. A session that has not stored a fingerprint yet stores one at its next request.
 
+### "Remember me"
+
+Signing in on one browser leaves the others remembered, with or without two-factor, and nothing is remembered until the code has been given. (Before, a member with two-factor on was forgotten by their other browsers at every sign-in, and anybody who had the password alone could do that to them.)
+
+- **Signing out** in one browser does end it for all of them: Laravel replaces the account's token, so each other browser has to sign in again once its open session runs out.
+- **Turning two-factor on ends nothing.** A browser that was remembered before is still let in without a code. Use **Sign out other browsers** if one of them should not be.
+
 ### The list
 
 On `SESSION_DRIVER=database`, the default, the page also lists the browsers that are signed in: the address and kind of browser, when each last did anything, and the one in use now. Ending one deletes its row from the `sessions` table, so that browser has to sign in again. The one in use cannot be ended from here (sign out instead). **Sign out other browsers** clears the other rows from the list at once.
@@ -123,6 +130,8 @@ The address is where **Forgot your password?** sends its link. Whoever can chang
 ## Testing
 
 `tests/Feature/Auth/TwoFactorAuthenticatorTest.php`: the published times produce the published codes, a code is accepted one step either side and refused beyond that, and a short or unreadable set asks for a new one.
+
+`tests/Feature/Auth/TwoFactorRememberedSignInTest.php`: neither a password nor a provider, with or without a code after it, makes another browser forget the member; two browsers can both be remembered; nothing that comes before the code gets past it; and signing out still ends every remembered sign-in.
 
 `tests/Feature/Auth/RecoveryCodePromptTest.php`: a short set shows the prompt on the dashboard and on the security page (which says how many are left and carries none), signing in with a recovery code shows it, generating a new set clears it, a full set and an account without this turned on do not, and viewing as the member hides it.
 

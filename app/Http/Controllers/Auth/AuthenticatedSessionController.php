@@ -43,7 +43,9 @@ class AuthenticatedSessionController extends Controller
             $request->session()->put('two_factor:id', $user->getKey());
             $request->session()->put('two_factor:remember', $request->boolean('remember'));
 
-            Auth::logout();
+            // Not signed in until the code is given. Ended for this browser only: `logout()` also replaces the account's
+            // "remember me" token, so the password alone would have every other browser forget the member.
+            Auth::logoutCurrentDevice();
 
             return redirect()->route('two-factor.login');
         }

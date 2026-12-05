@@ -136,7 +136,8 @@ class SocialLoginController extends Controller
             $request->session()->put('two_factor:id', $user->getKey());
             $request->session()->put('two_factor:remember', false);
 
-            Auth::logout();
+            // This browser only, as after a password (AuthenticatedSessionController::store).
+            Auth::logoutCurrentDevice();
 
             return redirect()->route('two-factor.login');
         }
