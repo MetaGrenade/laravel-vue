@@ -93,13 +93,16 @@ async function typeInEditor(page: Page, text: string): Promise<void> {
     await page.keyboard.type(text);
 }
 
-/** What an authenticator app shows for a secret (RFC 6238: a base32 secret, SHA-1, 30 seconds, 6 digits), to finish setting two-factor up. */
-function authenticatorCode(secret: string): string {
+/**
+ * What an authenticator app shows for a secret (RFC 6238: a base32 secret, SHA-1, 30 seconds, 6 digits). `stepsAhead` gives the code it
+ * will show that many half-minutes from now.
+ */
+function authenticatorCode(secret: string, stepsAhead = 0): string {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
     const bits = [...secret.toUpperCase().replace(/[^A-Z2-7]/g, '')].map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0')).join('');
     const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)));
     const counter = Buffer.alloc(8);
-    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000 / 30)));
+    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000 / 30) + stepsAhead));
 
     const hash = createHmac('sha1', key).update(counter).digest();
     const offset = hash[hash.length - 1] & 0x0f;
@@ -126,8 +129,8 @@ async function startTwoFactorSetup(page: Page): Promise<void> {
 
 /**
  * Signs out and in again as a member who has two-factor on, and leaves the page on the security settings. The new session has not given
- * the password, so whatever asks for it asks again (what was given to set two-factor up is good for three hours). The code is the one
- * an authenticator app would show for the secret.
+ * the password, so whatever asks for it asks again (what was given to set two-factor up is good for three hours). A code works once,
+ * and the one that finished the setup may still be on the app's screen, so this gives the next one (the site accepts one step ahead).
  */
 async function signInAgainWithTwoFactor(page: Page, email: string, secret: string): Promise<void> {
     await signOut(page);
@@ -136,7 +139,7 @@ async function signInAgainWithTwoFactor(page: Page, email: string, secret: strin
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Log in' }).click();
     await expect(page).toHaveURL(/\/two-factor-challenge$/);
-    await page.getByLabel('Authentication code').fill(authenticatorCode(secret));
+    await page.getByLabel('Authentication code').fill(authenticatorCode(secret, 1));
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto('/settings/security');

@@ -10,6 +10,7 @@ return [
     'banned_contact' => 'If you think this is a mistake, contact :contact.',
     'two_factor_code_required' => 'Please provide an authentication code or a recovery code.',
     'two_factor_code_invalid' => 'The provided authentication code was invalid.',
+    'two_factor_code_used' => 'That code has already been used. Wait for your app to show the next one.',
     'two_factor_recovery_code_invalid' => 'The recovery code is invalid or has already been used.',
 
     // Asked for whether or not the address belongs to an account, so that the form cannot be used to find out.
