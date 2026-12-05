@@ -5,10 +5,10 @@ namespace App\Support\OAuth\Providers;
 use App\Support\Http\RequestText;
 use App\Support\OAuth\Exceptions\OAuthException;
 use App\Support\OAuth\OAuthUser;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 
@@ -127,41 +127,38 @@ class SteamProvider extends AbstractProvider
      */
     private function isGenuine(array $answer): bool
     {
-        $response = Http::asForm()->post(self::ENDPOINT, ['openid.mode' => 'check_authentication'] + $answer);
+        $response = $this->ask(fn (PendingRequest $http) => $http->asForm()->post(self::ENDPOINT, ['openid.mode' => 'check_authentication'] + $answer));
 
         return ! $response->failed() && Str::contains($response->body(), 'is_valid:true');
     }
 
     /**
-     * Fetch additional profile information from the Steam Web API when available.
+     * Fetch additional profile information from the Steam Web API when available. Steam has already said who the person is by now, so a
+     * lookup that is refused, or cannot be made, does not stop the sign-in.
      *
      * @return array{nickname: ?string, name: ?string, avatar: ?string, raw: array|null}
      */
     protected function fetchSteamProfile(string $steamId): array
     {
+        $nothing = ['nickname' => null, 'name' => null, 'avatar' => null, 'raw' => null];
+
         $apiKey = $this->config['api_key'] ?? null;
 
         if (! $apiKey) {
-            return [
-                'nickname' => null,
-                'name' => null,
-                'avatar' => null,
-                'raw' => null,
-            ];
+            return $nothing;
         }
 
-        $response = Http::acceptJson()->get('https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/', [
-            'key' => $apiKey,
-            'steamids' => $steamId,
-        ]);
+        try {
+            $response = $this->ask(fn (PendingRequest $http) => $http->acceptJson()->get('https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/', [
+                'key' => $apiKey,
+                'steamids' => $steamId,
+            ]));
+        } catch (OAuthException) {
+            return $nothing;
+        }
 
         if ($response->failed()) {
-            return [
-                'nickname' => null,
-                'name' => null,
-                'avatar' => null,
-                'raw' => null,
-            ];
+            return $nothing;
         }
 
         $player = Arr::get($response->json(), 'response.players.0', []);

@@ -6,7 +6,9 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -172,6 +174,122 @@ class SteamSignInTest extends TestCase
             ->assertSessionHasErrors(['email' => 'Steam authentication was cancelled.']);
     }
 
+    #[Test]
+    public function when_steam_cannot_be_asked_about_its_answer_nobody_is_signed_in(): void
+    {
+        Exceptions::fake();
+        $this->memberWithSteam();
+        Http::fake([self::ENDPOINT => Http::failedConnection()]);
+
+        $returnTo = $this->pressTheButton();
+
+        $this->comeBack($returnTo, $this->answer($returnTo))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['email' => 'Steam could not be reached. Please try again in a moment.']);
+
+        $this->assertGuest();
+        Exceptions::assertReported(ConnectionException::class);
+    }
+
+    /**
+     * The name and picture are asked of another address, with the site's key. By then Steam has said who the person is.
+     *
+     * @return iterable<string, array{Closure(): mixed}>
+     */
+    public static function profileLookupsThatTellNothing(): iterable
+    {
+        yield 'no connection' => [fn () => Http::failedConnection()];
+        yield 'a key Steam does not accept' => [fn () => Http::response('Forbidden', 403)];
+        yield 'an answer with nobody in it' => [fn () => Http::response(['response' => ['players' => []]])];
+    }
+
+    #[Test]
+    #[DataProvider('profileLookupsThatTellNothing')]
+    public function without_a_name_from_steam_a_new_member_is_still_signed_in(Closure $lookup): void
+    {
+        $this->steamSays(true, $lookup());
+
+        $returnTo = $this->pressTheButton();
+
+        $this->comeBack($returnTo, $this->answer($returnTo))->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticated();
+        $this->assertSame('player', auth()->user()->nickname);
+        $this->assertSame(self::STEAM_ID, auth()->user()->socialAccounts()->sole()->provider_id);
+    }
+
+    #[Test]
+    #[DataProvider('profileLookupsThatTellNothing')]
+    public function without_a_name_from_steam_the_one_already_kept_stays(Closure $lookup): void
+    {
+        $account = $this->memberWithSteam()->socialAccounts()->sole();
+        $account->update(['name' => 'Ada Lovelace', 'nickname' => 'Ada', 'avatar' => 'https://example.test/ada.png']);
+        $this->steamSays(true, $lookup());
+
+        $returnTo = $this->pressTheButton();
+
+        $this->comeBack($returnTo, $this->answer($returnTo))->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertSame(
+            ['name' => 'Ada Lovelace', 'nickname' => 'Ada', 'avatar' => 'https://example.test/ada.png'],
+            $account->refresh()->only(['name', 'nickname', 'avatar']),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function newNames(): iterable
+    {
+        yield 'a name' => ['Countess'];
+        yield 'a name that reads as nothing' => ['0'];
+    }
+
+    #[Test]
+    #[DataProvider('newNames')]
+    public function what_steam_does_say_replaces_what_was_kept(string $name): void
+    {
+        $account = $this->memberWithSteam()->socialAccounts()->sole();
+        $account->update(['name' => 'Ada Lovelace', 'nickname' => 'Ada', 'avatar' => 'https://example.test/ada.png']);
+        // A new name, and no real name or picture any more: what Steam no longer says goes.
+        $this->steamSays(true, Http::response(['response' => ['players' => [['personaname' => $name]]]]));
+
+        $returnTo = $this->pressTheButton();
+
+        $this->comeBack($returnTo, $this->answer($returnTo))->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertSame(['name' => null, 'nickname' => $name, 'avatar' => null], $account->refresh()->only(['name', 'nickname', 'avatar']));
+    }
+
+    #[Test]
+    public function a_lookup_that_cannot_be_made_is_reported(): void
+    {
+        Exceptions::fake();
+        $this->steamSays(true, Http::failedConnection());
+
+        $returnTo = $this->pressTheButton();
+        $this->comeBack($returnTo, $this->answer($returnTo));
+
+        Exceptions::assertReported(ConnectionException::class);
+    }
+
+    #[Test]
+    public function steam_is_given_five_seconds_to_connect_and_ten_to_answer(): void
+    {
+        $limits = [];
+
+        Http::fake(function (Request $request, array $options) use (&$limits) {
+            $limits[] = [$options['connect_timeout'], $options['timeout']];
+
+            return Http::response("is_valid:true\n");
+        });
+
+        $returnTo = $this->pressTheButton();
+        $this->comeBack($returnTo, $this->answer($returnTo))->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertSame([[5, 10], [5, 10]], $limits);
+    }
+
     private function memberWithSteam(string $steamId = self::STEAM_ID): User
     {
         $member = User::factory()->create();
@@ -184,11 +302,11 @@ class SteamSignInTest extends TestCase
         return $member;
     }
 
-    private function steamSays(bool $genuine): void
+    private function steamSays(bool $genuine, mixed $lookup = null): void
     {
         Http::fake([
             self::ENDPOINT => Http::response("ns:http://specs.openid.net/auth/2.0\nis_valid:".($genuine ? 'true' : 'false')."\n"),
-            'https://api.steampowered.com/*' => Http::response(['response' => ['players' => [['personaname' => 'Ada']]]]),
+            'https://api.steampowered.com/*' => $lookup ?? Http::response(['response' => ['players' => [['personaname' => 'Ada']]]]),
         ]);
     }
 

@@ -219,16 +219,22 @@ class SocialLoginController extends Controller
      * Build the social account data for storage: who the person is at the provider, and nothing that would let anyone act as them
      * there. The provider's tokens do not reach this far ({@see OAuthUser}), and its raw profile is not kept.
      *
+     * A sign-in that learnt no name, address or picture at all (Steam's, when the lookup for them fails) gives nothing here, so that
+     * what is already kept stays.
+     *
      * @return array<string, mixed>
      */
     protected function socialAccountAttributes(OAuthUser $oauthUser): array
     {
-        return [
+        $attributes = [
             'name' => $oauthUser->name,
             'nickname' => $oauthUser->nickname,
             'email' => $oauthUser->email,
             'avatar' => $oauthUser->avatar,
         ];
+
+        // Against null, not emptiness: a persona name of "0" is a name.
+        return array_filter($attributes, fn (mixed $value) => $value !== null) === [] ? [] : $attributes;
     }
 
     protected function handleFailure(Request $request, string $message): RedirectResponse

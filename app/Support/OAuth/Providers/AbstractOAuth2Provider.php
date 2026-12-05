@@ -5,10 +5,10 @@ namespace App\Support\OAuth\Providers;
 use App\Support\Http\RequestText;
 use App\Support\OAuth\Exceptions\OAuthException;
 use App\Support\OAuth\OAuthUser;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Http;
 
 abstract class AbstractOAuth2Provider extends AbstractProvider
 {
@@ -79,9 +79,14 @@ abstract class AbstractOAuth2Provider extends AbstractProvider
             throw new OAuthException('Failed to retrieve an access token from provider.');
         }
 
-        $user = $this->getUserByToken($accessToken);
+        $user = $this->mapUserToObject($this->getUserByToken($accessToken));
 
-        return $this->mapUserToObject($user);
+        // A linked account is found by this. Without it, everybody the provider failed to name would be the same person.
+        if ($user->id === '') {
+            throw new OAuthException('Unable to fetch user details from provider.');
+        }
+
+        return $user;
     }
 
     /**
@@ -89,15 +94,15 @@ abstract class AbstractOAuth2Provider extends AbstractProvider
      */
     protected function getUserByToken(string $accessToken): array
     {
-        $response = Http::withToken($accessToken)
-            ->acceptJson()
-            ->get($this->userInfoUrl());
+        $response = $this->ask(fn (PendingRequest $http) => $http->withToken($accessToken)->acceptJson()->get($this->userInfoUrl()));
 
         if ($response->failed()) {
             throw new OAuthException('Unable to fetch user details from provider.');
         }
 
-        return $response->json() ?? [];
+        $user = $response->json();
+
+        return is_array($user) ? $user : [];
     }
 
     /**
@@ -163,13 +168,15 @@ abstract class AbstractOAuth2Provider extends AbstractProvider
             $this->additionalTokenFields($code),
         );
 
-        $response = Http::asForm()->acceptJson()->post($this->tokenUrl(), $fields);
+        $response = $this->ask(fn (PendingRequest $http) => $http->asForm()->acceptJson()->post($this->tokenUrl(), $fields));
 
         if ($response->failed()) {
             throw new OAuthException('Unable to exchange authorization code for access token.');
         }
 
-        return $response->json() ?? [];
+        $token = $response->json();
+
+        return is_array($token) ? $token : [];
     }
 
     /**
