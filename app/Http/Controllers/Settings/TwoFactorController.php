@@ -56,9 +56,18 @@ class TwoFactorController extends Controller
 
         $secret = TwoFactorAuthenticator::decryptSecret($user->two_factor_secret);
 
-        if (! $secret || ! TwoFactorAuthenticator::verify($secret, str(RequestText::input($request, 'code')), 1, now()->timestamp)) {
+        $step = $secret ? TwoFactorAuthenticator::matchingStep($secret, str(RequestText::input($request, 'code'))) : null;
+
+        if ($step === null) {
             throw ValidationException::withMessages([
                 'code' => __('forms.two_factor.code_invalid'),
+            ]);
+        }
+
+        // Used up here too: the code that finishes a setup is not good for a sign-in afterwards.
+        if (! TwoFactorAuthenticator::claimStep($user, $step)) {
+            throw ValidationException::withMessages([
+                'code' => __('forms.two_factor.code_used'),
             ]);
         }
 

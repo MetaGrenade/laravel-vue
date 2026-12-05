@@ -6,13 +6,19 @@ A member can require a code from an authenticator app at sign-in, and can keep r
 
 ## Using it
 
-**Settings → Security.** Turning it on asks for the password ([below](#turning-it-on)) and then shows a secret. Confirming with a 6-digit code from an authenticator app turns it on and makes eight recovery codes. Each recovery code works once. Generating a new set replaces the old one, so the codes written down before that no longer work. The eight codes are shown on the page **once**, when they are made; to see them again the member asks, and is asked for the password ([Seeing the recovery codes](#seeing-the-recovery-codes)).
+**Settings → Security.** Turning it on asks for the password ([below](#turning-it-on)) and then shows a secret. Confirming with a 6-digit code from an authenticator app turns it on and makes eight recovery codes. Each recovery code works once, and so does each 6-digit code ([A code works once](#a-code-works-once)). Generating a new set replaces the old one, so the codes written down before that no longer work. The eight codes are shown on the page **once**, when they are made; to see them again the member asks, and is asked for the password ([Seeing the recovery codes](#seeing-the-recovery-codes)).
 
 The codes follow the published test times for this kind of authenticator (RFC 6238, SHA-1). A code from the 30 seconds just before or just after is accepted. Anything else is refused, including a code that is not six digits.
 
 Signing in with a recovery code uses one of the set. Until the member generates a new set of eight, a bar at the top of the site asks them to. The same bar shows when the stored set cannot be read. It is not shown to someone who has not turned this on, and it is not shown while a member of staff is viewing the site as that member.
 
 Guessing is limited on the challenge itself: five tries a minute for that sign-in, and ten a minute from the same place. A recovery code is the same challenge, so it shares the limit.
+
+## A code works once
+
+- **The 6-digit code.** An app shows each one for 30 seconds, and the site accepts it for up to 90. Once it has signed somebody in, or finished a setup, it is not accepted again (RFC 6238, section 5.2): the page says it has been used, and to wait for the next one. So a code that was read over a shoulder, or typed into somebody else's page along with the password, is no good after the member's own sign-in. It does not help against somebody who uses it **first**. The same goes for a member who finishes a setup and signs straight back in with the code still on the screen: they wait for the app to change.
+- **How it is remembered.** In the cache, for 90 seconds, under a name made from the member, the stored secret and the half-minute the code belongs to. So it needs a cache that keeps what it is given and that every web server shares: the default (`database`), Redis, Memcached, or `file` on a single server. With `CACHE_STORE=array` nothing lasts from one request to the next and a code can be used again. Clearing the cache forgets it too, which matters for 90 seconds at most.
+- **A recovery code** is taken out of the set only if the set is still what was just read. Two requests that bring one code at the same moment cannot both get in, and two that bring different codes cannot put either back.
 
 ## Turning it on
 
@@ -130,6 +136,8 @@ The address is where **Forgot your password?** sends its link. Whoever can chang
 ## Testing
 
 `tests/Feature/Auth/TwoFactorAuthenticatorTest.php`: the published times produce the published codes, a code is accepted one step either side and refused beyond that, and a short or unreadable set asks for a new one.
+
+`tests/Feature/Auth/TwoFactorCodeUsedOnceTest.php`: a 6-digit code that signed one browser in does not sign another in, for as long as it would be accepted, while the next one does; a wrong code is called wrong and uses nothing up; one member's used code takes nothing from another, nor from a new secret; the code that finishes a setup does not then sign in or finish it again; a recovery code works once, also when another request uses it while this one is being answered, and two requests with different codes leave neither behind.
 
 `tests/Feature/Auth/TwoFactorRememberedSignInTest.php`: neither a password nor a provider, with or without a code after it, makes another browser forget the member; two browsers can both be remembered; nothing that comes before the code gets past it; and signing out still ends every remembered sign-in.
 

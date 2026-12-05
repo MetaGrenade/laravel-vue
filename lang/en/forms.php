@@ -89,6 +89,7 @@ return [
     'two_factor' => [
         'not_started' => 'Two-factor authentication has not been initiated.',
         'code_invalid' => 'The provided authentication code is invalid.',
+        'code_used' => 'That code has already been used. Wait for your app to show the next one.',
         'codes_failed' => 'Recovery codes could not be generated. Please try again.',
         'enable_first' => 'Enable multi-factor authentication before generating recovery codes.',
     ],

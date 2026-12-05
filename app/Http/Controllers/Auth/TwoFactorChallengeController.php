@@ -70,25 +70,23 @@ class TwoFactorChallengeController extends Controller
         if ($code !== '') {
             $secret = TwoFactorAuthenticator::decryptSecret($user->two_factor_secret);
 
-            if (! $secret || ! TwoFactorAuthenticator::verify($secret, $code)) {
+            $step = $secret ? TwoFactorAuthenticator::matchingStep($secret, $code) : null;
+
+            if ($step === null) {
                 throw ValidationException::withMessages([
                     'code' => trans('auth.two_factor_code_invalid'),
                 ]);
             }
-        } else {
-            $recoveryCodes = TwoFactorAuthenticator::decryptRecoveryCodes($user->two_factor_recovery_codes);
 
-            if (! in_array($recoveryCode, $recoveryCodes, true)) {
+            if (! TwoFactorAuthenticator::claimStep($user, $step)) {
                 throw ValidationException::withMessages([
-                    'recovery_code' => trans('auth.two_factor_recovery_code_invalid'),
+                    'code' => trans('auth.two_factor_code_used'),
                 ]);
             }
-
-            $remainingCodes = array_values(array_diff($recoveryCodes, [$recoveryCode]));
-
-            $user->forceFill([
-                'two_factor_recovery_codes' => TwoFactorAuthenticator::encryptRecoveryCodes($remainingCodes),
-            ])->save();
+        } elseif (! TwoFactorAuthenticator::useRecoveryCode($user, $recoveryCode)) {
+            throw ValidationException::withMessages([
+                'recovery_code' => trans('auth.two_factor_recovery_code_invalid'),
+            ]);
         }
 
         $remember = (bool) $request->session()->pull('two_factor:remember', false);

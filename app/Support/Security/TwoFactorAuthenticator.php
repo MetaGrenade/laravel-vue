@@ -5,6 +5,7 @@ namespace App\Support\Security;
 use App\Models\User;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use JsonException;
@@ -16,6 +17,9 @@ class TwoFactorAuthenticator
     private const DEFAULT_DIGITS = 6;
 
     private const DEFAULT_PERIOD = 30;
+
+    /** How many periods either side of now a code is accepted for, for a phone whose clock is a little out. */
+    private const DEFAULT_WINDOW = 1;
 
     /** How many recovery codes a new set contains. Fewer than this means some have been used. */
     public const RECOVERY_SET_SIZE = 8;
@@ -72,14 +76,23 @@ class TwoFactorAuthenticator
     }
 
     /**
-     * Verify a provided code against the secret.
+     * Verify a provided code against the secret. This says only that the code is right: whatever lets somebody in on the strength of
+     * it must also claimStep() what matchingStep() found, or the same code does it again.
      */
-    public static function verify(string $secret, string $code, int $window = 1, ?int $timestamp = null): bool
+    public static function verify(string $secret, string $code, int $window = self::DEFAULT_WINDOW, ?int $timestamp = null): bool
     {
-        $normalizedCode = preg_replace('/\s+/', '', $code ?? '');
+        return self::matchingStep($secret, $code, $window, $timestamp) !== null;
+    }
+
+    /**
+     * The 30-second step the code belongs to, or null when it is not a code of this secret from around now.
+     */
+    public static function matchingStep(string $secret, string $code, int $window = self::DEFAULT_WINDOW, ?int $timestamp = null): ?int
+    {
+        $normalizedCode = preg_replace('/\s+/', '', $code);
 
         if (! preg_match('/^\d{6}$/', $normalizedCode)) {
-            return false;
+            return null;
         }
 
         $timestamp ??= Carbon::now()->getTimestamp();
@@ -89,6 +102,49 @@ class TwoFactorAuthenticator
             $calculated = self::generateCodeForSlice($secret, $timeSlice + $i);
 
             if (hash_equals($calculated, $normalizedCode)) {
+                return $timeSlice + $i;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Uses up the code of one step for this member: false when it has been accepted before (RFC 6238, section 5.2). It is remembered
+     * in the cache for as long as the code could still be accepted. Cache::add writes only what is not there yet, in one step, so two
+     * requests with one code cannot both be told it is new.
+     */
+    public static function claimStep(User $user, int $step): bool
+    {
+        // Setting two-factor up again makes a new secret, whose codes are not the old ones: it is part of the name.
+        $name = 'two-factor:used:'.$user->getKey().':'.hash('sha256', (string) $user->two_factor_secret).':'.$step;
+
+        return Cache::add($name, true, (2 * self::DEFAULT_WINDOW + 1) * self::DEFAULT_PERIOD);
+    }
+
+    /**
+     * Uses a recovery code up: false when the member has no such code, which includes one that another request has just used.
+     *
+     * The codes are one column, so the row is changed only if it still holds what was read. Two requests with one code cannot both
+     * be let in, and two with different codes cannot bring either code back.
+     */
+    public static function useRecoveryCode(User $user, string $code): bool
+    {
+        // A write that changes nothing means another request changed the codes, and there are only so many to use up.
+        for ($attempt = 0; $attempt <= self::RECOVERY_SET_SIZE; $attempt++) {
+            $stored = User::query()->whereKey($user->getKey())->value('two_factor_recovery_codes');
+            $codes = self::decryptRecoveryCodes($stored);
+
+            if (! in_array($code, $codes, true)) {
+                return false;
+            }
+
+            $written = User::query()
+                ->whereKey($user->getKey())
+                ->where('two_factor_recovery_codes', $stored)
+                ->update(['two_factor_recovery_codes' => self::encryptRecoveryCodes(array_values(array_diff($codes, [$code])))]);
+
+            if ($written === 1) {
                 return true;
             }
         }

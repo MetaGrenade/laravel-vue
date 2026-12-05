@@ -1351,12 +1351,6 @@ parameters:
 			path: app/Support/Search/GlobalSearchService.php
 
 		-
-			message: '#^Variable \$code on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.variable
-			count: 1
-			path: app/Support/Security/TwoFactorAuthenticator.php
-
-		-
 			message: '#^Call to function is_resource\(\) with resource will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
