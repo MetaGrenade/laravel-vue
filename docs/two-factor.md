@@ -12,13 +12,22 @@ The codes follow the published test times for this kind of authenticator (RFC 62
 
 Signing in with a recovery code uses one of the set. Until the member generates a new set of eight, a bar at the top of the site asks them to. The same bar shows when the stored set cannot be read. It is not shown to someone who has not turned this on, and it is not shown while a member of staff is viewing the site as that member.
 
-Guessing is limited on the challenge itself: five tries a minute for that sign-in, and ten a minute from the same place. A recovery code is the same challenge, so it shares the limit.
+Guessing is limited on the challenge itself: five tries a minute for that sign-in, and ten a minute from the same place. A recovery code is the same challenge, so it shares the limit. On top of that, an account takes twenty wrong codes an hour ([Guessing](#guessing)).
 
 ## A code works once
 
 - **The 6-digit code.** An app shows each one for 30 seconds, and the site accepts it for up to 90. Once it has signed somebody in, or finished a setup, it is not accepted again (RFC 6238, section 5.2): the page says it has been used, and to wait for the next one. So a code that was read over a shoulder, or typed into somebody else's page along with the password, is no good after the member's own sign-in. It does not help against somebody who uses it **first**. The same goes for a member who finishes a setup and signs straight back in with the code still on the screen: they wait for the app to change.
 - **How it is remembered.** In the cache, for 90 seconds, under a name made from the member, the stored secret and the half-minute the code belongs to. So it needs a cache that keeps what it is given and that every web server shares: the default (`database`), Redis, Memcached, or `file` on a single server. With `CACHE_STORE=array` nothing lasts from one request to the next and a code can be used again. Clearing the cache forgets it too, which matters for 90 seconds at most.
 - **A recovery code** is taken out of the set only if the set is still what was just read. Two requests that bring one code at the same moment cannot both get in, and two that bring different codes cannot put either back.
+
+## Guessing
+
+Somebody who has the password reaches the code prompt, and a 6-digit code can be guessed: three in a million are right at any moment. Five tries a minute would still be 7,200 a day, so **an account takes twenty wrong codes an hour**, authenticator and recovery codes together, whatever browser or address they come from. After the twentieth every code is refused, a right one included, until an hour has passed since the first of them. The page says how many minutes are left.
+
+- **Not counted:** a sign-in that works, an empty form, and a right code that was already used. Signing in does not start the count again, or each sign-in by the member would hand a guesser another twenty.
+- **What it costs.** Somebody with the password can use up the twenty and so keep the member out, an hour at a time, for as long as they keep at it. The thing to do is change the password (**Forgot your password?** on the sign-in page), since that is what they have. A sign-in of theirs that is already waiting for its code is not ended by that ([Not built](#not-built)). Do not switch two-factor off while they have the password: it is what is keeping them out.
+- **The count is in the cache,** like the used codes above: with `CACHE_STORE=array` there is no limit, and clearing the cache starts the count again.
+- **Nobody is told.** Neither the member nor staff hear that codes are being guessed.
 
 ## Turning it on
 
@@ -122,6 +131,7 @@ The address is where **Forgot your password?** sends its link. Whoever can chang
 
 ## Not built
 
+- **Ending a sign-in that waits for its code when the password changes.** Somebody who gave the password before it was changed can still give a code afterwards, for as long as that session lasts.
 - **A way through the password prompt for members who have no password.** A made-up `…@oauth.local` address cannot receive a reset link, and **Settings → Password** asks for the current password, so such a member can never give one. They can still sign in (provider, then code); they cannot turn two-factor off or replace the codes themselves (staff can reset it, [When a member is locked out](#when-a-member-is-locked-out)). Asking the provider again would be the fix. (They can change their address, which is how they get a real one.)
 - **A safe way to set two-factor up without a password.** A member whose address the site made up is not asked for the password when they set it up (they have none to give), so a stolen session of that account can still put its own authenticator on it. The way back is a staff reset ([When a member is locked out](#when-a-member-is-locked-out)), which cannot email them. Asking the provider again would be the fix.
 - **A way for the member to get back in on their own.** A member who has lost the app and the recovery codes needs somebody who runs the site to reset it ([When a member is locked out](#when-a-member-is-locked-out)). Nothing lets them prove who they are by email alone.
@@ -138,6 +148,8 @@ The address is where **Forgot your password?** sends its link. Whoever can chang
 `tests/Feature/Auth/TwoFactorAuthenticatorTest.php`: the published times produce the published codes, a code is accepted one step either side and refused beyond that, and a short or unreadable set asks for a new one.
 
 `tests/Feature/Auth/TwoFactorCodeUsedOnceTest.php`: a 6-digit code that signed one browser in does not sign another in, for as long as it would be accepted, while the next one does; a wrong code is called wrong and uses nothing up; one member's used code takes nothing from another, nor from a new secret; the code that finishes a setup does not then sign in or finish it again; a recovery code works once, also when another request uses it while this one is being answered, and two requests with different codes leave neither behind.
+
+`tests/Feature/Auth/TwoFactorWrongCodeCapTest.php`: nineteen wrong codes leave room for the right one and twenty do not; the hour runs from the first of them and the page says how long is left; wrong recovery codes count too, and a right one is not used up while the account waits; the count is the account's, whatever session or address, and stops no other account; an empty form, a used code and a sign-in are not counted, and a sign-in does not start the count again.
 
 `tests/Feature/Auth/TwoFactorRememberedSignInTest.php`: neither a password nor a provider, with or without a code after it, makes another browser forget the member; two browsers can both be remembered; nothing that comes before the code gets past it; and signing out still ends every remembered sign-in.
 

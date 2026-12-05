@@ -10,6 +10,7 @@ use App\Support\Security\TwoFactorAuthenticator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -17,6 +18,12 @@ use Inertia\Response;
 
 class TwoFactorChallengeController extends Controller
 {
+    /**
+     * Wrong codes, of either kind, that one account may send in an hour. The limit on the route (five a minute) would by itself let
+     * somebody who has the password try 7,200 six-digit codes a day, with three in a million right at any moment.
+     */
+    private const WRONG_CODES_AN_HOUR = 20;
+
     /**
      * Display the multi-factor authentication challenge screen.
      */
@@ -67,12 +74,26 @@ class TwoFactorChallengeController extends Controller
             ]);
         }
 
+        // Counted by account, so that a new session or another address brings no new tries.
+        $wrongCodes = 'two-factor-wrong:'.$user->getKey();
+
+        // Before the code is looked at: once the tries are used up, being right is no way in either.
+        if (RateLimiter::tooManyAttempts($wrongCodes, self::WRONG_CODES_AN_HOUR)) {
+            $minutes = max(1, (int) ceil(RateLimiter::availableIn($wrongCodes) / 60));
+
+            throw ValidationException::withMessages([
+                $code !== '' ? 'code' : 'recovery_code' => trans_choice('auth.two_factor_too_many_wrong', $minutes),
+            ]);
+        }
+
         if ($code !== '') {
             $secret = TwoFactorAuthenticator::decryptSecret($user->two_factor_secret);
 
             $step = $secret ? TwoFactorAuthenticator::matchingStep($secret, $code) : null;
 
             if ($step === null) {
+                RateLimiter::hit($wrongCodes, 3600);
+
                 throw ValidationException::withMessages([
                     'code' => trans('auth.two_factor_code_invalid'),
                 ]);
@@ -84,6 +105,8 @@ class TwoFactorChallengeController extends Controller
                 ]);
             }
         } elseif (! TwoFactorAuthenticator::useRecoveryCode($user, $recoveryCode)) {
+            RateLimiter::hit($wrongCodes, 3600);
+
             throw ValidationException::withMessages([
                 'recovery_code' => trans('auth.two_factor_recovery_code_invalid'),
             ]);
