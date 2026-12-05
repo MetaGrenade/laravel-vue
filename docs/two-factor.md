@@ -103,7 +103,7 @@ Nobody is signed out by the upgrade that added this. A session that has not stor
 Signing in on one browser leaves the others remembered, with or without two-factor, and nothing is remembered until the code has been given. (Before, a member with two-factor on was forgotten by their other browsers at every sign-in, and anybody who had the password alone could do that to them.)
 
 - **Signing out** in one browser does end it for all of them: Laravel replaces the account's token, so each other browser has to sign in again once its open session runs out.
-- **Turning two-factor on ends nothing.** A browser that was remembered before is still let in without a code. Use **Sign out other browsers** if one of them should not be.
+- **Turning two-factor on ends it on every other browser,** so that none which was remembered before gets in without a code: the account is given a new token when the first code is confirmed. The browser that did it stays remembered if it was. **Sessions that are open stay open** until they run out; **Sign out other browsers** ends those too.
 
 ### The list
 
@@ -151,7 +151,7 @@ The address is where **Forgot your password?** sends its link. Whoever can chang
 
 `tests/Feature/Auth/TwoFactorWrongCodeCapTest.php`: nineteen wrong codes leave room for the right one and twenty do not; the hour runs from the first of them and the page says how long is left; wrong recovery codes count too, and a right one is not used up while the account waits; the count is the account's, whatever session or address, and stops no other account; an empty form, a used code and a sign-in are not counted, and a sign-in does not start the count again.
 
-`tests/Feature/Auth/TwoFactorRememberedSignInTest.php`: neither a password nor a provider, with or without a code after it, makes another browser forget the member; two browsers can both be remembered; nothing that comes before the code gets past it; and signing out still ends every remembered sign-in.
+`tests/Feature/Auth/TwoFactorRememberedSignInTest.php`: neither a password nor a provider, with or without a code after it, makes another browser forget the member; two browsers can both be remembered; nothing that comes before the code gets past it; and signing out still ends every remembered sign-in. Turning two-factor on ends the ones elsewhere and leaves open sessions alone; the browser that does it stays remembered if it was, and one that was not (or whose cookie no longer worked, or is garbled) is not made so; a setup that is not confirmed ends nothing.
 
 `tests/Feature/Auth/RecoveryCodePromptTest.php`: a short set shows the prompt on the dashboard and on the security page (which says how many are left and carries none), signing in with a recovery code shows it, generating a new set clears it, a full set and an account without this turned on do not, and viewing as the member hides it.
 

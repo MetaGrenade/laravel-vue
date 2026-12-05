@@ -3,11 +3,16 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Support\Http\RequestText;
 use App\Support\Security\TwoFactorAuthenticator;
+use Illuminate\Auth\Recaller;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use JsonException;
 
@@ -85,8 +90,39 @@ class TwoFactorController extends Controller
             ]);
         }
 
+        $this->forgetOtherRememberedBrowsers($request, $user);
+
         // The first set is shown now, once: a page that is loaded later does not carry it (see SecurityController::edit).
         return back()->with('status', 'two-factor-confirmed')->with(TwoFactorAuthenticator::SHOW_RECOVERY_CODES, true);
+    }
+
+    /**
+     * A browser that was left "remembered" would be let in with no code, so the account gets a new "remember me" token and the old
+     * cookies stop working. Sessions that are open are left alone, and the browser doing this stays remembered if it was.
+     */
+    private function forgetOtherRememberedBrowsers(Request $request, User $user): void
+    {
+        /** @var SessionGuard $guard */
+        $guard = Auth::guard('web');
+
+        $cookie = $request->cookies->get($guard->getRecallerName());
+        $recaller = is_string($cookie) ? new Recaller($cookie) : null;
+
+        // Asked before the token changes: only a cookie that works now is replaced.
+        $thisOneIsRemembered = $recaller !== null
+            && $recaller->valid()
+            && hash_equals((string) $user->getRememberToken(), $recaller->token());
+
+        $guard->getProvider()->updateRememberToken($user, Str::random(60));
+
+        if ($thisOneIsRemembered) {
+            // The cookie SessionGuard writes at a sign-in, which it offers no way to ask for again.
+            $guard->getCookieJar()->queue(
+                $guard->getRecallerName(),
+                $user->getAuthIdentifier().'|'.$user->getRememberToken().'|'.$guard->hashPasswordForCookie($user->getAuthPassword()),
+                (int) config('auth.guards.web.remember', 576000),
+            );
+        }
     }
 
     /**
