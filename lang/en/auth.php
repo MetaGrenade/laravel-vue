@@ -12,6 +12,7 @@ return [
     'two_factor_code_invalid' => 'The provided authentication code was invalid.',
     'two_factor_code_used' => 'That code has already been used. Wait for your app to show the next one.',
     'two_factor_recovery_code_invalid' => 'The recovery code is invalid or has already been used.',
+    'two_factor_too_many_wrong' => 'Too many wrong codes. Try again in :count minute.|Too many wrong codes. Try again in :count minutes.',
 
     // Asked for whether or not the address belongs to an account, so that the form cannot be used to find out.
     'reset_link_sent' => 'A reset link will be sent if the account exists.',
