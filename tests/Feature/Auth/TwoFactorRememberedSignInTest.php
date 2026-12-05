@@ -104,6 +104,133 @@ class TwoFactorRememberedSignInTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_turning_two_factor_on_ends_the_remembered_sign_ins_elsewhere(): void
+    {
+        $member = $this->memberWithoutTwoFactor();
+        $elsewhere = $this->rememberedWithThePasswordAlone($member);
+
+        $this->anotherBrowser();
+        $this->signInWithThePassword($member);
+        $this->turnTwoFactorOn($member)->assertSessionHasNoErrors();
+
+        $this->anotherBrowser();
+        $this->withCookie($this->rememberCookie(), $elsewhere)->get(route('profile.edit'))->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_turning_two_factor_on_leaves_an_open_session_elsewhere_alone(): void
+    {
+        $member = $this->memberWithoutTwoFactor();
+
+        $this->signInWithThePassword($member);
+        $this->get(route('profile.edit'))->assertOk();
+        $elsewhere = session()->all();
+
+        $this->anotherBrowser();
+        $this->signInWithThePassword($member);
+        $this->turnTwoFactorOn($member)->assertSessionHasNoErrors();
+
+        $this->anotherBrowser();
+        $this->withSession($elsewhere)->get(route('profile.edit'))->assertOk();
+        $this->assertAuthenticatedAs($member);
+    }
+
+    public function test_the_browser_that_turns_two_factor_on_stays_remembered(): void
+    {
+        $member = $this->memberWithoutTwoFactor();
+        $before = $this->rememberedWithThePasswordAlone($member);
+
+        $this->withCookie($this->rememberCookie(), $before);
+        $given = $this->turnTwoFactorOn($member)->assertSessionHasNoErrors()->getCookie($this->rememberCookie());
+
+        $this->assertNotNull($given, 'this browser was not given a cookie that goes with the new token');
+        $this->assertNotSame($before, $given->getValue());
+        $this->assertGreaterThan(now()->addDays(30)->getTimestamp(), $given->getExpiresTime());
+        $this->assertStillRemembered($member, (string) $given->getValue());
+    }
+
+    public function test_turning_two_factor_on_does_not_remember_a_browser_that_was_not(): void
+    {
+        $member = $this->memberWithoutTwoFactor();
+        $this->signInWithThePassword($member);
+
+        $this->turnTwoFactorOn($member)->assertSessionHasNoErrors()->assertCookieMissing($this->rememberCookie());
+    }
+
+    public function test_a_cookie_that_no_longer_worked_is_not_made_good_again(): void
+    {
+        $member = $this->memberWithoutTwoFactor();
+        $old = $this->rememberedWithThePasswordAlone($member);
+
+        // Signing out replaces the token, so what this browser kept from before is worth nothing.
+        $this->post('/logout');
+        $this->anotherBrowser();
+        $this->signInWithThePassword($member);
+        $this->withCookie($this->rememberCookie(), $old);
+
+        $this->turnTwoFactorOn($member)->assertSessionHasNoErrors()->assertCookieMissing($this->rememberCookie());
+    }
+
+    public function test_a_garbled_remember_cookie_does_not_stop_the_setup(): void
+    {
+        $member = $this->memberWithoutTwoFactor();
+        $this->signInWithThePassword($member);
+        $this->withCookie($this->rememberCookie(), 'not-a-remember-cookie');
+
+        $this->turnTwoFactorOn($member)->assertSessionHasNoErrors()->assertCookieMissing($this->rememberCookie());
+        $this->assertNotNull($member->refresh()->two_factor_confirmed_at);
+    }
+
+    public function test_a_setup_that_is_not_confirmed_ends_nothing(): void
+    {
+        $member = $this->memberWithoutTwoFactor();
+        $elsewhere = $this->rememberedWithThePasswordAlone($member);
+
+        $this->anotherBrowser();
+        $this->signInWithThePassword($member);
+        $this->turnTwoFactorOn($member, 'wrong1')->assertSessionHasErrors('code');
+
+        $this->assertStillRemembered($member, $elsewhere);
+    }
+
+    private function memberWithoutTwoFactor(): User
+    {
+        return User::factory()->create();
+    }
+
+    private function signInWithThePassword(User $member, bool $remember = false): TestResponse
+    {
+        $response = $this->post('/login', ['email' => $member->email, 'password' => 'password', 'remember' => $remember]);
+        $this->assertAuthenticatedAs($member);
+
+        return $response;
+    }
+
+    private function rememberedWithThePasswordAlone(User $member): string
+    {
+        $this->anotherBrowser();
+        $cookie = $this->signInWithThePassword($member->refresh(), remember: true)->getCookie($this->rememberCookie());
+        $this->assertNotNull($cookie);
+
+        return (string) $cookie->getValue();
+    }
+
+    /**
+     * Confirms a setup from the browser that is signed in, which has just been given the password.
+     */
+    private function turnTwoFactorOn(User $member, ?string $code = null): TestResponse
+    {
+        $secret = TwoFactorAuthenticator::generateSecret();
+        $member->refresh()->forceFill(['two_factor_secret' => TwoFactorAuthenticator::encryptSecret($secret)])->save();
+        $this->app['auth']->forgetGuards();
+        $this->app['cookie']->flushQueuedCookies();
+
+        // A redirect either way: a server error carries no form errors and would pass for a success.
+        return $this->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('security.mfa.confirm'), ['code' => $code ?? TwoFactorAuthenticator::code($secret, now()->getTimestamp())])
+            ->assertStatus(302);
+    }
+
     private function member(): User
     {
         $member = User::factory()->create();
