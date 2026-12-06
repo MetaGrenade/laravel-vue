@@ -48,7 +48,7 @@ Maintenance mode answers a visit the same way: `EnsureSiteIsAvailable` returns a
 
 ## A visit that does something
 
-A form or a button that is refused must not replace the page with an error page: what somebody typed would be lost, and they would have to find their way back. The response is a redirect back to the page they were on (303, whatever the method, so the client asks for it again with GET rather than repeating a DELETE) with the message as an error on the page, under the key `refused` (`ErrorPages::REFUSED`), and the app shows it as a toast (`resources/js/lib/flashToast.ts`, on Inertia's `error` event).
+A form or a button that is refused must not replace the page with an error page: what somebody typed would be lost, and they would have to find their way back. The response is a redirect back to the page they were on (303, whatever the method, so the client asks for it again with GET rather than repeating a DELETE) with the message as an error on the page, under the key `refused` (`ErrorPages::REFUSED`), and the app shows it as a toast (`resources/js/lib/flashToast.ts`, on Inertia's `error` event). A toast needs a toast area on the page: `AppLayout` and `AuthLayout` each have one, and a new layout needs one too.
 
 The message is an error, and not a flash message, on purpose. This is what keeps the visit from counting as a success. The Inertia client calls a visit's `onSuccess` when the page it gets back has no errors, and the callers that clear the reply that was typed, delete its saved draft or close a dialog do it there: a throttled reply or a failed one would lose what this exists to keep. With an error on the page the visit is what a form with mistakes is: `onError` runs, `onSuccess` does not, and the form keeps what it had. A form that lists its errors lists this one too, and one that does not is not affected (the key matches no field). A flash message would also be a `success` event for the toast, so the toast is made from the error instead.
 
@@ -62,6 +62,12 @@ What the notice says:
 | 401, 402, 403, 404, 419, 429, 500, 503 | `errors.actions.<status>`, for example "That is no longer there. It may have been removed." |
 
 If the page they are sent back to fails too (the thread was deleted, so its page is a 404), that visit is a visit that asks for a page and shows the Error page, and the notice is still in its `errors`, so it is still shown as a toast.
+
+Anything flashed beside the errors (`->with('error', ...)->withErrors(...)`) is shown as a toast by the same handler, since the client does not count that answer as a success either. A read-only view's refusal does this ([impersonation.md](impersonation.md)), and so does an upload where some files were taken and others were not.
+
+A page that puts its own errors in a toast should leave out what the app already shows, or the person reads it twice: `shownByTheApp(errors)` in `flashToast.ts` says when to.
+
+The `flash` prop is sent with every answer, a visit for a part of a page (`only`) too (`Inertia::always()` in `HandleInertiaRequests`). The client keeps whatever a part-page answer does not mention, so without this an old message would be shown again by each such answer.
 
 A form with mistakes is not an error: validation answers with a redirect and the errors, as before. And when there is no session (an action at an address no route has) there is nowhere to leave a notice, so the answer is left as it was.
 
@@ -83,4 +89,4 @@ The words are Laravel translations, not part of the front-end groups in `config/
 
 `tests/Feature/ErrorPagesTest.php`: the Error page for each case above on routes that fail on purpose and on the real ones (a missing blog post, a refused ACP page), the notice for each method, the debug exception, the fallbacks and the reporting, the standalone page and JSON staying as they were, and maintenance mode. `tests/Feature/Audit/AuditLogTest.php` has the refusal that is recorded as denied.
 
-The client's part is small: `flashToast.ts` shows `errors.refused` as a toast on Inertia's `error` event, and everything else is what Inertia does for a form with mistakes, so the server tests check that the page it goes back to carries the error (`props.errors.refused`) and no success flash. There is no client-side test: the app has no unit-test setup for the front end yet (Vitest is on the roadmap), and a test for that handler belongs there. It was checked in a browser against the real client: with a refused `router.post`, `onError` ran with `refused`, `onSuccess` did not, the toast showed, and the page stayed as it was.
+The client's part is small: `flashToast.ts` shows `errors.refused` as a toast on Inertia's `error` event, and everything else is what Inertia does for a form with mistakes, so the server tests check that the page it goes back to carries the error (`props.errors.refused`) and no success flash. A server test cannot tell whether a message reaches the screen, so the browser tests ([e2e-tests.md](e2e-tests.md)) do that for a refusal on a sign-in page, for a read-only view's refusal, and for a message that must be shown once. `tests/Feature/FlashMessagesTest.php` has the `flash` prop going with a part of a page.

@@ -20,6 +20,14 @@ export function showFlashToasts(flash?: FlashMessages | null): void {
 }
 
 /**
+ * Whether the app shows by itself what is in a visit's errors, so that a page which puts its own errors in a toast stays quiet: a refused
+ * action (App\Support\Errors\ErrorPages), or a change tried in a read-only view (App\Http\Middleware\ApplyImpersonation).
+ */
+export function shownByTheApp(errors: Record<string, unknown>): boolean {
+    return 'refused' in errors || 'impersonation' in errors;
+}
+
+/**
  * Show session flash messages (`redirect()->with('success', ...)`) as toasts.
  *
  * The `success` event only fires for responses from the server, so restoring a
@@ -30,9 +38,12 @@ export function initializeFlashToast(initialFlash?: FlashMessages | null): void 
         showFlashToasts(event.detail.page.props.flash as FlashMessages | undefined);
     });
 
-    // A refused action (App\Support\Errors\ErrorPages) comes back as an error on the page, so that the form keeps what it had and the
-    // visit's onSuccess does not run. `success` does not fire for it, and the message is what the toast says.
+    // `success` does not fire for a page that comes back with errors on it, so what it brought is shown here: anything flashed beside the
+    // errors (a read-only view's refusal; the files that did go up when others did not), and the message of a refused action, which is an
+    // error so that the form keeps what it had and the visit's onSuccess does not run.
     router.on('error', (event) => {
+        showFlashToasts(event.detail.page?.props.flash as FlashMessages | undefined);
+
         const refused = (event.detail.errors as Record<string, string> | undefined)?.refused;
 
         if (refused) toast.error(refused);

@@ -89,13 +89,15 @@ class HandleInertiaRequests extends Middleware
                     'author' => trim($author),
                 ];
             },
-            'flash' => [
+            // With every answer, one for a part of a page too: the browser keeps what the page was last told, so a message left out of such
+            // an answer would be said again by it, and one flashed for it would never be said.
+            'flash' => Inertia::always([
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
                 'warning' => $request->session()->get('warning'),
                 'info' => $request->session()->get('info'),
                 'plain_text_token' => $request->session()->get('plain_text_token'),
-            ],
+            ]),
             'auth' => [
                 'user' => $user ? $user->load(['roles', 'badges']) : null,
                 'permissions' => $user

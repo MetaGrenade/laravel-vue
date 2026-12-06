@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import ImpersonationBanner from '@/components/ImpersonationBanner.vue';
+import { Toaster } from '@/components/ui/sonner';
+import { useAppearance } from '@/composables/useAppearance';
 import AuthLayout from '@/layouts/auth/AuthSimpleLayout.vue';
 
 defineProps<{
     title?: string;
     description?: string;
 }>();
+
+const { resolvedAppearance } = useAppearance();
 </script>
 
 <template>
@@ -14,4 +18,6 @@ defineProps<{
     <AuthLayout :title="title" :description="description">
         <slot />
     </AuthLayout>
+    <!-- Without this, a refused press here (too many tries, a page left open too long) says nothing at all (lib/flashToast.ts). -->
+    <Toaster :theme="resolvedAppearance" rich-colors close-button />
 </template>
