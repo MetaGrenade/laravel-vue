@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useI18n } from '@/composables/useI18n';
 import AuthBase from '@/layouts/AuthLayout.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { LoaderCircle } from '@lucide/vue';
 import { Separator } from '@/components/ui/separator';
@@ -25,6 +25,14 @@ const form = useForm({
     password: '',
     remember: false,
 });
+
+// A redirect here can bring a message: a ban, a sign-in provider that failed, a sign-in that ended before its two-factor code. It
+// arrives with the page, and the form only knows the answers to what it sent itself, so it is handed over.
+const arrivedWith = usePage().props.errors?.email;
+
+if (arrivedWith) {
+    form.setError('email', arrivedWith);
+}
 
 const socialProviders = computed(() => props.socialProviders ?? []);
 

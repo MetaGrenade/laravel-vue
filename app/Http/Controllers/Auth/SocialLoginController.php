@@ -14,6 +14,7 @@ use App\Support\OAuth\OAuthManager;
 use App\Support\OAuth\OAuthProviders;
 use App\Support\OAuth\OAuthUser;
 use App\Support\OAuth\ProviderRegistry;
+use App\Support\Security\PendingSignIn;
 use App\Support\Security\SignInMethods;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -133,8 +134,7 @@ class SocialLoginController extends Controller
         Auth::login($user);
 
         if ($user->two_factor_confirmed_at) {
-            $request->session()->put('two_factor:id', $user->getKey());
-            $request->session()->put('two_factor:remember', false);
+            PendingSignIn::start($request, $user, false);
 
             // This browser only, as after a password (AuthenticatedSessionController::store).
             Auth::logoutCurrentDevice();

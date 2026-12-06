@@ -82,9 +82,14 @@ class TranslationKeysTest extends TestCase
             default => null,
         };
 
-        $session = $component === 'auth/TwoFactorChallenge' ? ['two_factor:id' => 1] : [];
+        // The code page is shown to a sign-in that waits for its code, so one is started.
+        if ($component === 'auth/TwoFactorChallenge') {
+            $member = User::factory()->create();
+            $member->forceFill(['two_factor_confirmed_at' => now()])->save();
+            $this->post('/login', ['email' => $member->email, 'password' => 'password'])->assertRedirect(route('two-factor.login'));
+        }
 
-        $page = $this->page($url, $user, $session);
+        $page = $this->page($url, $user);
 
         $this->assertSame($component, $page['component']);
 

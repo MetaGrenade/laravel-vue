@@ -328,7 +328,8 @@ class QueryStringShapesTest extends TestCase
 
         $this->assertLessThan(500, $this->post('/login', ['email' => ['x'], 'password' => ['y']])->getStatusCode(), 'The sign-in form');
         $this->assertLessThan(500, $this->postJson('/api/v1/auth/token', ['email' => ['x'], 'password' => 'y', 'device_name' => 'phone'])->getStatusCode(), 'The sign-in of the API');
-        $this->assertLessThan(500, $this->withSession(['two_factor:id' => $user->id])->post(route('two-factor.login'), ['code' => ['x'], 'recovery_code' => ['y']])->getStatusCode(), 'The two-factor challenge');
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('two-factor.login'));
+        $this->assertLessThan(500, $this->post(route('two-factor.login'), ['code' => ['x'], 'recovery_code' => ['y']])->getStatusCode(), 'The two-factor challenge');
 
         $this->actingAs($user);
         $this->assertLessThan(500, $this->post(route('security.mfa.confirm', absolute: false), ['code' => ['x']])->getStatusCode(), 'Confirming two-factor in the settings');

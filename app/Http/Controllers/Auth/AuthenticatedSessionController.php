@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Support\Commerce\GuestCarryOver;
 use App\Support\OAuth\OAuthProviders;
+use App\Support\Security\PendingSignIn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,8 +41,7 @@ class AuthenticatedSessionController extends Controller
         $user = $request->user();
 
         if ($user && $user->two_factor_confirmed_at) {
-            $request->session()->put('two_factor:id', $user->getKey());
-            $request->session()->put('two_factor:remember', $request->boolean('remember'));
+            PendingSignIn::start($request, $user, $request->boolean('remember'));
 
             // Not signed in until the code is given. Ended for this browser only: `logout()` also replaces the account's
             // "remember me" token, so the password alone would have every other browser forget the member.
