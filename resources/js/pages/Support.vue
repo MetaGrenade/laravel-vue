@@ -5,6 +5,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { useDebounceFn } from '@vueuse/core';
 import { toast } from 'vue-sonner';
+import { shownByTheApp } from '@/lib/flashToast';
 
 // Import shadcn‑vue components
 import Input from '@/components/ui/input/Input.vue';
@@ -228,6 +229,8 @@ const submitFaqFeedback = (faq: FAQItem, value: 'helpful' | 'not_helpful') => {
             preserveScroll: true,
             preserveState: true,
             onError: (errors) => {
+                if (shownByTheApp(errors)) return;
+
                 const message = Object.values(errors)[0] ?? 'Unable to submit feedback right now. Please try again later.';
 
                 toast.error(message);
@@ -646,6 +649,8 @@ const closeTicket = (ticket: Ticket) => {
         {
             preserveScroll: true,
             onError: (errors) => {
+                if (shownByTheApp(errors)) return;
+
                 const messages = Object.values(errors);
                 if (messages.length > 0) {
                     const first = Array.isArray(messages[0]) ? messages[0][0] : messages[0];

@@ -85,6 +85,11 @@ async function signInFromAnotherBrowser(browser: Browser, baseURL: string | unde
     return other;
 }
 
+/** Waits until the page has drawn what it had been given, before something is counted: a second notice would be drawn with the first. */
+async function drawn(page: Page): Promise<void> {
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+}
+
 /** The rich text editor is an editable region, not a form field, so it has no label to look it up by. */
 async function typeInEditor(page: Page, text: string): Promise<void> {
     const editor = page.locator('.tiptap[contenteditable="true"]').first();
@@ -658,6 +663,31 @@ test.describe('members', () => {
         await context.close();
     });
 
+    test('a press that is refused on a sign-in page says why', async ({ page }) => {
+        // Those pages have a layout of their own, and a refusal comes as a notice that needs somewhere there to appear. Five tries a minute
+        // are taken at the password (for a member of its own, so no other test meets the limit).
+        await registerMember(page, 'Hasty');
+        await page.goto('/confirm-password');
+
+        const box = page.getByLabel('Password');
+        const press = async () => {
+            await box.fill('not-the-password');
+            await page.getByRole('button', { name: 'Confirm password' }).click();
+            // The box is emptied when the answer has come.
+            await expect(box).toHaveValue('');
+        };
+        const notice = page.locator('[data-sonner-toast]').filter({ hasText: 'Too many attempts.' });
+
+        for (let tries = 0; tries < 5; tries++) {
+            await press();
+        }
+
+        await expect(notice).toHaveCount(0);
+        await press();
+        await expect(notice).toBeVisible();
+        await expect(page).toHaveURL(/\/confirm-password$/);
+    });
+
     test('a new email address asks for the password, and the profile keeps it only with the right one', async ({ page }) => {
         // A member of its own: the address is what the other tests sign in with.
         const email = await registerMember(page, 'Moving');
@@ -1161,6 +1191,65 @@ test.describe('staff', () => {
         await signOut(page);
         await signIn(page, email);
         await expect(page).toHaveURL(/\/dashboard$/);
+    });
+
+    test('somebody who tries to change something while viewing as a member is told it was refused', async ({ page }) => {
+        const email = await registerMember(page, 'Viewed');
+        const subject = unique('Read only ticket');
+        await page.goto('/support');
+        await page.getByLabel('Subject').fill(subject);
+        await page.getByPlaceholder('Describe your issue...').fill('Something to look at.');
+        await page.getByRole('button', { name: 'Submit Ticket' }).click();
+        await expect(page.getByLabel('Subject')).toHaveValue('');
+        await signOut(page);
+
+        await signIn(page, admin.email);
+        await page.goto(`/acp/users?search=${encodeURIComponent(email)}`);
+        await page
+            .getByRole('row')
+            .filter({ hasText: email })
+            .getByRole('link', { name: /^Viewed/ })
+            .click();
+        await page.getByRole('button', { name: 'View as this user' }).click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByLabel('Why are you viewing as this person?').fill('Ticket 4412: cannot save the profile');
+        await dialog.getByRole('button', { name: 'Start viewing' }).click();
+        await expect(page.getByTestId('impersonation-banner')).toBeVisible();
+
+        // The refusal comes back with an error beside it, so the page counts the visit as failed. The words are still shown, once.
+        await page.goto('/settings/profile');
+        await page.getByRole('button', { name: 'Save', exact: true }).click();
+        const notice = page.locator('[data-sonner-toast]').filter({ hasText: 'This is a read-only view' });
+        await expect(notice).toBeVisible();
+        await drawn(page);
+        await expect(notice).toHaveCount(1);
+        await expect(page).toHaveURL(/\/settings\/profile$/);
+
+        // The support page puts its own errors in a notice too, and leaves this one to the app: said once, not twice.
+        await page.goto('/support');
+        await page.getByRole('button', { name: `Actions for ticket ${subject}` }).click();
+        await page.getByRole('menuitem', { name: 'Close Ticket' }).click();
+        await expect(notice).toBeVisible();
+        await drawn(page);
+        await expect(notice).toHaveCount(1);
+    });
+
+    test('a message is shown once, and not again when a part of the page is asked for', async ({ page }) => {
+        await signIn(page, admin.email);
+        await page.goto('/acp/system');
+        await expect(page.getByTestId('search-health')).toBeVisible();
+
+        // Saving comes back to the page, which then asks for the search report by itself: two answers, and one thing to say.
+        await page.evaluate(() => {
+            const counted = window as unknown as { answers: number };
+            counted.answers = 0;
+            document.addEventListener('inertia:success', () => counted.answers++);
+        });
+        await page.getByRole('button', { name: 'Save Changes' }).click();
+        await page.waitForFunction(() => (window as unknown as { answers: number }).answers === 2);
+        await drawn(page);
+
+        await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'System settings were updated successfully.' })).toHaveCount(1);
     });
 
     test('an administrator adds a Discord role mapping, and its switches show what was saved and save what is flipped', async ({ page }) => {
