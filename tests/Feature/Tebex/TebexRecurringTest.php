@@ -1039,6 +1039,10 @@ class TebexRecurringTest extends TestCase
     #[Test]
     public function the_last_payment_is_the_newest_renewal_whatever_order_they_arrive_in(): void
     {
+        // The first payment is dated by the clock and the renewals by the dates below, so the clock is set before both of them: without
+        // this the test failed from 6 December 2026 on, when the first payment had become the newest of the three.
+        $this->travelTo('2026-10-05 10:00:00');
+
         [$order, $payment] = $this->start();
 
         $this->deliver('payment.completed', $this->renewal($order, $payment, 'tbx-renewal-late', ['settled_at' => '2026-12-05T10:00:00.000000Z']))->assertOk();
