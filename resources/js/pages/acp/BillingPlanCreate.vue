@@ -13,6 +13,7 @@ import InputError from '@/components/InputError.vue';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
 import { Switch } from '@/components/ui/switch';
+import { firstErrorUnder } from '@/lib/formErrors';
 
 interface Props {
     intervals: string[];
@@ -48,12 +49,8 @@ const form = useForm({
     is_active: true,
 });
 
-const featuresError = computed(() => {
-    // Array validation errors are keyed by dot notation (features.0) as well as the field name.
-    const errors = form.errors as Record<string, string | undefined>;
-
-    return errors.features ?? errors['features.0'] ?? null;
-});
+// A feature that is too long comes back under its own key (features.2), not under features.
+const featuresError = computed(() => firstErrorUnder(form.errors, 'features') ?? null);
 
 const parsePrice = (value: string | number): number => {
     if (typeof value === 'number') {

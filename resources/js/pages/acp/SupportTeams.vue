@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useUserTimezone } from '@/composables/useUserTimezone';
+import { firstErrorUnder } from '@/lib/formErrors';
 import { Pencil, PlusCircle, Trash2, Users } from '@lucide/vue';
 
 interface SupportTeamMember {
@@ -194,7 +195,7 @@ const membershipForm = useForm({
     team_ids: [] as number[],
 });
 
-const membershipError = computed(() => membershipForm.errors.team_ids ?? membershipForm.errors['team_ids.0'] ?? '');
+const membershipError = computed(() => firstErrorUnder(membershipForm.errors, 'team_ids') ?? '');
 
 const openMembershipDialog = (member: TeamMembershipItem) => {
     if (!props.can.edit) {

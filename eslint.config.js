@@ -3,6 +3,16 @@ import vue from 'eslint-plugin-vue';
 
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript';
 
+// A list is checked item by item, and an error comes back under the key of the item that failed (`options.1.label`, `features.7`). A key
+// written out with a number in it, read from a form's errors, reads that one item and never the others, so a refused form seems to do
+// nothing. `firstErrorUnder` (resources/js/lib/formErrors.ts) reads the list and every item in it, and a key built with the item's
+// index (`options.${index}.label`) is not reported.
+const LIST_POSITION_IN_A_KEY = {
+    selector: String.raw`MemberExpression[computed=true][property.type='Literal'][property.value=/\.[0-9]+(\.|$)/]`,
+    message:
+        'A key with a list position written into it (errors["features.0"]) reads that one item and never the rest. Use firstErrorUnder(errors, "features") from @/lib/formErrors, or build the key with the index (docs/development.md, "Errors under a list").',
+};
+
 export default defineConfigWithVueTs(
     vue.configs['flat/essential'],
     vueTsConfigs.recommended,
@@ -53,7 +63,18 @@ export default defineConfigWithVueTs(
                     message:
                         'A button inside a button is interactive content inside interactive content. <Button> already renders a <button>: give it the type and the text (docs/accessibility.md).',
                 },
+                {
+                    selector: LIST_POSITION_IN_A_KEY.selector,
+                    message: LIST_POSITION_IN_A_KEY.message,
+                },
             ],
+        },
+    },
+    {
+        // The same, in a script: `errors['features.0']` is the first item and no other (docs/development.md, "Errors under a list").
+        files: ['resources/js/**/*.{ts,vue}'],
+        rules: {
+            'no-restricted-syntax': ['error', { selector: LIST_POSITION_IN_A_KEY.selector, message: LIST_POSITION_IN_A_KEY.message }],
         },
     },
     {

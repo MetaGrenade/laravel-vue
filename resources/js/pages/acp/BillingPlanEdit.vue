@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
 import { Switch } from '@/components/ui/switch';
 import { useUserTimezone } from '@/composables/useUserTimezone';
+import { firstErrorUnder } from '@/lib/formErrors';
 
 interface PlanPayload {
     id: number;
@@ -63,12 +64,8 @@ const form = useForm({
     is_active: props.plan.is_active,
 });
 
-const featuresError = computed(() => {
-    // Array validation errors are keyed by dot notation (features.0) as well as the field name.
-    const errors = form.errors as Record<string, string | undefined>;
-
-    return errors.features ?? errors['features.0'] ?? null;
-});
+// A feature that is too long comes back under its own key (features.2), not under features.
+const featuresError = computed(() => firstErrorUnder(form.errors, 'features') ?? null);
 const { formatDate } = useUserTimezone();
 
 const parsePrice = (value: string | number): number => {

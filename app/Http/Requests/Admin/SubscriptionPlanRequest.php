@@ -46,6 +46,19 @@ class SubscriptionPlanRequest extends FormRequest
         ];
     }
 
+    /**
+     * A feature that is too long comes back under its own key (`features.2`). The lines that are blank are dropped before the check, so a
+     * place in the list is not the number of a line in the box, and the message does not give one.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'features.*.max' => 'Each feature can be :max characters at most.',
+        ];
+    }
+
     protected function prepareForValidation(): void
     {
         $features = $this->input('features');

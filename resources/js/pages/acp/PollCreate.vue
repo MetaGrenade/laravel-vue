@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import InputError from '@/components/InputError.vue';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
 import { PlusCircle, Trash2 } from '@lucide/vue';
+import { firstErrorUnder } from '@/lib/formErrors';
 import { instantFromInput } from '@/lib/localTime';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -150,10 +151,18 @@ const handleSubmit = () => {
                         <CardDescription>List at least two options for participants to choose from.</CardDescription>
                     </CardHeader>
                     <CardContent class="space-y-4">
-                        <div v-for="(option, index) in form.options" :key="index" class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                            <div class="flex-1">
+                        <div v-for="(option, index) in form.options" :key="index" class="flex flex-col gap-2 sm:flex-row sm:items-start">
+                            <div class="grid flex-1 gap-1">
                                 <Label :for="`option-${index}`" class="sr-only">Option {{ index + 1 }}</Label>
-                                <Input :id="`option-${index}`" v-model="option.label" type="text" autocomplete="off" placeholder="Option label" />
+                                <Input
+                                    :id="`option-${index}`"
+                                    v-model="option.label"
+                                    type="text"
+                                    autocomplete="off"
+                                    placeholder="Option label"
+                                    :aria-invalid="!!firstErrorUnder(form.errors, `options.${index}`) || undefined"
+                                />
+                                <InputError :message="firstErrorUnder(form.errors, `options.${index}`)" />
                             </div>
                             <Button type="button" variant="outline" size="sm" :disabled="form.options.length <= 2" @click="removeOption(index)">
                                 <Trash2 class="h-4 w-4" />
