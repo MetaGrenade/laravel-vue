@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Support\Facades\Process;
 use PHPUnit\Framework\Attributes\Test;
@@ -14,13 +15,25 @@ use Tests\TestCase;
  */
 class ShiftedClockTest extends TestCase
 {
+    /**
+     * The day the probe is sent to: noon, two years after the real one. It is read from the real clock, never written down: on a fixed day
+     * the run without a date would say that very day with no help and pass, and this test would then fail on that day in every normal run.
+     * The leading backslash skips the time() that shift-the-clock.php gives this namespace, for the case that this run is shifted as well.
+     */
+    private function sentTo(): CarbonImmutable
+    {
+        return CarbonImmutable::createFromTimestampUTC(\time())->addYears(2)->setTime(12, 0);
+    }
+
     private function probe(bool $shifted): ProcessResult
     {
+        $day = $this->sentTo();
+
         return Process::path(base_path())
             ->env([
-                'PROBE_EXPECTS' => '2031-03-04',
+                'PROBE_EXPECTS' => $day->toDateString(),
                 // The run that is checking may itself be shifted: this one is told what to do, whatever the parent's environment says.
-                'SHIFT_CLOCK_TO' => $shifted ? '2031-03-04 12:00:00' : false,
+                'SHIFT_CLOCK_TO' => $shifted ? $day->toDateTimeString() : false,
             ])
             ->timeout(120)
             ->run([
