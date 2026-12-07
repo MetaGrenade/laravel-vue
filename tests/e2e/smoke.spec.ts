@@ -1126,6 +1126,44 @@ test.describe('staff', () => {
         });
     });
 
+    // A list is checked item by item and an error comes back under the item's own key (options.1.label, features.2). A page that read the
+    // key of the list alone showed nothing, and the form seemed to do nothing when it was saved (docs/development.md, "Errors under a list").
+    test('an administrator who leaves a poll option empty is told which one, and fixing it saves the poll', async ({ page }) => {
+        await signIn(page, admin.email);
+        await page.goto('/acp/polls/create');
+
+        const title = unique('Smoke poll options');
+        await page.getByLabel('Title', { exact: true }).fill(title);
+        await page.getByLabel('Option 1', { exact: true }).fill('Red');
+        await page.getByRole('button', { name: 'Add option' }).click();
+        await page.getByLabel('Option 3', { exact: true }).fill('Green');
+        await page.getByRole('button', { name: 'Save poll' }).first().click();
+
+        // Option 2 was left empty: the page says so, under that box, and stays where it is.
+        await expect(page.getByText('Option 2 needs a label. Fill it in or remove it.')).toBeVisible();
+        await expect(page.getByLabel('Option 2', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+        await expect(page).toHaveURL(/\/acp\/polls\/create$/);
+
+        await page.getByLabel('Option 2', { exact: true }).fill('Blue');
+        await page.getByRole('button', { name: 'Save poll' }).first().click();
+        await expect(page).toHaveURL(/\/acp\/polls$/);
+        await expect(page.getByRole('row').filter({ hasText: title })).toBeVisible();
+    });
+
+    test('an administrator whose third plan feature is too long is told so, and not only when the first one is', async ({ page }) => {
+        await signIn(page, admin.email);
+        await page.goto('/acp/billing/plans/create');
+
+        await page.getByLabel('Name', { exact: true }).fill(unique('Smoke plan'));
+        await page.getByLabel('Stripe price ID').fill('price_smoke_features');
+        await page.getByLabel('Price', { exact: true }).fill('9.99');
+        await page.getByLabel('Plan features').fill(['Unlimited projects', 'Priority support', 'x'.repeat(256)].join('\n'));
+        await page.getByRole('button', { name: 'Save plan' }).first().click();
+
+        await expect(page.getByText('Each feature can be 255 characters at most.')).toBeVisible();
+        await expect(page).toHaveURL(/\/acp\/billing\/plans\/create$/);
+    });
+
     test('a site with no sign-in provider set up offers no provider button, and the system settings say what each still needs', async ({
         page,
         request,

@@ -73,6 +73,14 @@ Then point `.env` at them. Unless `DB_DATABASE` and `DB_PASSWORD` are set in `.e
   const isAdmin = computed(() => hasRole('admin|super-admin'));
   const canManageUsers = computed(() => hasPermission('users.acp.manage'));
   ```
+- **Errors under a list.** A form that is a list (the options of a poll, the features of a plan) is checked item by item, and an error comes back under the key of the item that failed: `options.1.label`, `features.7`. The key of the list (`options`, `features`) holds only what is wrong with the list as a whole, such as too few items. A page that reads `form.errors.features`, or `form.errors['features.0']` for "the first one", never shows the rest, and the form seems to do nothing when it is saved. Read a list and every item in it with `firstErrorUnder` (`resources/js/lib/formErrors.ts`), or put each item's error under its own box:
+
+  ```vue
+  <Input v-model="option.label" :aria-invalid="!!firstErrorUnder(form.errors, `options.${index}`) || undefined" />
+  <InputError :message="firstErrorUnder(form.errors, `options.${index}`)" />
+  ```
+
+  ESLint refuses a key with a list position written into it (`errors['features.0']`). The request says which item in words, with `:position` in `messages()` (`PollRequest`): `options.1.label` becomes "Option 2 needs a label", not "The options.1.label field is required". Where blank items are dropped before the check (the features of a plan), a position is not a line number, so the message names none.
 - **Words.** New interface text goes through `useI18n()` (`t()` and `tc()`) with its keys in `lang/en` ([Internationalisation](i18n.md)). The shop's pages still use literal English.
 - **Queries.** In the `local` environment a relation that is loaded lazily is logged as a warning in `storage/logs`, and in the tests it is an error: load what a list shows for the whole list ([Query budgets](query-budgets.md)).
 - **Layout height.** `html`, `body` and `#app` are `height: 100%` in `resources/views/app.blade.php`, so flex layouts and `h-full` panels fill the window.

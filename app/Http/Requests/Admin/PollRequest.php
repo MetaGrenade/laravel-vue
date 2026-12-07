@@ -49,4 +49,18 @@ class PollRequest extends FormRequest
             'options.*.label' => ['required', 'string', 'max:255'],
         ];
     }
+
+    /**
+     * The options are a list, and an error comes back under the key of the one that failed (`options.1.label`). The page puts it under that
+     * option's box, so it says which one by its place: the position counts from 1, as the page numbers them.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'options.*.label.required' => 'Option :position needs a label. Fill it in or remove it.',
+            'options.*.label.max' => 'Option :position is longer than :max characters.',
+        ];
+    }
 }
