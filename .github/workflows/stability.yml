@@ -10,6 +10,8 @@ name: stability
 # (scripts/phpunit-failures.mjs): the tests that failed, the first lines of
 # why, the seed and how long the run took. They are on the run's page and in
 # the check-runs API (`/check-runs/<id>/annotations`).
+#
+# A second job, `later`, runs the suite twice with the clock moved six and fourteen months ahead.
 
 on:
   schedule:
@@ -54,4 +56,41 @@ jobs:
             node scripts/phpunit-failures.mjs "$log" "$i" "$runs" "$status" || echo "::warning::run $i could not be reported"
           done
           echo "$failed of $runs runs failed"
+          test "$failed" -eq 0
+
+  later:
+    # The suite as if it were a later day (tests/Support/shift-the-clock.php, docs/development.md). A test with a date written into it
+    # fails for everybody from that date on, and this finds it months before. The limit is for a run that waits on a clock that does not
+    # move; the bootstrap keeps the clock running, so one that hangs is a real finding.
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up the application
+        uses: ./.github/actions/setup-app
+
+      - name: Run the suite with the clock moved ahead
+        shell: bash
+        run: |
+          set -o pipefail
+          failed=0
+          for months in 6 14; do
+            at="$(date -u -d "+$months months" +%Y-%m-%d) 12:00:00"
+            day="${at% *}"
+            log="$RUNNER_TEMP/phpunit-later-$months.log"
+            echo "::group::the suite with the clock at $at"
+            if SHIFT_CLOCK_TO="$at" vendor/bin/phpunit --colors=never --bootstrap tests/Support/shift-the-clock.php 2>&1 | tee "$log"; then
+              echo "::notice title=the suite on $day passed::$(grep -E '^(OK|Tests:)' "$log" | head -1)"
+            else
+              failed=$((failed + 1))
+              # An annotation ends at a newline, so the tests that failed are joined with its encoding of one (%0A).
+              tests="$(grep -E '^[0-9]+\) ' "$log" | head -15 | sed 's/^[0-9]*) //' | paste -sd '|' - | sed 's/|/%0A/g')"
+              echo "::error title=the suite on $day failed::With the clock set to $at these tests failed, so each will fail for everybody from about then (docs/development.md#running-the-suite-on-a-later-date):%0A$tests"
+            fi
+            echo "::endgroup::"
+          done
+          echo "$failed of 2 runs failed"
           test "$failed" -eq 0

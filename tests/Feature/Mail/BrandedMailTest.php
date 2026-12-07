@@ -62,6 +62,16 @@ class BrandedMailTest extends TestCase
         return (string) app(Markdown::class)->renderText($message->markdown, $message->data());
     }
 
+    /**
+     * The footer prints the year with date(), the PHP clock, from a view that is compiled without a namespace. The run on a later date
+     * (docs/development.md) moves the clock of a test, so a plain date() here would say another year than the view; the leading
+     * backslash asks for the very function the view calls.
+     */
+    private function year(): string
+    {
+        return \date('Y');
+    }
+
     private function message(): MailMessage
     {
         return (new MailMessage)
@@ -191,9 +201,9 @@ class BrandedMailTest extends TestCase
         $message = $this->message();
 
         $this->assertStringContainsString('Acme Cloud Ltd, 1 High Street, London', $this->html($message));
-        $this->assertStringContainsString('© '.date('Y').' Acme Cloud.', $this->html($message));
+        $this->assertStringContainsString('© '.$this->year().' Acme Cloud.', $this->html($message));
         $this->assertStringContainsString('Acme Cloud Ltd, 1 High Street, London', $this->text($message));
-        $this->assertStringContainsString('© '.date('Y').' Acme Cloud.', $this->text($message));
+        $this->assertStringContainsString('© '.$this->year().' Acme Cloud.', $this->text($message));
     }
 
     #[Test]
@@ -201,7 +211,7 @@ class BrandedMailTest extends TestCase
     {
         $html = $this->html($this->message());
 
-        $this->assertStringContainsString('© '.date('Y').' Acme Cloud. All rights reserved.', $html);
+        $this->assertStringContainsString('© '.$this->year().' Acme Cloud. All rights reserved.', $html);
         $this->assertDoesNotMatchRegularExpression('#class="footer".*<p>[^<©]+</p>.*<p>©#s', $html);
     }
 
