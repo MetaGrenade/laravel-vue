@@ -131,6 +131,28 @@ For a test that means:
 
 The weekly `stability` job gives the memory of each of its runs in its annotations.
 
+## Running the suite on a later date
+
+A test with a date written into it passes until that date and then fails, on every branch at once. A Tebex test did from 6 December 2026. Setting the clock to a later day finds such a test before that day comes:
+
+```powershell
+$env:SHIFT_CLOCK_TO = '2027-06-01 12:00:00'
+vendor/bin/phpunit --bootstrap tests/Support/shift-the-clock.php
+```
+
+Without `SHIFT_CLOCK_TO` the bootstrap does nothing. The weekly `later` job in the `stability` workflow runs the suite this way for a day six months away and a day fourteen months away. A test that fails there fails for every contributor from that day on, so give it a date of its own: `travelTo()` before the test creates anything, so that the rows it makes and the dates it writes agree.
+
+[`tests/Support/shift-the-clock.php`](../tests/Support/shift-the-clock.php) does two things:
+
+- Carbon's `now()` starts at the given moment and keeps running. A frozen clock is no help: a lock waited for with `block()` waits for a deadline on the clock, never reaches it, and the run hangs (the first version of this did, for eight hours).
+- `time()`, `date()`, `gmdate()` and `strtotime()` follow it in the tests, in `app/`, in `database/` and in the Discord package. They read the PHP clock, not Carbon's, so a test that signs a Stripe webhook with `time()` would otherwise be 14 days away from an app that checks it with `now()` and get a 400.
+
+A test that travels to a date of its own freezes the clock there, as it always does. Laravel clears the clock after every test, so it is moved again before the next.
+
+What it cannot move is the clock of the database, the modification time of a file, calls inside the framework and other packages, and a compiled Blade view. A test that fails only on a later date may have compared one of those with a moved one; look at what it compared before changing the date it uses. `BrandedMailTest` is the one case so far: the email footer prints the year with `date()` from a view, so the test asks for the same function with a leading backslash.
+
+[`tests/Feature/ShiftedClockTest.php`](../tests/Feature/ShiftedClockTest.php) runs a small PHPUnit of its own over `tests/Fixtures/ShiftedClock/ClockProbeTest.php`, with a date and without, and fails when a clock does not follow, when the clock stops, or when it is not put back after a test clears it.
+
 ## Tools used
 
 [Laravel](https://laravel.com/docs/13.x), [Vue](https://vuejs.org/guide/quick-start.html), [Inertia](https://inertiajs.com/docs/v3/getting-started/index), the [Vue starter kit](https://laravel.com/docs/13.x/starter-kits#vue), [Tailwind CSS](https://tailwindcss.com/docs), [shadcn-vue](https://www.shadcn-vue.com/), [Lucide icons](https://lucide.dev/icons/), [Vue Sonner](https://vue-sonner.vercel.app/), [Tiptap](https://tiptap.dev/docs/editor/getting-started/install/vue3) and the [Stripe CLI](https://docs.stripe.com/stripe-cli).
