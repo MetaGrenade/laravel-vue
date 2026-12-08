@@ -129,7 +129,13 @@ class SteamProvider extends AbstractProvider
     {
         $response = $this->ask(fn (PendingRequest $http) => $http->asForm()->post(self::ENDPOINT, ['openid.mode' => 'check_authentication'] + $answer));
 
-        return ! $response->failed() && Str::contains($response->body(), 'is_valid:true');
+        if ($response->failed()) {
+            $this->noteFailure('confirm a sign-in', $response);
+
+            return false;
+        }
+
+        return Str::contains($response->body(), 'is_valid:true');
     }
 
     /**
@@ -158,6 +164,8 @@ class SteamProvider extends AbstractProvider
         }
 
         if ($response->failed()) {
+            $this->noteFailure('give the name and picture of a player (check STEAM_API_KEY)', $response);
+
             return $nothing;
         }
 

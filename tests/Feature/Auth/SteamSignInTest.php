@@ -10,6 +10,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -271,6 +272,71 @@ class SteamSignInTest extends TestCase
         $this->comeBack($returnTo, $this->answer($returnTo));
 
         Exceptions::assertReported(ConnectionException::class);
+    }
+
+    #[Test]
+    public function a_key_steam_does_not_accept_is_said_in_the_log_and_the_key_is_not(): void
+    {
+        $log = Log::spy();
+        $this->steamSays(true, Http::response('Forbidden', 403));
+
+        $returnTo = $this->pressTheButton();
+        $this->comeBack($returnTo, $this->answer($returnTo))->assertRedirect(route('dashboard', absolute: false));
+
+        // The member is signed in with the name `player`, and the log is where the one who set the site up finds out why.
+        $log->shouldHaveReceived('warning')->once()->withArgs(function (string $message, array $context) {
+            $this->assertStringStartsWith('Steam answered 403 when the site asked it to give the name and picture of a player', $message);
+            $this->assertStringContainsString('STEAM_API_KEY', $message);
+            $this->assertSame(['provider' => 'steam', 'status' => 403], $context);
+            $this->assertStringNotContainsString('a-key', $message.json_encode($context));
+
+            return true;
+        });
+    }
+
+    #[Test]
+    public function a_steam_that_cannot_confirm_a_sign_in_is_said_in_the_log(): void
+    {
+        $log = Log::spy();
+        Http::fake([self::ENDPOINT => Http::response('', 503)]);
+
+        $returnTo = $this->pressTheButton();
+        $this->comeBack($returnTo, $this->answer($returnTo))->assertRedirect(route('login'))->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+        $log->shouldHaveReceived('warning')->once()->withArgs(function (string $message, array $context) {
+            $this->assertSame('Steam answered 503 when the site asked it to confirm a sign-in.', $message);
+            $this->assertSame(['provider' => 'steam', 'status' => 503], $context);
+
+            return true;
+        });
+    }
+
+    #[Test]
+    public function an_answer_steam_does_not_stand_by_is_not_written_down_for_it_is_what_a_refreshed_page_sends(): void
+    {
+        $log = Log::spy();
+        $this->memberWithSteam();
+        $this->steamSays(false);
+
+        $returnTo = $this->pressTheButton();
+        $this->comeBack($returnTo, $this->answer($returnTo))->assertRedirect(route('login'));
+
+        $log->shouldNotHaveReceived('warning');
+    }
+
+    #[Test]
+    public function a_lookup_that_cannot_be_made_is_reported_and_not_logged_a_second_time(): void
+    {
+        $log = Log::spy();
+        Exceptions::fake();
+        $this->steamSays(true, Http::failedConnection());
+
+        $returnTo = $this->pressTheButton();
+        $this->comeBack($returnTo, $this->answer($returnTo));
+
+        Exceptions::assertReported(ConnectionException::class);
+        $log->shouldNotHaveReceived('warning');
     }
 
     #[Test]

@@ -97,6 +97,8 @@ abstract class AbstractOAuth2Provider extends AbstractProvider
         $response = $this->ask(fn (PendingRequest $http) => $http->withToken($accessToken)->acceptJson()->get($this->userInfoUrl()));
 
         if ($response->failed()) {
+            $this->noteFailure('say whose the access token is', $response);
+
             throw new OAuthException('Unable to fetch user details from provider.');
         }
 
@@ -171,6 +173,8 @@ abstract class AbstractOAuth2Provider extends AbstractProvider
         $response = $this->ask(fn (PendingRequest $http) => $http->asForm()->acceptJson()->post($this->tokenUrl(), $fields));
 
         if ($response->failed()) {
+            $this->noteFailure('exchange the code for an access token (check the client id, the secret and the return address)', $response);
+
             throw new OAuthException('Unable to exchange authorization code for access token.');
         }
 
