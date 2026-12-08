@@ -13,6 +13,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -154,6 +155,82 @@ class SignInProviderFailureTest extends TestCase
         $this->comeBack($provider)
             ->assertRedirect(route('login'))
             ->assertSessionHasErrors(['email' => 'Failed to retrieve an access token from provider.']);
+    }
+
+    /**
+     * What a provider says when it turns the site down, as it says it: the member is told that signing in failed, and the log is where the
+     * person who set the provider up can see why.
+     *
+     * @return iterable<string, array{string, string, int, mixed, array<string, mixed>}>
+     */
+    public static function refusals(): iterable
+    {
+        yield 'google, a client it does not know' => ['google', 'token', 401, ['error' => 'invalid_client', 'error_description' => 'The OAuth client was not found.'], ['reason' => 'invalid_client: The OAuth client was not found.']];
+        yield 'discord, a return address that is not the registered one' => ['discord', 'token', 400, ['error' => 'invalid_grant', 'error_description' => 'Invalid "redirect_uri" in request.'], ['reason' => 'invalid_grant: Invalid "redirect_uri" in request.']];
+        yield 'google, a token it does not accept (an object)' => ['google', 'profile', 401, ['error' => ['code' => 401, 'message' => 'Request had invalid authentication credentials.', 'status' => 'UNAUTHENTICATED']], ['reason' => 'UNAUTHENTICATED: Request had invalid authentication credentials.']];
+        yield 'discord, a token it does not accept (no reason given)' => ['discord', 'profile', 401, '401: Unauthorized', []];
+        yield 'google, down for a moment' => ['google', 'token', 503, '<html>Service Unavailable</html>', []];
+    }
+
+    #[Test]
+    #[DataProvider('refusals')]
+    public function a_provider_that_turns_the_site_down_says_why_in_the_log(string $provider, string $call, int $status, mixed $body, array $logged): void
+    {
+        $log = Log::spy();
+        config(["services.{$provider}.client_secret" => 'the-secret-of-the-site']);
+        $this->providerAnswers($provider, [$call => Http::response(is_array($body) ? $body + ['access_token' => 'a-token-in-the-answer'] : $body, $status)]);
+
+        $this->comeBack($provider)->assertRedirect(route('login'))->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+        $log->shouldHaveReceived('warning')->once()->withArgs(function (string $message, array $context) use ($provider, $status, $logged) {
+            $this->assertStringStartsWith(ucfirst($provider)." answered {$status} when the site asked it to ", $message);
+            $this->assertSame(['provider' => $provider, 'status' => $status] + $logged, $context);
+
+            // What the site sent and what came back with the error is not written down: a code, a secret, a token.
+            $written = $message.json_encode($context);
+            $this->assertStringNotContainsString('the-code', $written);
+            $this->assertStringNotContainsString('the-secret-of-the-site', $written);
+            $this->assertStringNotContainsString('a-token', $written);
+
+            return true;
+        });
+    }
+
+    #[Test]
+    public function the_reason_a_provider_gives_is_cut_short_and_kept_to_one_line(): void
+    {
+        $log = Log::spy();
+        // Lines, a tab, an escape sequence and a NUL: whatever the provider sends, the log gets one line of plain text.
+        $description = "Line one\n\tline two \e[31mred\0 ".str_repeat('x', 400);
+        $this->providerAnswers('google', ['token' => Http::response(['error' => 'invalid_request', 'error_description' => $description], 400)]);
+
+        $this->comeBack('google');
+
+        $log->shouldHaveReceived('warning')->once()->withArgs(function (string $message, array $context) {
+            // 200 characters of what the provider said, and three dots to show it was cut.
+            $this->assertSame(203, mb_strlen($context['reason']));
+            $this->assertStringEndsWith('xxx...', $context['reason']);
+            $this->assertStringStartsWith('invalid_request: Line one line two [31mred xxx', $context['reason']);
+            $this->assertDoesNotMatchRegularExpression('/[[:cntrl:]]/', $context['reason']);
+
+            return true;
+        });
+    }
+
+    #[Test]
+    #[DataProvider('providers')]
+    public function a_sign_in_that_works_and_one_that_is_cancelled_write_nothing(string $provider): void
+    {
+        $log = Log::spy();
+        $this->providerAnswers($provider, []);
+
+        $this->comeBack($provider)->assertRedirect(route('dashboard', absolute: false));
+        $this->withSession(["oauth:state:{$provider}" => 'the-state'])
+            ->get(route('oauth.callback', ['provider' => $provider, 'state' => 'the-state', 'error' => 'access_denied']))
+            ->assertRedirect(route('login'));
+
+        $log->shouldNotHaveReceived('warning');
     }
 
     /**
