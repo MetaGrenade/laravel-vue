@@ -65,7 +65,7 @@ If the page they are sent back to fails too (the thread was deleted, so its page
 
 Anything flashed beside the errors (`->with('error', ...)->withErrors(...)`) is shown as a toast by the same handler, since the client does not count that answer as a success either. A read-only view's refusal does this ([impersonation.md](impersonation.md)), and so does an upload where some files were taken and others were not.
 
-A page that puts its own errors in a toast should leave out what the app already shows, or the person reads it twice: `shownByTheApp(errors)` in `flashToast.ts` says when to.
+A page that puts its own errors in a toast should leave out what the app already shows, or the person reads it twice: `shownByTheApp(errors)` in `flashToast.ts` says when to. A button, which has no field to show an error under, passes the errors of its visit to `toastRefusal(errors, fallback)` from `onError`: it says the first message the server gave (`user`, `post_id`), unless the app shows it already, and `fallback` if there is none. A button with no `onError` says nothing when the server refuses it with an error of its own, such as ignoring a member who has become a moderator since the page was drawn.
 
 The `flash` prop is sent with every answer, a visit for a part of a page (`only`) too (`Inertia::always()` in `HandleInertiaRequests`). The client keeps whatever a part-page answer does not mention, so without this an old message would be shown again by each such answer.
 

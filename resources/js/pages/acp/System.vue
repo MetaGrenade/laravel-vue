@@ -9,6 +9,7 @@ import type { SearchHealthReport } from '@/types/search';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { toast } from 'vue-sonner';
+import { shownByTheApp } from '@/lib/flashToast';
 import { usePermissions } from '@/composables/usePermissions';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -70,7 +71,9 @@ const saveSettings = () => {
 
     form.put(route('acp.system.update'), {
         preserveScroll: true,
-        onError: () => {
+        onError: (errors) => {
+            if (shownByTheApp(errors)) return;
+
             toast.error('Unable to save settings. Please review the form and try again.');
         },
     });

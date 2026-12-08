@@ -81,6 +81,7 @@ Then point `.env` at them. Unless `DB_DATABASE` and `DB_PASSWORD` are set in `.e
   ```
 
   ESLint refuses a key with a list position written into it (`errors['features.0']`). The request says which item in words, with `:position` in `messages()` (`PollRequest`): `options.1.label` becomes "Option 2 needs a label", not "The options.1.label field is required". Where blank items are dropped before the check (the features of a plan), a position is not a line number, so the message names none.
+- **A button that is refused.** A button (`router.put(...)`) has no field to show an error under, so a refusal the server gives with a reason of its own (`user`, `post_id`) is lost unless the call says it: `onError: (errors) => toastRefusal(errors)` from `resources/js/lib/flashToast.ts`. It leaves out what the app already shows (a refused action, a read-only view), so a page that toasts its own errors calls `shownByTheApp(errors)` first ([Error pages](error-pages.md)).
 - **Words.** New interface text goes through `useI18n()` (`t()` and `tc()`) with its keys in `lang/en` ([Internationalisation](i18n.md)). The shop's pages still use literal English.
 - **Queries.** In the `local` environment a relation that is loaded lazily is logged as a warning in `storage/logs`, and in the tests it is an error: load what a list shows for the whole list ([Query budgets](query-budgets.md)).
 - **Layout height.** `html`, `body` and `#app` are `height: 100%` in `resources/views/app.blade.php`, so flex layouts and `h-full` panels fill the window.

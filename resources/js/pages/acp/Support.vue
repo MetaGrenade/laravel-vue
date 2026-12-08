@@ -5,7 +5,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import AdminLayout from '@/layouts/acp/AdminLayout.vue';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { toast } from 'vue-sonner';
+import { toastRefusal } from '@/lib/flashToast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Button from '@/components/ui/button/Button.vue';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
@@ -909,11 +909,7 @@ const reorderFaq = (faq: FaqItem, direction: 'up' | 'down') => {
         { direction },
         {
             ...quickActionVisitOptions,
-            onError: (errors) => {
-                const message = typeof errors.direction === 'string' ? errors.direction : 'Unable to reorder FAQ.';
-
-                toast.error(message);
-            },
+            onError: (errors) => toastRefusal(errors, 'Unable to reorder FAQ.'),
         },
     );
 };
@@ -924,11 +920,7 @@ const publishFaq = (faq: FaqItem) => {
         {},
         {
             ...quickActionVisitOptions,
-            onError: (errors) => {
-                const message = typeof errors.published === 'string' ? errors.published : 'Unable to publish FAQ.';
-
-                toast.error(message);
-            },
+            onError: (errors) => toastRefusal(errors, 'Unable to publish FAQ.'),
         },
     );
 };
@@ -939,11 +931,7 @@ const unpublishFaq = (faq: FaqItem) => {
         {},
         {
             ...quickActionVisitOptions,
-            onError: (errors) => {
-                const message = typeof errors.published === 'string' ? errors.published : 'Unable to unpublish FAQ.';
-
-                toast.error(message);
-            },
+            onError: (errors) => toastRefusal(errors, 'Unable to unpublish FAQ.'),
         },
     );
 };

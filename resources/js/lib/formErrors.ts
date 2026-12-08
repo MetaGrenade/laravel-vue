@@ -1,4 +1,20 @@
 /**
+ * The first message among a visit's errors, whatever key it is under: what a button, which has no field to show an error under, says when
+ * the server refuses it (`user`, `post_id`). Nothing when there is none.
+ */
+export function firstMessage(errors: object): string | undefined {
+    for (const held of Object.values(errors as Record<string, unknown>)) {
+        const message = Array.isArray(held) ? held[0] : held;
+
+        if (typeof message === 'string' && message !== '') {
+            return message;
+        }
+    }
+
+    return undefined;
+}
+
+/**
  * The error a form holds for a list, or for one item in it.
  *
  * A form that is a list (the options of a poll, the features of a plan) is checked item by item, and an error comes back under the key of

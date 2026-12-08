@@ -1,3 +1,4 @@
+import { firstMessage } from '@/lib/formErrors';
 import { router } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
 
@@ -25,6 +26,19 @@ export function showFlashToasts(flash?: FlashMessages | null): void {
  */
 export function shownByTheApp(errors: Record<string, unknown>): boolean {
     return 'refused' in errors || 'impersonation' in errors;
+}
+
+/**
+ * Say in a notice why the server refused a button: the page has no field to put its error under. Pass it the errors of the visit, from
+ * `onError`. What the app shows by itself (see shownByTheApp) is left to it, so the person is told once. `fallback` is for errors that
+ * carry no words.
+ */
+export function toastRefusal(errors: Record<string, unknown>, fallback?: string): void {
+    if (shownByTheApp(errors)) return;
+
+    const message = firstMessage(errors) ?? fallback;
+
+    if (message) toast.error(message);
 }
 
 /**
