@@ -863,6 +863,36 @@ test.describe('members', () => {
         await expect(page.locator('[id^="post-"]').filter({ hasText: reply })).toHaveCount(1);
     });
 
+    test('a reply that was deleted in another window cannot be marked as the solution, and the page says so', async ({ page, browser, baseURL }) => {
+        const title = unique('Solution thread');
+        const reply = unique('A reply that goes');
+
+        await signIn(page, member.email);
+        await page.goto('/forum/announcements/threads/create');
+        await page.getByLabel('Thread title').fill(title);
+        await typeInEditor(page, 'The question of the thread.');
+        await page.getByRole('button', { name: 'Publish thread' }).first().click();
+        await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+        await typeInEditor(page, reply);
+        await page.getByRole('button', { name: 'Submit Reply' }).click();
+        const post = page.locator('[id^="post-"]').filter({ hasText: reply });
+        await expect(post).toHaveCount(1);
+
+        // The same member, in another window, deletes the reply. This page still shows it.
+        const other = await signInFromAnotherBrowser(browser, baseURL, member.email);
+        await other.goto(page.url());
+        await other.locator('[id^="post-"]').filter({ hasText: reply }).getByRole('button', { name: /^Actions for the post/ }).click();
+        await other.getByRole('menuitem', { name: 'Delete' }).click();
+        await other.getByRole('button', { name: 'Delete post' }).click();
+        await expect(other.locator('[id^="post-"]').filter({ hasText: reply })).toHaveCount(0);
+
+        // The server refuses the answer to a reply that is not there; the button has no field to show that under, so it is said in a notice.
+        await post.getByRole('button', { name: /^Actions for the post/ }).click();
+        await page.getByRole('menuitem', { name: 'Mark as solution' }).click();
+        await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'That reply is not in this thread.' })).toBeVisible();
+        await other.context().close();
+    });
+
     test('a member comments on a blog post', async ({ page }) => {
         const comment = unique('A comment');
 

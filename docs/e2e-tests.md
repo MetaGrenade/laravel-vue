@@ -39,6 +39,7 @@ There are two browser suites. They share the server script and the browser, and 
 | A member | Makes an API key and reads what the browser kept of the page that showed it (`history.state`): it is encrypted and the secret is not in it, while the page before the key was made is kept as the site is set up; then signs out and presses Back, which lands on the sign-in page with no key on it. The two-factor setup and the recovery codes are checked the same way in the recovery codes test above, and a reload brings the Security page back as it is set up ([api-keys.md](api-keys.md#privacy), [two-factor.md](two-factor.md#seeing-the-recovery-codes)). Leaving the flag off a page that carries a secret, putting it on a page that carries none, or not clearing the history when signing out, fails it |
 | A member | Gives a wrong password five times on the confirm-password page, and the sixth press is refused as too many tries: a notice on that page says so (it said nothing, since those pages had no place for a notice) |
 | A member | Starts a forum thread and replies to it |
+| A member | Has the reply deleted in another window, then presses **Mark as solution** on it in this one: the page says "That reply is not in this thread." in a notice (the server refused under `post_id`, and a button has no field to show that under, so it said nothing) |
 | A member | Comments on a blog post |
 | A member | Opens a support ticket and sees it in the list |
 | A member | Is refused the admin area with a 403 on a page of the site |

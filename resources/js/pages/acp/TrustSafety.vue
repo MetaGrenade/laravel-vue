@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import InputError from '@/components/InputError.vue';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'vue-sonner';
+import { shownByTheApp } from '@/lib/flashToast';
 import { useInertiaPagination, type PaginationMeta } from '@/composables/useInertiaPagination';
 import { instantFromInput } from '@/lib/localTime';
 import { useDebounceFn } from '@vueuse/core';
@@ -395,7 +396,9 @@ const submitExportForm = () => {
             onSuccess: () => {
                 resetExportDialog();
             },
-            onError: () => {
+            onError: (errors) => {
+                if (shownByTheApp(errors)) return;
+
                 toast.error('Unable to update the export. Please review the form and try again.');
             },
         });
@@ -418,7 +421,9 @@ const submitErasureForm = () => {
             onSuccess: () => {
                 resetErasureDialog();
             },
-            onError: () => {
+            onError: (errors) => {
+                if (shownByTheApp(errors)) return;
+
                 toast.error('Unable to update the erasure request. Please review the form and try again.');
             },
         });

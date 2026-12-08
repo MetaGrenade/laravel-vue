@@ -5,7 +5,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { useDebounceFn } from '@vueuse/core';
 import { toast } from 'vue-sonner';
-import { shownByTheApp } from '@/lib/flashToast';
+import { toastRefusal } from '@/lib/flashToast';
 
 // Import shadcn‑vue components
 import Input from '@/components/ui/input/Input.vue';
@@ -228,13 +228,7 @@ const submitFaqFeedback = (faq: FAQItem, value: 'helpful' | 'not_helpful') => {
         {
             preserveScroll: true,
             preserveState: true,
-            onError: (errors) => {
-                if (shownByTheApp(errors)) return;
-
-                const message = Object.values(errors)[0] ?? 'Unable to submit feedback right now. Please try again later.';
-
-                toast.error(message);
-            },
+            onError: (errors) => toastRefusal(errors, 'Unable to submit feedback right now. Please try again later.'),
             onFinish: () => {
                 submittingFaqFeedback.value = {
                     ...submittingFaqFeedback.value,
@@ -648,17 +642,7 @@ const closeTicket = (ticket: Ticket) => {
         { status: 'closed' },
         {
             preserveScroll: true,
-            onError: (errors) => {
-                if (shownByTheApp(errors)) return;
-
-                const messages = Object.values(errors);
-                if (messages.length > 0) {
-                    const first = Array.isArray(messages[0]) ? messages[0][0] : messages[0];
-                    toast.error(first);
-                } else {
-                    toast.error('Unable to close the ticket right now.');
-                }
-            },
+            onError: (errors) => toastRefusal(errors, 'Unable to close the ticket right now.'),
             onFinish: () => {
                 closingTicketId.value = null;
             },

@@ -58,6 +58,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useInertiaPagination, type PaginationMeta } from '@/composables/useInertiaPagination';
 import { loadEcho, leaveEchoChannel } from '@/lib/echo';
 import { appendRichText, hasRichTextContent } from '@/lib/richText';
+import { toastRefusal } from '@/lib/flashToast';
 import type { PresenceChannel } from 'laravel-echo';
 
 interface BoardSummary {
@@ -349,7 +350,7 @@ const ignoreAuthor = (post: ThreadPost) => {
         return;
     }
 
-    router.put(route('forum.ignores.store', post.author.id), {}, { preserveScroll: true });
+    router.put(route('forum.ignores.store', post.author.id), {}, { preserveScroll: true, onError: (errors) => toastRefusal(errors) });
 };
 
 const stopIgnoring = (post: ThreadPost) => {
@@ -1213,6 +1214,7 @@ const markSolution = (post: ThreadPost) => {
         { post_id: props.thread.solution?.post_id === post.id ? null : post.id },
         {
             preserveScroll: true,
+            onError: (errors) => toastRefusal(errors),
             onFinish: () => {
                 activePostActionId.value = null;
             },

@@ -7,6 +7,7 @@ import { useI18n } from '@/composables/useI18n';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { toastRefusal } from '@/lib/flashToast';
 
 interface MemberLink {
     label: string;
@@ -86,7 +87,7 @@ const toggleIgnore = () => {
         return;
     }
 
-    router.put(route('forum.ignores.store', props.member.id), {}, { preserveScroll: true });
+    router.put(route('forum.ignores.store', props.member.id), {}, { preserveScroll: true, onError: (errors) => toastRefusal(errors) });
 };
 
 const toggleFollow = () => {
@@ -96,7 +97,7 @@ const toggleFollow = () => {
         return;
     }
 
-    router.put(route('forum.follows.store', props.member.id), {}, { preserveScroll: true });
+    router.put(route('forum.follows.store', props.member.id), {}, { preserveScroll: true, onError: (errors) => toastRefusal(errors) });
 };
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
