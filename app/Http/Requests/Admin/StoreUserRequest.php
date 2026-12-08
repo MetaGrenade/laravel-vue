@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\NameThatShows;
 use App\Rules\UniqueIgnoringCase;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -35,7 +36,7 @@ class StoreUserRequest extends FormRequest
     public function rules()
     {
         return [
-            'nickname' => ['required', 'string', 'max:255', UniqueIgnoringCase::in('users', 'nickname')],
+            'nickname' => ['required', 'string', 'max:255', new NameThatShows, UniqueIgnoringCase::in('users', 'nickname')],
             'email' => ['required', 'email', 'max:255', UniqueIgnoringCase::in('users', 'email')],
             'roles' => 'nullable|array',
             'roles.*' => 'string|exists:roles,name',

@@ -122,4 +122,10 @@ return [
         'resize_failed' => 'That picture could not be resized.',
         'convert_failed' => 'That picture could not be converted.',
     ],
+
+    // A nickname that does not show as what it is (app/Rules/NameThatShows.php).
+    'names' => [
+        'invisible' => 'The :attribute cannot have a character that shows as nothing, such as a zero-width space or a text-direction mark.',
+        'spacing' => 'The :attribute can only have ordinary spaces, one at a time between words and none at either end.',
+    ],
 ];
