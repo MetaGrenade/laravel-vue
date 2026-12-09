@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\Forum\ForumPublisher;
 use App\Support\Forum\ForumSubmissions;
 use App\Support\Security\HtmlSanitizer;
+use App\Support\Text\PlainText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -33,9 +34,7 @@ class ForumPostCommandController extends Controller
         $validated = $request->validated();
 
         $body = trim(app(HtmlSanitizer::class)->forum((string) $validated['body']));
-        $bodyText = trim(preg_replace('/\s+/', ' ', strip_tags($body)) ?? '');
-
-        if ($bodyText === '') {
+        if (PlainText::isBlank($body)) {
             throw ValidationException::withMessages([
                 'body' => 'Reply cannot be empty.',
             ]);
@@ -66,9 +65,7 @@ class ForumPostCommandController extends Controller
         $validated = $request->validated();
 
         $body = trim(app(HtmlSanitizer::class)->forum((string) $validated['body']));
-        $bodyText = trim(preg_replace('/\s+/', ' ', strip_tags($body)) ?? '');
-
-        if ($bodyText === '') {
+        if (PlainText::isBlank($body)) {
             throw ValidationException::withMessages([
                 'body' => 'Post content cannot be empty.',
             ]);

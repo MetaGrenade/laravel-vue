@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\DirectMessageReceived;
 use App\Support\Forum\IgnoredMembers;
 use App\Support\Localization\DateFormatter;
+use App\Support\Text\Visible;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -130,7 +131,8 @@ class DirectMessages
 
         $text = $this->plain($body);
 
-        if ($text === '') {
+        // `trim` leaves a non-breaking space and a zero-width space, which a message of nothing else would be made of.
+        if (Visible::nothingIn($text)) {
             throw ValidationException::withMessages([
                 'body' => __('forms.direct_messages.empty'),
             ]);

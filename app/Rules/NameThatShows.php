@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Support\Text\Visible;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -37,13 +38,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
  */
 final class NameThatShows implements ValidationRule
 {
-    /** The characters that print nothing and are neither controls, format characters nor spaces (a "blank" letter, the Braille blank). */
-    private const BLANK = '\x{034F}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{2800}\x{3164}\x{FFA0}';
-
     private const JOINERS = '\x{200C}\x{200D}';
-
-    /** The variation selectors (`U+FE00` to `U+FE0F`, and the supplementary ones). */
-    private const SELECTORS = '\x{FE00}-\x{FE0F}\x{E0100}-\x{E01EF}';
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
@@ -66,8 +61,9 @@ final class NameThatShows implements ValidationRule
     public static function problem(string $name): ?string
     {
         $joiners = self::JOINERS;
-        $blank = self::BLANK;
-        $selectors = self::SELECTORS;
+        // The "blank" letters and the variation selectors are the list of `Visible`, which says what shows nothing for the whole site.
+        $blank = Visible::BLANK;
+        $selectors = Visible::SELECTORS;
 
         // Bytes that are not UTF-8 cannot be shown at all (and `preg_match` answers false for them, which is not "no match").
         if (! mb_check_encoding($name, 'UTF-8')) {

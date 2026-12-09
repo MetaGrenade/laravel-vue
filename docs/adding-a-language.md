@@ -12,7 +12,7 @@ How to make the site speak another language: what to copy, what to switch on, ho
 | The sign-in and password pages | The body of the settings pages (labels, buttons, help text) |
 | The frame of the settings pages (title, description, navigation) | The command palette, and the notices a page flashes after an action ("Saved.") |
 | The error pages | The messages of the API, and the messages that tell whoever runs the site to change a setting |
-| What a member is told when a form is refused (Laravel's own messages and the shop's 73 sentences) | Anything people write: posts, threads, tickets, product names, blog articles |
+| What a member is told when a form is refused (Laravel's own messages and the shop's 74 sentences) | Anything people write: posts, threads, tickets, product names, blog articles |
 | The 21 notification emails, and the notices and browser alerts made from them | The Discord messages |
 | The words around the legal pages: the footer link, "Updated :date", the cookie banner (`legal.php`) | The legal pages themselves: each site writes its own, and a page has one text |
 

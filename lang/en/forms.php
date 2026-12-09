@@ -128,4 +128,9 @@ return [
         'invisible' => 'The :attribute cannot have a character that shows as nothing, such as a zero-width space or a text-direction mark.',
         'spacing' => 'The :attribute can only have ordinary spaces, one at a time between words and none at either end.',
     ],
+
+    // A title, a subject or a comment with nothing to read in it (app/Rules/TextThatShows.php).
+    'text' => [
+        'shows_nothing' => 'The :attribute needs something to read in it, not only spaces or characters that show as nothing.',
+    ],
 ];
