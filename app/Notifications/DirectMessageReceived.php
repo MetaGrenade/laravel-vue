@@ -103,7 +103,9 @@ class DirectMessageReceived extends Notification implements RecordsForDigest, Sh
 
     private function excerpt(): string
     {
-        $text = trim(preg_replace('/\s+/', ' ', strip_tags((string) $this->message->body)) ?? '');
+        // The message is kept as text with its tags already taken out, so a `<` in it is one the member typed ("I <3 you"): `strip_tags`
+        // would cut the preview there. Mail, bell and digest all escape it.
+        $text = trim(preg_replace('/\s+/', ' ', (string) $this->message->body) ?? '');
 
         return Str::limit($text, 200);
     }

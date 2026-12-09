@@ -8,6 +8,7 @@ use App\Models\BlogComment;
 use App\Models\BlogCommentReport;
 use App\Support\Localization\DateFormatter;
 use App\Support\Search\LikePattern;
+use App\Support\Text\PlainText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -139,7 +140,7 @@ class BlogCommentController extends Controller
                     'comment' => [
                         'id' => $comment->id,
                         'body' => $comment->body,
-                        'body_preview' => Str::limit(strip_tags($comment->body), 140),
+                        'body_preview' => Str::limit(PlainText::withoutTags($comment->body), 140),
                         'status' => $comment->status,
                         'is_flagged' => (bool) $comment->is_flagged,
                         'can' => [

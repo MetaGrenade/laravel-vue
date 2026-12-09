@@ -306,7 +306,8 @@ class Members
 
     private function text(?string $value): ?string
     {
-        $text = trim(html_entity_decode(strip_tags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        // A bio, a signature and a link's label are plain text: the tags go, and a `<` that is not one ("I <3 coding") is kept.
+        $text = trim(html_entity_decode(PlainText::withoutTags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 
         return $text === '' ? null : $text;
     }

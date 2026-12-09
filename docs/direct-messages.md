@@ -8,7 +8,7 @@ A member can write to another member. The conversation is private between the tw
 
 Signed in, open someone's profile and choose **Message**. Your own profile links to **Messages**. The account menu does too.
 
-The conversation lists what you have written to each other, oldest first, twenty at a time. Opening it lands on the latest page. A message is plain text: markup is taken out, and a blank message is refused. Writing again uses the same conversation.
+The conversation lists what you have written to each other, oldest first, twenty at a time. Opening it lands on the latest page. A message is plain text: its tags are taken out (`<b>hi</b>` is `hi`), a `<` that does not start one stays (`I <3 you`, `a < b`, `x <= y`), and a blank message is refused. Writing again uses the same conversation.
 
 You cannot message yourself. You cannot message a banned member, and a banned member cannot start a new conversation. One you already have stays in your inbox and can be read, but not continued.
 
@@ -29,4 +29,4 @@ Deleting either account drops the conversation and its messages.
 
 ## Testing
 
-`tests/Feature/Members/DirectMessageTest.php`: two members can write, a tagged message is stored as text, the recipient is told and the sender is not, a reply reuses the conversation, an ignore stops both directions while a moderator can still be messaged, a long conversation opens on its last page, you cannot message yourself or a banned member, an existing conversation with someone later banned can be read but not continued, deleting an account removes it, and the pages stay when the forum is off.
+`tests/Feature/Members/DirectMessageTest.php`: two members can write, a tagged message is stored as text and a `<` that is not a tag is kept, the preview in the notice and the email says it as typed, the recipient is told and the sender is not, a reply reuses the conversation, an ignore stops both directions while a moderator can still be messaged, a long conversation opens on its last page, you cannot message yourself or a banned member, an existing conversation with someone later banned can be read but not continued, deleting an account removes it, and the pages stay when the forum is off.

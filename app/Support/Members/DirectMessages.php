@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\DirectMessageReceived;
 use App\Support\Forum\IgnoredMembers;
 use App\Support\Localization\DateFormatter;
+use App\Support\Text\PlainText;
 use App\Support\Text\Visible;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -215,9 +216,13 @@ class DirectMessages
         return $rows;
     }
 
+    /**
+     * A message as it is kept: plain text, the tags taken out (docs/direct-messages.md) and nothing else of what was typed, so a `<` that
+     * is not a tag, as in "I <3 you", stays.
+     */
     public function plain(string $body): string
     {
-        $text = html_entity_decode(strip_tags($body), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = html_entity_decode(PlainText::withoutTags($body), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $text = str_replace(["\r\n", "\r"], "\n", $text);
 
         return trim($text);

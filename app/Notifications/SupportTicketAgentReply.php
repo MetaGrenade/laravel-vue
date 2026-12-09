@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketMessage;
 use App\Models\User;
+use App\Support\Text\PlainText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -39,7 +40,7 @@ class SupportTicketAgentReply extends Notification implements DiscordNotifiableN
     public function toDiscord(object $notifiable): ?array
     {
         $subject = $this->ticket->subject ?? 'Support ticket update';
-        $preview = Str::limit(trim(strip_tags((string) $this->message->body)), 200);
+        $preview = Str::limit(trim(PlainText::withoutTags((string) $this->message->body)), 200);
 
         return [
             'embeds' => [[

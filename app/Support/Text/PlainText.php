@@ -27,6 +27,30 @@ final class PlainText
      */
     private const BLOCK_TAG = '~</?(?:p|div|li|ul|ol|dl|dt|dd|h[1-6]|hgroup|header|footer|main|nav|aside|section|article|blockquote|pre|figure|figcaption|details|summary|table|caption|thead|tbody|tfoot|tr|td|th|br|hr)(?=[\s/>])[^>]*>~i';
 
+    /**
+     * What a browser reads as markup: a comment, a declaration (`<!DOCTYPE>`), an instruction (`<?xml ?>`) and a tag, which is a `<` straight
+     * before a letter (or a `/` and a letter) up to the `>` that closes it. A quoted attribute may hold a `>`.
+     */
+    private const MARKUP = '~<!--.*?-->|<[!?][^>]*>|</?[A-Za-z](?:[^<>"\']|"[^"]*"|\'[^\']*\')*>~s';
+
+    /**
+     * Text from a plain box (a message to a member) with its tags taken out, and nothing else changed: `<b>hi</b>` is `hi`, and `I <3 you`,
+     * `a < b`, `x <= y` and `<-` are what the person typed.
+     *
+     * `strip_tags` takes the first of those for a tag: it treats a `<` that is not followed by a space as the start of one, so "I <3 you"
+     * came out as "I " and a message of `<3` was refused as empty. A `<` starts a tag only before a letter, `/`, `!` or `?`, which is where
+     * an HTML parser starts one too. A tag that is never closed (`x <y`) is text.
+     *
+     * The tags go and their content stays (`<script>alert(1)</script>` is `alert(1)`), as it did; whatever shows the text has to escape it.
+     * A NUL byte goes too, as `strip_tags` took it: PostgreSQL refuses it in a text column.
+     */
+    public static function withoutTags(string $text): string
+    {
+        $text = str_replace("\0", '', $text);
+
+        return preg_replace(self::MARKUP, '', $text) ?? $text;
+    }
+
     public static function of(mixed $html): string
     {
         $text = (string) $html;
