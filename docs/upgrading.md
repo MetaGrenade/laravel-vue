@@ -394,6 +394,29 @@ The same difference made the lookups by address answer differently: `Ada@Example
 
 `php artisan migrate` also adds `users_lower_email_index` on SQLite and PostgreSQL, an index on `LOWER(email)` that the second question uses (every wrong address typed asks it, so without the index each would read every member). `CREATE INDEX` holds a lock that stops writes to `users` while it is built, which is a moment on a site with tens of thousands of members; on a large one build it first without the lock (`CREATE INDEX CONCURRENTLY users_lower_email_index ON users (LOWER(email))` on PostgreSQL) and the migration finds it there ([indexes.md](indexes.md#the-address-typed-in-other-letters)). MySQL and MariaDB get no index.
 
+### A nickname with a character that shows nothing
+
+A nickname was any text up to 255 characters. Laravel's `TrimStrings` cuts the spaces and a list of invisible characters (a zero-width space, a word joiner, a byte order mark, the "blank" Hangul and Braille characters) off both ends of what a form sends, and `required` refuses what is then empty; nothing else looked at the characters. So a name could be made of a text-direction mark and nothing else, could start with `U+202E` (which writes the rest of the line backwards), or could have an invisible character or an unusual space in the middle. A name like `Ad<zero-width space>min` looks like `Admin` and is another name to SQLite and PostgreSQL (MySQL and MariaDB's collation ignores the character, so there it was already refused as taken).
+
+Registration, the profile settings and **Admin → Members** (when a member is changed) now refuse a nickname that has:
+
+- a control character, a line or paragraph separator, or any format character (the zero-width and the text-direction ones are of this kind) other than the two joiners;
+- one of the few "blank" letters that are none of those (`U+034F`, `U+115F`, `U+1160`, `U+17B4`, `U+17B5`, `U+2800`, `U+3164`, `U+FFA0`);
+- a variation selector that selects nothing (after a plain ASCII character; an emoji's own is kept) or a joiner that joins nothing (at either end, doubled, beside a space, or between two plain ASCII characters; Persian and the Indian scripts are written with them, and so are family and flag emoji, so inside a word of those they are kept);
+- a space that is not the ordinary one (`U+00A0`, `U+3000`, a thin space), or an ordinary one at either end or twice in a row (a page shows one where there are two).
+
+Letters of every language, marks, digits, emoji, an ordinary single space between words and `.` `_` `-` `'` are all as they were. Telling letters that look alike (a Cyrillic `а` for a Latin `a`) is not tried; a staff badge beside the name is what tells those apart.
+
+Nothing stored changes and nothing has to be done. A member whose name has one of these is asked to give another the next time they save their settings (and staff the next time they save that member), with the message on the nickname field. A made-up nickname (a guest who subscribes, someone who signs in with a provider) has only ASCII letters, digits, `-` and `_`, so it was never affected. To see who has such a name:
+
+```php
+App\Models\User::query()->get(['id', 'nickname'])
+    ->filter(fn ($user) => App\Rules\NameThatShows::problem((string) $user->nickname) !== null)
+    ->each(fn ($user) => print "{$user->id} ".bin2hex((string) $user->nickname)."\n");
+```
+
+(run it in `php artisan tinker`; the second column is the name in hexadecimal, so the invisible characters can be seen). The rule is `App\Rules\NameThatShows`; `tests/Feature/Validation/NicknameRulesCheckTheNameShowsTest.php` fails when a form takes a `nickname` without it.
+
 ## What changes for the people who run the site
 
 Behaviour that was different in an earlier build and is different now. The CHANGELOG has the reasons.

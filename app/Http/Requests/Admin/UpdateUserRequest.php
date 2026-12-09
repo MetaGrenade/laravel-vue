@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\NameThatShows;
 use App\Rules\UniqueIgnoringCase;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -41,6 +42,7 @@ class UpdateUserRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
+                new NameThatShows,
                 UniqueIgnoringCase::in('users', 'nickname')->ignore($userId),
             ],
             'email' => [
