@@ -12,6 +12,7 @@ use App\Support\Forum\ForumPublisher;
 use App\Support\Forum\ForumSubmissions;
 use App\Support\Security\HtmlSanitizer;
 use App\Support\Spam\CommentGuard;
+use App\Support\Text\PlainText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -43,9 +44,7 @@ class ForumPostController extends Controller
         $prepared = $attachments->prepare($attachments->files($request->file('attachments')));
 
         $body = trim(app(HtmlSanitizer::class)->forum((string) $validated['body']));
-        $bodyText = trim(preg_replace('/\s+/', ' ', strip_tags($body)) ?? '');
-
-        if ($bodyText === '') {
+        if (PlainText::isBlank($body)) {
             throw ValidationException::withMessages([
                 'body' => __('forms.forum.reply_empty'),
             ]);
@@ -104,9 +103,7 @@ class ForumPostController extends Controller
         $prepared = $attachments->prepare($attachments->files($request->file('attachments')));
 
         $body = trim(app(HtmlSanitizer::class)->forum((string) $validated['body']));
-        $bodyText = trim(preg_replace('/\s+/', ' ', strip_tags($body)) ?? '');
-
-        if ($bodyText === '') {
+        if (PlainText::isBlank($body)) {
             throw ValidationException::withMessages([
                 'body' => __('forms.forum.post_empty'),
             ]);

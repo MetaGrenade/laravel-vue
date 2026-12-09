@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\TextThatShows;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StorePublicSupportTicketRequest extends FormRequest
@@ -35,8 +36,8 @@ class StorePublicSupportTicketRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'subject' => ['required', 'string', 'max:255'],
-            'body' => ['required', 'string', 'max:16000'],
+            'subject' => ['required', 'string', 'max:255', new TextThatShows],
+            'body' => ['required', 'string', 'max:16000', new TextThatShows],
             'priority' => ['nullable', 'in:low,medium,high'],
             'support_ticket_category_id' => ['nullable', 'integer', 'exists:support_ticket_categories,id'],
             'user_id' => ['required', 'integer', 'exists:users,id'],

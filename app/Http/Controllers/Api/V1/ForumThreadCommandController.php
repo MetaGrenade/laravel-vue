@@ -13,6 +13,7 @@ use App\Support\Forum\ForumSubmissions;
 use App\Support\Forum\ThreadPrefixes;
 use App\Support\Forum\ThreadSolutions;
 use App\Support\Security\HtmlSanitizer;
+use App\Support\Text\PlainText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -29,9 +30,7 @@ class ForumThreadCommandController extends Controller
 
         $title = trim((string) $validated['title']);
         $body = trim(app(HtmlSanitizer::class)->forum((string) $validated['body']));
-        $bodyText = trim(preg_replace('/\s+/', ' ', strip_tags($body)) ?? '');
-
-        if ($bodyText === '') {
+        if (PlainText::isBlank($body)) {
             throw ValidationException::withMessages([
                 'body' => 'Please enter some content before publishing.',
             ]);

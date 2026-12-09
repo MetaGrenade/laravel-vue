@@ -36,6 +36,16 @@ final class PlainText
         return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
     }
 
+    /**
+     * Whether stored HTML has nothing in it to read: no tags but empty ones (`<p></p>`, `<p><br></p>`), and no text but spaces,
+     * `&nbsp;` and characters that print nothing (see `Visible`). Ask it of the HTML the sanitiser returned, which has `<3` as `&lt;3`:
+     * `strip_tags` takes `<3 you` for a tag.
+     */
+    public static function isBlank(mixed $html): bool
+    {
+        return Visible::nothingIn(self::of($html));
+    }
+
     /** The text, cut at `$limit` (with the "..." `Str::limit` puts at a cut). */
     public static function excerpt(mixed $html, int $limit): string
     {

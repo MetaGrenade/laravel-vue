@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Commerce;
 
+use App\Rules\TextThatShows;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -15,7 +17,7 @@ class ProductReviewRequest extends FormRequest
     }
 
     /**
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, string|ValidationRule>>
      */
     public function rules(): array
     {
@@ -25,8 +27,8 @@ class ProductReviewRequest extends FormRequest
 
         return [
             'rating' => ['required', 'integer', 'between:1,5'],
-            'title' => ['nullable', 'string', "max:{$titleMax}"],
-            'body' => ['required', 'string', "min:{$bodyMin}", "max:{$bodyMax}"],
+            'title' => ['nullable', 'string', "max:{$titleMax}", new TextThatShows],
+            'body' => ['required', 'string', "min:{$bodyMin}", "max:{$bodyMax}", new TextThatShows],
         ];
     }
 

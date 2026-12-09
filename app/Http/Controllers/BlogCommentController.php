@@ -8,6 +8,7 @@ use App\Models\BlogComment;
 use App\Models\BlogCommentReaction;
 use App\Models\BlogCommentReport;
 use App\Notifications\BlogCommentPosted;
+use App\Rules\TextThatShows;
 use App\Support\Http\RequestText;
 use App\Support\Localization\DateFormatter;
 use App\Support\Spam\CommentGuard;
@@ -294,7 +295,7 @@ class BlogCommentController extends Controller
     private function validatedBody(Request $request): string
     {
         $validated = $request->validate([
-            'body' => ['required', 'string', 'max:2000'],
+            'body' => ['required', 'string', 'max:2000', new TextThatShows],
             'captcha_token' => ['required', 'string'],
             'honeypot' => ['nullable', 'string', 'max:0'],
         ]);

@@ -11,6 +11,7 @@ use App\Models\ForumPost;
 use App\Models\ForumThread;
 use App\Models\ForumThreadRead;
 use App\Models\User;
+use App\Rules\TextThatShows;
 use App\Support\Forum\ForumAttachments;
 use App\Support\Forum\ForumIndexCache;
 use App\Support\Forum\ForumSubmissions;
@@ -702,7 +703,7 @@ class ForumController extends Controller
         app(CommentGuard::class)->validateHoneypot($request);
 
         $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:255', new TextThatShows],
             'body' => ['required', 'string'],
             'prefix' => ['nullable', 'string', 'max:255'],
             ...$attachments->rules(),
@@ -714,9 +715,7 @@ class ForumController extends Controller
 
         $title = trim((string) $validated['title']);
         $body = trim(app(HtmlSanitizer::class)->forum((string) $validated['body']));
-        $bodyText = trim(preg_replace('/\s+/', ' ', strip_tags($body)) ?? '');
-
-        if ($bodyText === '') {
+        if (PlainText::isBlank($body)) {
             throw ValidationException::withMessages([
                 'body' => __('forms.forum.thread_body_empty'),
             ]);

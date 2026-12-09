@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Blog;
 
+use App\Rules\TextThatShows;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateBlogCommentRequest extends FormRequest
@@ -14,7 +15,7 @@ class UpdateBlogCommentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'body' => ['required', 'string', 'max:2000'],
+            'body' => ['required', 'string', 'max:2000', new TextThatShows],
         ];
     }
 }

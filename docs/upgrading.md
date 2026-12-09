@@ -417,6 +417,31 @@ App\Models\User::query()->get(['id', 'nickname'])
 
 (run it in `php artisan tinker`; the second column is the name in hexadecimal, so the invisible characters can be seen). The rule is `App\Rules\NameThatShows`; `tests/Feature/Validation/NicknameRulesCheckTheNameShowsTest.php` fails when a form takes a `nickname` without it.
 
+### A post, a title or a message with nothing in it
+
+Every check for "empty" trimmed spaces and stopped there. Laravel's `TrimStrings` also cuts a short list of invisible characters off both ends, but a non-breaking space (`&nbsp;`, which a paste from a word processor is full of), an ideographic space, a zero-width space inside a paragraph, a text-direction mark and a tag character all print nothing and were none of those. So a reply of `<p>&nbsp;</p>`, a thread whose opening post was `<p><zero-width space></p>`, a direct message of `&nbsp;`, or a thread titled with a text-direction mark alone was published: a post with nothing in it, and a thread with a link in every list that nobody could see to click.
+
+These are now refused, with the message that was already there for an empty one (or, for a title, a subject, a comment or a review, "The title needs something to read in it, not only spaces or characters that show as nothing."):
+
+- a forum thread's title and opening post, a reply, an edit of a post, and renaming a thread, on the site and in the API;
+- a blog comment (site and API), a direct message, a support ticket's subject and text and a reply to it, and a product review's headline and text.
+
+A title or a text that has something in it stays, whatever else is in it: a zero-width space in the middle, a soft hyphen or a stray direction mark came with a paste and the person did not put them there (a nickname is held to more, above). The forms staff use under **Admin** are not changed.
+
+Nothing stored changes and nothing has to be done. To see what the old checks let in, in `php artisan tinker`:
+
+```php
+App\Models\ForumThread::query()->select(['id', 'title'])->chunkById(500, fn ($threads) => $threads
+    ->filter(fn ($thread) => App\Support\Text\Visible::nothingIn((string) $thread->title))
+    ->each(fn ($thread) => print "thread {$thread->id}\n"));
+
+App\Models\ForumPost::query()->select(['id', 'body'])->chunkById(500, fn ($posts) => $posts
+    ->filter(fn ($post) => App\Support\Text\PlainText::isBlank($post->body))
+    ->each(fn ($post) => print "post {$post->id}\n"));
+```
+
+A moderator can then rename the thread or delete the post. The check is `App\Support\Text\Visible::nothingIn()` (for plain text; the rule is `App\Rules\TextThatShows`) and `PlainText::isBlank()` (for the HTML of a forum post, asked after the sanitiser has run, because `strip_tags` takes `<3 you` for a tag); `tests/Feature/Validation/TextRulesCheckTheTextShowsTest.php` fails when a title, a subject or a body is added to a form outside **Admin** without one of them.
+
 ## What changes for the people who run the site
 
 Behaviour that was different in an earlier build and is different now. The CHANGELOG has the reasons.

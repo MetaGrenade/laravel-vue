@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ForumBoard;
 use App\Models\ForumThread;
+use App\Rules\TextThatShows;
 use App\Support\Forum\ThreadPrefixes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -91,7 +92,7 @@ class ForumThreadModerationController extends Controller
         abort_unless($isModerator || $canEditAsAuthor, 403);
 
         $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:255', new TextThatShows],
             'prefix' => ['sometimes', 'nullable', 'string', 'max:255'],
         ]);
 
