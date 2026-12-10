@@ -313,6 +313,7 @@ class OrderLifecycle
                 'expired' => 'Cancelled: payment was not completed in time',
                 'payment_failed' => 'Cancelled: the payment failed',
                 'replaced' => 'Replaced by a newer checkout',
+                'amount_too_small' => 'Cancelled: the amount left to pay was below the smallest payment the provider takes',
                 'cancelled' => 'Cancelled',
                 default => "Cancelled: {$reason}",
             }, by: $by);

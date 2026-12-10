@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Payments\Data\CheckoutClosure;
 use App\Payments\Data\CheckoutContext;
+use App\Payments\Exceptions\AmountTooSmall;
 use App\Payments\Exceptions\BuyerIdentityRejected;
 use App\Payments\Exceptions\PaymentException;
 use App\Payments\PaymentManager;
@@ -43,7 +44,7 @@ class CheckoutStarter
      * @return array{order: Order, url: string}
      *
      * @throws CheckoutException
-     * @throws InvalidCheckoutInput When an address or shipping method cannot be accepted.
+     * @throws InvalidCheckoutInput When something on the form has to change: an address, a shipping method, what there is to pay.
      * @throws OrderAlreadyPaidException When the earlier checkout turns out to have been paid.
      */
     public function start(Cart $cart, CustomerDetails $customer, CheckoutInput $input, ?string $idempotencyKey = null): array
@@ -130,16 +131,17 @@ class CheckoutStarter
             ));
         } catch (BuyerIdentityRejected $exception) {
             // Not the provider's fault: the buyer gave a name it does not know. Fixed on the form, so they stay there.
-            $this->lifecycle->cancel($order, 'invalid_identity');
-
-            // They correct it and press the button again on the same form, which carries the same token: that must make a
-            // new order, not find this cancelled one.
-            $order->forceFill(['idempotency_key' => null])->save();
+            $this->abandon($order, 'invalid_identity');
 
             throw new InvalidCheckoutInput($exception->getMessage(), $exception->field);
+        } catch (AmountTooSmall $exception) {
+            // Trying again cannot work, so the shopper is told what is left to pay and what would change it. They stay on
+            // the form, where a gift card can be taken off. Nothing is broken, so nothing is reported.
+            $this->abandon($order, 'amount_too_small');
+
+            throw new InvalidCheckoutInput($this->tooSmallMessage($order), 'payment');
         } catch (PaymentException $exception) {
-            // The customer was never sent anywhere, so give the stock back.
-            $this->lifecycle->cancel($order, 'provider_error');
+            $this->abandon($order, 'provider_error');
             report($exception);
 
             throw new CheckoutException('We could not start the payment. Please try again in a moment.', previous: $exception);
@@ -177,6 +179,29 @@ class CheckoutStarter
         }
 
         return ['order' => $order, 'url' => $session->redirectUrl];
+    }
+
+    /**
+     * Give back what an order holds when the shopper could not be sent anywhere to pay it.
+     *
+     * They may press the button again on the same form (it is where they were, or Back brings it back as it was), which
+     * carries the same token: that must make a new order, not find this cancelled one.
+     */
+    private function abandon(Order $order, string $reason): void
+    {
+        $this->lifecycle->cancel($order, $reason);
+
+        $order->forceFill(['idempotency_key' => null])->save();
+    }
+
+    private function tooSmallMessage(Order $order): string
+    {
+        $due = $order->amountDue()->toDecimal().' '.$order->currency;
+        $message = "There is {$due} left to pay, which is less than the smallest payment we can take. Add something to your cart";
+
+        return Money::parse($order->gift_card_total ?? 0, $order->currency)->isZero()
+            ? "{$message}."
+            : "{$message}, or take the gift card off and use it on another order.";
     }
 
     /**

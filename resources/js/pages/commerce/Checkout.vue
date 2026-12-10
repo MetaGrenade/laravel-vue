@@ -177,6 +177,9 @@ const cannotShip = computed(() => props.needsShipping && props.quote.shipping?.c
 // What is left to pay by card, once a gift card has paid its share.
 const amountDue = computed(() => props.quote.amount_due ?? props.quote.grand_total);
 const paidByGiftCard = computed(() => Number(props.quote.gift_card_total ?? 0) > 0);
+// What was said about too little being left to pay is out of date once that changes (a gift card taken off).
+// ('payment' is not a field of the form: the server names it for what is wrong with the order as a whole.)
+watch(amountDue, () => form.clearErrors('payment' as 'token'));
 // Nothing to pay (a free item, a code or a gift card that covers it all): no payment provider is needed.
 const isFree = computed(() => amountDue.value !== undefined && Number(amountDue.value) === 0);
 const canPay = computed(() => (props.available || isFree.value) && !cannotShip.value && !props.quote.error);
@@ -458,6 +461,7 @@ const submit = () => {
 
                     <div class="space-y-3">
                         <p v-if="props.quote.error" class="text-sm text-destructive">{{ props.quote.error }}</p>
+                        <InputError :message="errors.payment" />
                         <Button type="submit" size="lg" class="w-full" :disabled="form.processing || !canPay">
                             <LoaderCircle v-if="form.processing" class="size-4 animate-spin" />
                             <Lock v-else-if="!isFree" class="size-4" />
