@@ -134,6 +134,90 @@ class DirectMessageTest extends TestCase
                 ->where('ignore', null));
     }
 
+    public function test_a_less_than_sign_that_is_not_a_tag_is_kept_as_typed(): void
+    {
+        Notification::fake();
+
+        $sender = User::factory()->create();
+        $recipient = User::factory()->create();
+        $texts = ['I <3 you', '<3', 'a < b and c > d', 'x <= y, then <- that'];
+
+        // `strip_tags` took "I <3 you" for a tag and kept "I ", and refused a message of "<3" as empty.
+        foreach ($texts as $text) {
+            $this->actingAs($sender)
+                ->post(route('messages.store', $recipient), ['body' => $text])
+                ->assertRedirect(route('messages.show', $recipient))
+                ->assertSessionHasNoErrors();
+        }
+
+        $this->assertSame($texts, DirectMessage::query()->orderBy('id')->pluck('body')->all());
+
+        $this->actingAs($recipient)
+            ->get(route('messages.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('conversations.data.0.excerpt', 'x <= y, then <- that'));
+    }
+
+    public function test_tags_are_still_taken_out_and_the_words_between_them_stay(): void
+    {
+        Notification::fake();
+
+        $sender = User::factory()->create();
+        $recipient = User::factory()->create();
+
+        $this->actingAs($sender)
+            ->post(route('messages.store', $recipient), ['body' => '<script>alert(1)</script>Hi <b>there</b>, <a href="https://example.test/?a=1&b=>2">this</a> <3'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('alert(1)Hi there, this <3', DirectMessage::query()->value('body'));
+
+        // Nothing is left of a message that was only a tag.
+        $this->actingAs($sender)
+            ->post(route('messages.store', $recipient), ['body' => '<img src=x onerror=alert(1)>'])
+            ->assertSessionHasErrors('body');
+
+        $this->assertSame(1, DirectMessage::query()->count());
+    }
+
+    public function test_a_long_tag_in_a_message_of_the_most_that_is_allowed_is_taken_out(): void
+    {
+        Notification::fake();
+
+        $sender = User::factory()->create();
+        $recipient = User::factory()->create();
+
+        // 4,900 accented letters are 9,800 bytes, which ran a pattern that repeats one byte at a time out of stack and left the tag in the message.
+        $this->actingAs($sender)
+            ->post(route('messages.store', $recipient), ['body' => '<b title='.str_repeat('é', 4900).'>Hi</b> there <3'])
+            ->assertRedirect(route('messages.show', $recipient))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Hi there <3', DirectMessage::query()->value('body'));
+    }
+
+    public function test_the_preview_keeps_a_less_than_sign_and_the_mail_shows_it_as_text(): void
+    {
+        Notification::fake();
+
+        $sender = User::factory()->create();
+        $recipient = User::factory()->create();
+
+        // `&lt;b&gt;` is the characters `<b>` once the message is read as text; they are kept, and nothing that shows them may take them for a tag.
+        $this->actingAs($sender)
+            ->post(route('messages.store', $recipient), ['body' => "Use &lt;b&gt;bold&lt;/b&gt;\nand I <3 you"])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame("Use <b>bold</b>\nand I <3 you", DirectMessage::query()->value('body'));
+
+        Notification::assertSentTo($recipient, DirectMessageReceived::class, function (DirectMessageReceived $notification) use ($recipient): bool {
+            $html = (string) $notification->toMail($recipient)->render();
+
+            return $notification->toArray($recipient)['excerpt'] === 'Use <b>bold</b> and I <3 you'
+                && str_contains($html, 'Use &lt;b&gt;bold&lt;/b&gt; and I &lt;3 you')
+                && ! str_contains($html, '<b>bold');
+        });
+    }
+
     public function test_a_long_conversation_opens_on_its_latest_page(): void
     {
         Notification::fake();

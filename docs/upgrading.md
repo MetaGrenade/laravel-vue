@@ -442,6 +442,14 @@ App\Models\ForumPost::query()->select(['id', 'body'])->chunkById(500, fn ($posts
 
 A moderator can then rename the thread or delete the post. The check is `App\Support\Text\Visible::nothingIn()` (for plain text; the rule is `App\Rules\TextThatShows`) and `PlainText::isBlank()` (for the HTML of a forum post, asked after the sanitiser has run, because `strip_tags` takes `<3 you` for a tag); `tests/Feature/Validation/TextRulesCheckTheTextShowsTest.php` fails when a title, a subject or a body is added to a form outside **Admin** without one of them.
 
+### Text cut off at a `<`
+
+A direct message, a bio, a forum signature, a comment or a ticket is typed in a plain box and is text, not HTML. The tags in it were taken out with `strip_tags`, which takes any `<` that is not followed by a space for the start of a tag and drops everything up to the next `>` (or, with no `>`, to the end). So `I <3 you` was kept as `I `, `a <> b` as `a  b`, and a direct message of `<3` was refused as empty. A bio and a signature were only cut when they were shown (the stored text was whole); a direct message was cut when it was **stored**.
+
+Tags are still taken out of a direct message, a bio, a signature and a link's label, as before, but only what a browser would read as a tag: a `<` straight before a letter, `/`, `!` or `?`, up to the `>` that closes it. `I <3 you`, `a < b`, `x <= y` and `<-` stay, and so does `x <y` with no `>` after it. The previews of a direct message, a blog comment, a ticket and a ticket reply in the bell, the email and the digest, the admin list of comments and the Discord copy of an agent's reply keep them too (and the mail renderer escapes the `<`, so it is text there, not a tag).
+
+Nothing stored changes. A direct message that was cut when it was sent stays as it was cut: the rest of the text was not kept, so it cannot be brought back, and the member can say it again.
+
 ## What changes for the people who run the site
 
 Behaviour that was different in an earlier build and is different now. The CHANGELOG has the reasons.

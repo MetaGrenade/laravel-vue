@@ -8,6 +8,7 @@ use App\Models\SupportTicketMessage;
 use App\Models\User;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
 use App\Support\Mail\MailText;
+use App\Support\Text\PlainText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
@@ -169,7 +170,7 @@ class TicketOpened extends Notification implements ShouldQueue
             return null;
         }
 
-        $normalized = trim(preg_replace('/\s+/', ' ', strip_tags($body)) ?? '');
+        $normalized = trim(preg_replace('/\s+/', ' ', PlainText::withoutTags($body)) ?? '');
 
         return $normalized !== '' ? Str::limit($normalized, 140) : null;
     }

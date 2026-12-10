@@ -7,6 +7,7 @@ use App\Models\BlogComment;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
 use App\Support\Mail\MailText;
 use App\Support\Notifications\RecordsForDigest;
+use App\Support\Text\PlainText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
@@ -114,7 +115,7 @@ class BlogCommentPosted extends Notification implements RecordsForDigest, Should
 
     protected function commentExcerpt(int $limit = 140): string
     {
-        $body = trim(preg_replace('/\s+/', ' ', strip_tags($this->comment->body)) ?? '');
+        $body = trim(preg_replace('/\s+/', ' ', PlainText::withoutTags($this->comment->body)) ?? '');
 
         return Str::limit($body, $limit);
     }
