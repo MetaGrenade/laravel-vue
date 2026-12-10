@@ -15,6 +15,7 @@ use App\Payments\Data\CheckoutSession;
 use App\Payments\Data\ProviderRefund;
 use App\Payments\Data\RefundOutcome;
 use App\Payments\Data\WebhookOutcome;
+use App\Payments\Exceptions\AmountTooSmall;
 use App\Payments\Exceptions\PaymentException;
 use App\Payments\Exceptions\RefundRejected;
 use App\Payments\Stripe\StripeGateway;
@@ -29,6 +30,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Stripe\Exception\ApiErrorException;
 use Throwable;
 
 /**
@@ -198,6 +200,11 @@ class StripeProvider implements PaymentProvider
                 ]),
             ]), "order-{$order->public_id}-checkout");
         } catch (Throwable $exception) {
+            // The shopper has to hear about this one: unlike an outage, trying again cannot work.
+            if ($exception instanceof ApiErrorException && $exception->getStripeCode() === 'amount_too_small') {
+                throw new AmountTooSmall('Stripe takes no payment that small: '.$exception->getMessage(), previous: $exception);
+            }
+
             throw new PaymentException('Stripe could not create the checkout: '.$exception->getMessage(), previous: $exception);
         }
 
