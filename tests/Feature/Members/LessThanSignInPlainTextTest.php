@@ -91,6 +91,16 @@ class LessThanSignInPlainTextTest extends TestCase
     }
 
     #[Test]
+    public function a_ticket_of_the_most_that_is_allowed_with_a_long_tag_in_it_is_told_without_the_tag(): void
+    {
+        $owner = User::factory()->create();
+        // A ticket takes 16,000 characters; a tag that long used to fill the notice with markup instead of the message.
+        $ticket = SupportTicket::factory()->create(['user_id' => $owner->id, 'body' => '<b title='.str_repeat('é', 7900).'>Hi</b> there <3']);
+
+        $this->assertSame('Hi there <3', (new TicketOpened($ticket))->toArray($owner)['excerpt']);
+    }
+
+    #[Test]
     public function an_agents_reply_sent_to_discord_keeps_its_less_than_signs(): void
     {
         $owner = User::factory()->create();

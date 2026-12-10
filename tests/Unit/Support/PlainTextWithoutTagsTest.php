@@ -48,6 +48,7 @@ class PlainTextWithoutTagsTest extends TestCase
             'a line break' => ['one<br/>two', 'onetwo'],
             'a tag in capitals with single quotes' => ["<A HREF='x'>t</A>", 't'],
             'a quoted attribute with a greater-than sign in it' => ['<a href="x>y">t</a>', 't'],
+            'quoted values that are empty' => ['<a href="" title=\'\'>t</a>', 't'],
             'attributes of two kinds' => ['a <b c="1" d=\'2\'> z', 'a  z'],
             'a comment' => ['a<!-- a > b -->b', 'ab'],
             'a comment over several lines' => ["a<!--\nx > y\n-->b", 'ab'],
@@ -70,6 +71,64 @@ class PlainTextWithoutTagsTest extends TestCase
     public function test_tags_go_and_the_words_between_them_stay(string $text, string $expected): void
     {
         $this->assertSame($expected, PlainText::withoutTags($text));
+    }
+
+    /**
+     * A tag that is as long as a box takes (a ticket takes 16,000 characters, a message 5,000 of any size, and a letter with an accent is two
+     * bytes). The pattern is run byte by byte, and with PCRE's JIT a group that repeats one character at a time ran out of stack at about
+     * 10,000 bytes, gave nothing back, and the text came out whole, tag and all.
+     *
+     * @return array<string, array{string, string, int}> the start of the attribute, what is repeated in it, and how many times
+     */
+    public static function longTags(): array
+    {
+        return [
+            'a ticket of one long word in a tag' => ['', 'x', 16000],
+            'a tag of 100,000 bytes' => ['', 'x', 100000],
+            'a message of accented letters in an unquoted value' => ['title=', 'é', 5000],
+            'a ticket of accented letters in an unquoted value' => ['title=', 'é', 16000],
+            'many attributes in double quotes' => ['', 'a="x" ', 3000],
+            'many attributes in single quotes' => ['', "a='x' ", 3000],
+            'many accented attributes' => ['', 'é="é" ', 3000],
+            'a long run of quotes' => ['', '"', 100000],
+        ];
+    }
+
+    #[DataProvider('longTags')]
+    public function test_a_tag_as_long_as_a_box_takes_is_still_taken_out(string $start, string $repeated, int $times): void
+    {
+        $tag = '<b '.$start.str_repeat($repeated, $times).'>';
+
+        $this->assertSame('Hi there <3', PlainText::withoutTags($tag.'Hi</b> there <3'));
+    }
+
+    public function test_a_long_tag_that_is_never_closed_is_text(): void
+    {
+        foreach (['x' => 16000, 'é' => 8000] as $letter => $times) {
+            $text = 'a <b '.str_repeat($letter, $times);
+
+            $this->assertSame($text, PlainText::withoutTags($text));
+        }
+    }
+
+    public function test_the_tags_still_go_when_the_pattern_cannot_finish(): void
+    {
+        $text = 'I <3 you <!--'.str_repeat('x', 5000).'--> <b>so</b> much';
+
+        $this->assertSame('I <3 you  so much', PlainText::withoutTags($text), 'with the usual limits the pattern finishes');
+
+        $limit = ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', '100');
+
+        try {
+            $cut = PlainText::withoutTags($text);
+        } finally {
+            ini_set('pcre.backtrack_limit', (string) $limit);
+        }
+
+        // PCRE gave up; what comes out has no tag in it (`strip_tags` cuts at the `<3`, as it always did) and not the whole text.
+        $this->assertSame(strip_tags($text), $cut);
+        $this->assertStringNotContainsString('<b>', $cut);
     }
 
     public function test_a_nul_byte_goes_as_it_did_with_strip_tags(): void

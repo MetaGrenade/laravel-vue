@@ -179,6 +179,22 @@ class DirectMessageTest extends TestCase
         $this->assertSame(1, DirectMessage::query()->count());
     }
 
+    public function test_a_long_tag_in_a_message_of_the_most_that_is_allowed_is_taken_out(): void
+    {
+        Notification::fake();
+
+        $sender = User::factory()->create();
+        $recipient = User::factory()->create();
+
+        // 4,900 accented letters are 9,800 bytes, which ran a pattern that repeats one byte at a time out of stack and left the tag in the message.
+        $this->actingAs($sender)
+            ->post(route('messages.store', $recipient), ['body' => '<b title='.str_repeat('é', 4900).'>Hi</b> there <3'])
+            ->assertRedirect(route('messages.show', $recipient))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Hi there <3', DirectMessage::query()->value('body'));
+    }
+
     public function test_the_preview_keeps_a_less_than_sign_and_the_mail_shows_it_as_text(): void
     {
         Notification::fake();
