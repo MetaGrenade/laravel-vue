@@ -6,6 +6,7 @@ use App\Http\Middleware\ApplyImpersonation;
 use App\Http\Middleware\AuditAdminActions;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\KeepFlashForNextPage;
 use App\Http\Middleware\PrefetchAssetsForMembers;
 use App\Http\Middleware\PreventBannedUser;
 use App\Http\Middleware\SetLocale;
@@ -40,6 +41,7 @@ final class PublicDocuments
      */
     public const WITHOUT = [
         StartSession::class,
+        KeepFlashForNextPage::class,
         AuthenticateSession::class,
         ShareErrorsFromSession::class,
         PreventRequestForgery::class,

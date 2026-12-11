@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureTokenScope;
 use App\Http\Middleware\EnsureWebsiteSectionIsEnabled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\KeepFlashForNextPage;
 use App\Http\Middleware\LogTokenActivity;
 use App\Http\Middleware\MeterUsage;
 use App\Http\Middleware\PrefetchAssetsForMembers;
@@ -45,6 +46,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Session\Middleware\StartSession;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
@@ -81,6 +83,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 PreventBannedUser::class,
                 ApplyImpersonation::class,
                 RefuseImpossibleIds::class,
+                // A request from the site itself has the session (EnsureFrontendRequestsAreStateful).
+                KeepFlashForNextPage::class,
             ]
         );
 
@@ -101,6 +105,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 AuditAdminActions::class,
                 ApplyImpersonation::class,
                 RefuseImpossibleIds::class,
+                // A request that is not for a page leaves what is waiting for the next one (it runs by the priority list below).
+                KeepFlashForNextPage::class,
             ]
         );
 
@@ -147,6 +153,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // goes BEFORE the view as a customer: after it, the signed-in user is the customer, whose password hash the staff member's
         // session never held, and the staff member would be signed out the moment a view began. Added last, it lands right before.
         $middleware->prependToPriorityList(before: ApplyImpersonation::class, prepend: AuthenticateSession::class);
+
+        // Right after the session starts, so that it is round everything that answers: a view as a customer turns some requests away
+        // itself, and those must leave the waiting messages too.
+        $middleware->appendToPriorityList(after: StartSession::class, append: KeepFlashForNextPage::class);
     })
     ->withSchedule(function (Schedule $schedule) {
         $schedule->job(new MonitorSupportTicketSlas)->everyFifteenMinutes();
