@@ -40,6 +40,11 @@ updates:
           - '@eslint/*'
           - 'typescript-eslint'
           - 'prettier*'
+      # The editor packages (tiptap) ask for each other's version, so a pull request that raises only one of them leaves a second
+      # copy of @tiptap/core inside node_modules (the lock file shows it under @tiptap/starter-kit/node_modules). They move together.
+      tiptap:
+        patterns:
+          - '@tiptap/*'
     ignore:
       # laravel-vite-plugin declares support for fontaine ^0.8 only. A newer major makes
       # `npm install` fail with ERESOLVE (npm 10), so wait until the plugin widens its range.
