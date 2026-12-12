@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AutomodRule;
+use App\Models\Blog;
 use App\Models\Coupon;
 use App\Models\Entitlement;
 use App\Models\GiftCard;
@@ -55,6 +56,7 @@ return [
         ],
         Role::class => ['label' => 'name'],
         AutomodRule::class => ['label' => 'name', 'ignore' => ['updated_at', 'hits', 'last_hit_at']],
+        Blog::class => ['label' => 'title', 'ignore' => ['updated_at', 'body_text', 'views', 'last_viewed_at']],
         Permission::class => ['label' => 'name'],
         SystemSetting::class => ['label' => 'key'],
         SubscriptionPlan::class => ['label' => 'name'],
@@ -99,6 +101,17 @@ return [
         'forums.automod.update' => 'Changed an automod rule',
         'forums.automod.enabled' => 'Turned an automod rule on or off',
         'forums.automod.destroy' => 'Deleted an automod rule',
+        'blogs.store' => 'Wrote a blog post',
+        'blogs.update' => 'Edited a blog post',
+        'blogs.destroy' => 'Deleted a blog post',
+        'blogs.publish' => 'Published a blog post',
+        'blogs.unpublish' => 'Moved a blog post back to draft',
+        'blogs.archive' => 'Archived a blog post',
+        'blogs.unarchive' => 'Took a blog post out of the archive',
+        'blogs.bulk-status' => 'Changed the status of several blog posts',
+        'blogs.revisions.restore' => 'Restored an earlier version of a blog post',
+        'blogs.comments.enable' => 'Opened a blog post to comments',
+        'blogs.comments.disable' => 'Closed a blog post to comments',
         'users.ban' => 'Banned a user',
         'users.unban' => 'Lifted a ban',
         'users.cleanup' => 'Took down what a user posted',
