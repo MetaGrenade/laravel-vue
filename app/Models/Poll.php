@@ -28,6 +28,9 @@ class Poll extends Model
         'ends_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -41,6 +44,9 @@ class Poll extends Model
         return $this->hasMany(PollOption::class)->orderBy('sort_order');
     }
 
+    /**
+     * @return HasMany<PollVote, $this>
+     */
     public function votes(): HasMany
     {
         return $this->hasMany(PollVote::class);

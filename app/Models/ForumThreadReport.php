@@ -37,16 +37,25 @@ class ForumThreadReport extends Model
         'reviewed_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<ForumThread, $this>
+     */
     public function thread(): BelongsTo
     {
         return $this->belongsTo(ForumThread::class, 'forum_thread_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function reporter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reporter_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');

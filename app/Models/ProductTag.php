@@ -16,6 +16,9 @@ class ProductTag extends Model
         'description',
     ];
 
+    /**
+     * @return BelongsToMany<Product, $this>
+     */
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class);

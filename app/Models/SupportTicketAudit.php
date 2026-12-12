@@ -18,11 +18,17 @@ class SupportTicketAudit extends Model
         'context' => 'array',
     ];
 
+    /**
+     * @return BelongsTo<SupportTicket, $this>
+     */
     public function ticket(): BelongsTo
     {
         return $this->belongsTo(SupportTicket::class, 'support_ticket_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'performed_by');

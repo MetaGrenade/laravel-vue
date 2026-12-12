@@ -336,7 +336,7 @@ class AdminController extends Controller
             ->map(function (User $user) use ($formatter) {
                 return [
                     'id' => "user-{$user->id}",
-                    'activity' => sprintf('User %s registered', $user->nickname ?? $user->name ?? 'unknown user'),
+                    'activity' => sprintf('User %s registered', $user->nickname ?? 'unknown user'),
                     'time' => $formatter->human($user->created_at),
                     'timestamp' => $user->created_at,
                 ];

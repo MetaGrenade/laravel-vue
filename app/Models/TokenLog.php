@@ -30,6 +30,9 @@ class TokenLog extends Model
         'response_summary' => 'array',
     ];
 
+    /**
+     * @return BelongsTo<PersonalAccessToken, $this>
+     */
     public function token(): BelongsTo
     {
         return $this->belongsTo(PersonalAccessToken::class, 'personal_access_token_id');

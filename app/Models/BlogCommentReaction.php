@@ -16,11 +16,17 @@ class BlogCommentReaction extends Model
         'reaction',
     ];
 
+    /**
+     * @return BelongsTo<BlogComment, $this>
+     */
     public function comment(): BelongsTo
     {
         return $this->belongsTo(BlogComment::class, 'blog_comment_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

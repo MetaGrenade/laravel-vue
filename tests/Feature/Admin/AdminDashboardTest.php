@@ -25,6 +25,21 @@ class AdminDashboardTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->component('acp/Dashboard')->etc());
     }
 
+    public function test_the_recent_activity_feed_names_a_new_member_by_nickname(): void
+    {
+        $admin = User::factory()->create(['created_at' => now()->subMonth()]);
+        $admin->assignRole(Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']));
+
+        User::factory()->create(['nickname' => 'Quillfeather', 'created_at' => now()]);
+
+        $this->actingAs($admin)
+            ->get(route('acp.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('acp/Dashboard')
+                ->where('recentActivities', fn ($feed) => collect($feed)->pluck('activity')->contains('User Quillfeather registered')));
+    }
+
     public function test_guests_and_members_cannot_open_the_admin_dashboard(): void
     {
         $this->get(route('acp.dashboard'))->assertRedirect(route('login'));

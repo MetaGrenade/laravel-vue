@@ -101,6 +101,9 @@ class Blog extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return HasMany<BlogComment, $this>
+     */
     public function comments(): HasMany
     {
         return $this->hasMany(BlogComment::class);
@@ -116,11 +119,17 @@ class Blog extends Model
         return $this->comments()->where('status', BlogComment::STATUS_APPROVED);
     }
 
+    /**
+     * @return HasMany<BlogView, $this>
+     */
     public function views(): HasMany
     {
         return $this->hasMany(BlogView::class);
     }
 
+    /**
+     * @return BelongsToMany<User, $this>
+     */
     public function commentSubscribers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'blog_comment_subscriptions')
@@ -147,18 +156,27 @@ class Blog extends Model
         return array_values($ids);
     }
 
+    /**
+     * @return BelongsToMany<BlogCategory, $this>
+     */
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(BlogCategory::class, 'blog_blog_category')
             ->withTimestamps();
     }
 
+    /**
+     * @return BelongsToMany<BlogTag, $this>
+     */
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(BlogTag::class, 'blog_blog_tag')
             ->withTimestamps();
     }
 
+    /**
+     * @return HasMany<BlogRevision, $this>
+     */
     public function revisions(): HasMany
     {
         return $this->hasMany(BlogRevision::class);

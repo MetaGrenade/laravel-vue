@@ -145,11 +145,17 @@ class ForumThread extends Model
         return $this->hasOne(ForumPost::class)->latestOfMany();
     }
 
+    /**
+     * @return HasMany<ForumThreadRead, $this>
+     */
     public function reads(): HasMany
     {
         return $this->hasMany(ForumThreadRead::class);
     }
 
+    /**
+     * @return HasMany<ForumThreadSubscription, $this>
+     */
     public function subscriptions(): HasMany
     {
         return $this->hasMany(ForumThreadSubscription::class);

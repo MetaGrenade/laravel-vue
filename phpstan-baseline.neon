@@ -7,172 +7,10 @@ parameters:
 			path: app/Events/ForumPostCreated.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Admin/BillingWebhookCallController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Admin/BillingWebhookCallController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Admin/BillingWebhookCallController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,App\\Models\\BillingWebhookCall\>\:\:through\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/BillingWebhookCallController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\BlogComment\:\:\$pending_reports_count\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$evidence_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_banned\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$reason\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$reason_category\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$reporter\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$reviewer\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\BlogComment\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: \(Illuminate\\Database\\Eloquent\\Model\|null\), Closure\(App\\Models\\BlogCommentReport\)\: \(Illuminate\\Database\\Eloquent\\Model\|null\) given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/BlogController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/BlogController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/BlogController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, name\: string, slug\: string\}, Closure\(App\\Models\\BlogCategory\)\: array\{id\: int\<0, max\>, name\: string, slug\: string\} given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Admin/BlogController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, name\: string, slug\: string\}, Closure\(App\\Models\\BlogTag\)\: array\{id\: int\<0, max\>, name\: string, slug\: string\} given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Admin/BlogController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, title\: string, slug\: string, excerpt\: string\|null, body\: string\|null, cover_image\: string\|null, cover_image_url\: string\|null, status\: ''archived''\|''draft''\|''published''\|''scheduled'', published_at\: string\|null, scheduled_for\: string\|null, edited_at\: string\|null, created_at\: string\|null, category_ids\: array, tag_ids\: array, categories\: array\<int, array\{id\: int, name\: string, slug\: string\}\>, tags\: array\<int, array\{id\: int, name\: string, slug\: string\}\>, metadata\: array, editor\: array\{id\: mixed, nickname\: mixed\}\|null\}, Closure\(App\\Models\\BlogRevision\)\: array\{id\: int\<0, max\>, title\: string, slug\: string, excerpt\: string\|null, body\: string\|null, cover_image\: string\|null, cover_image_url\: string\|null, status\: ''archived''\|''draft''\|''published''\|''scheduled'', published_at\: string\|null, scheduled_for\: string\|null, edited_at\: string\|null, created_at\: string\|null, category_ids\: array, tag_ids\: array, categories\: array\<int, array\{id\: int, name\: string, slug\: string\}\>, tags\: array\<int, array\{id\: int, name\: string, slug\: string\}\>, metadata\: array, editor\: array\{id\: mixed, nickname\: mixed\}\|null\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/BlogController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:flatMap\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: \(array\|Illuminate\\Support\\Collection\<int\|string, mixed\>\), Closure\(App\\Models\\BlogRevision\)\: array given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Admin/BlogController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>lastPostAuthor" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -185,72 +23,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/Admin/ForumCategoryController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$author\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ForumReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$board\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ForumReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$body\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ForumReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Controllers/Admin/ForumReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 6
-			path: app/Http/Controllers/Admin/ForumReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_locked\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ForumReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_published\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ForumReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Controllers/Admin/ForumReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ForumReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$thread\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ForumReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ForumReportController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>total_count" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -277,36 +49,6 @@ parameters:
 			path: app/Http/Controllers/Admin/SubscriptionPlanController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/SupportAssignmentRuleController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/Admin/SupportAssignmentRuleController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Admin/SupportAssignmentRuleController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/SupportAssignmentRuleController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\SupportAssignmentRule\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/SupportAssignmentRuleController.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between int\<0, max\> and null will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
 			count: 1
@@ -319,30 +61,6 @@ parameters:
 			path: app/Http/Controllers/Admin/SupportAssignmentRuleController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 8
-			path: app/Http/Controllers/Admin/SupportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 14
-			path: app/Http/Controllers/Admin/SupportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 6
-			path: app/Http/Controllers/Admin/SupportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 8
-			path: app/Http/Controllers/Admin/SupportController.php
-
-		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.expr
 			count: 1
@@ -351,42 +69,6 @@ parameters:
 		-
 			message: '#^Method App\\Http\\Controllers\\Admin\\SupportController\:\:resolveAuditUser\(\) never returns null so it can be removed from the return type\.$#'
 			identifier: return.unusedType
-			count: 1
-			path: app/Http/Controllers/Admin/SupportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\SupportResponseTemplate\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 2
-			path: app/Http/Controllers/Admin/SupportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\SupportTicket\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/SupportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array, Closure\(App\\Models\\SupportTicketAudit\)\: array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/SupportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, name\: string\}, Closure\(App\\Models\\SupportTeam\)\: array\{id\: int\<0, max\>, name\: string\} given\.$#'
-			identifier: argument.type
-			count: 3
-			path: app/Http/Controllers/Admin/SupportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, nickname\: string, email\: string\}, Closure\(App\\Models\\User\)\: array\{id\: int\<0, max\>, nickname\: string, email\: string\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/SupportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:flatMap\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: \(array\<0\|1, int\>\|Illuminate\\Support\\Collection\<0\|1, int\>\), Closure\(App\\Models\\SupportTicketAudit\)\: \(array\{\}\|array\{0\: int, 1\?\: int\}\) given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Admin/SupportController.php
 
@@ -421,30 +103,6 @@ parameters:
 			path: app/Http/Controllers/Admin/TokenController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/TrustSafetyController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/TrustSafetyController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/TrustSafetyController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,App\\Models\\DataErasureRequest\>\:\:through\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/TrustSafetyController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
@@ -475,81 +133,9 @@ parameters:
 			path: app/Http/Controllers/Admin/UsersController.php
 
 		-
-			message: '#^Parameter \#2 \$comment of class App\\Notifications\\BlogCommentPosted constructor expects App\\Models\\BlogComment, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/V1/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/V1/Support/SupportTicketController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/Api/V1/Support/SupportTicketController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Api/V1/Support/SupportTicketController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/V1/Support/SupportTicketController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$avatar_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/BlogCommentController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$profile_bio\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/BlogCommentController.php
-
-		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.expr
 			count: 2
-			path: app/Http/Controllers/BlogCommentController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array, Closure\(App\\Models\\BlogComment\)\: array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/BlogCommentController.php
-
-		-
-			message: '#^Parameter \#1 \$comment of method App\\Http\\Controllers\\BlogCommentController\:\:transformComment\(\) expects App\\Models\\BlogComment, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/BlogCommentController.php
-
-		-
-			message: '#^Parameter \#2 \$comment of class App\\Notifications\\BlogCommentPosted constructor expects App\\Models\\BlogComment, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Http/Controllers/BlogCommentController.php
 
 		-
@@ -565,43 +151,7 @@ parameters:
 			path: app/Http/Controllers/BlogController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$avatar_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/BlogController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/BlogController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/BlogController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/BlogController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$profile_bio\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/BlogController.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\BlogCategory\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/BlogController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\BlogComment\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
 			count: 1
 			path: app/Http/Controllers/BlogController.php
@@ -610,18 +160,6 @@ parameters:
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\BlogTag\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
 			count: 1
-			path: app/Http/Controllers/BlogController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, name\: string, slug\: string\}, Closure\(App\\Models\\BlogCategory\)\: array\{id\: int\<0, max\>, name\: string, slug\: string\} given\.$#'
-			identifier: argument.type
-			count: 3
-			path: app/Http/Controllers/BlogController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, name\: string, slug\: string\}, Closure\(App\\Models\\BlogTag\)\: array\{id\: int\<0, max\>, name\: string, slug\: string\} given\.$#'
-			identifier: argument.type
-			count: 3
 			path: app/Http/Controllers/BlogController.php
 
 		-
@@ -637,18 +175,6 @@ parameters:
 			path: app/Http/Controllers/Concerns/InteractsWithStripe.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: lowercase\-string&non\-falsy\-string, summary\: non\-falsy\-string, context\: ''Forum reply'', time\: string\|null, url\: non\-falsy\-string\|null, timestamp\: Carbon\\Carbon\|null\}, Closure\(App\\Models\\ForumPost\)\: array\{id\: lowercase\-string&non\-falsy\-string, summary\: non\-falsy\-string, context\: ''Forum reply'', time\: string\|null, url\: non\-falsy\-string\|null, timestamp\: Carbon\\Carbon\|null\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/DashboardController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: lowercase\-string&non\-falsy\-string, summary\: non\-falsy\-string, context\: ''Forum thread'', time\: string\|null, url\: string\|null, timestamp\: Carbon\\Carbon\|null\}, Closure\(App\\Models\\ForumThread\)\: array\{id\: lowercase\-string&non\-falsy\-string, summary\: non\-falsy\-string, context\: ''Forum thread'', time\: string\|null, url\: string\|null, timestamp\: Carbon\\Carbon\|null\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/DashboardController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Badge\:\:\$pivot\.$#'
 			identifier: property.notFound
 			count: 1
@@ -657,12 +183,6 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\ForumThread\:\:\$last_read_at\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, nickname\: string, profile_url\: string\|null\}, Closure\(App\\Models\\User\)\: array\{id\: int\<0, max\>, nickname\: string, profile_url\: string\|null\} given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/ForumController.php
 
@@ -683,12 +203,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, body\: string\|null, edited_at\: string\|null, created_at\: string\|null, editor\: array\{id\: null, nickname\: null\}\|null\}, Closure\(App\\Models\\ForumPostRevision\)\: array\{id\: int\<0, max\>, body\: string\|null, edited_at\: string\|null, created_at\: string\|null, editor\: array\{id\: null, nickname\: null\}\|null\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/ForumPostRevisionController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>created_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -721,64 +235,10 @@ parameters:
 			path: app/Http/Controllers/SearchResultsController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Settings/DataExportController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isChannelEnabled\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/Settings/NotificationSettingsController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isOptionEnabled\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/Settings/NotificationSettingsController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),mixed\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 3
-			path: app/Http/Controllers/Settings/NotificationSettingsController.php
-
-		-
 			message: '#^Variable \$channelConfig on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.variable
 			count: 2
 			path: app/Http/Controllers/Settings/NotificationSettingsController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Settings/PrivacyController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Settings/PrivacyController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$processed_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Settings/PrivacyController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Settings/PrivacyController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, status\: string, format\: string, failure_reason\: string\|null, created_at\: string\|null, completed_at\: string\|null, download_expires_at\: string\|null, download_url\: string\|null\}, Closure\(App\\Models\\DataExport\)\: array\{id\: int\<0, max\>, status\: string, format\: string, failure_reason\: string\|null, created_at\: string\|null, completed_at\: string\|null, download_expires_at\: string\|null, download_url\: string\|null\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Settings/PrivacyController.php
 
 		-
 			message: '#^Access to an undefined property Laravel\\Cashier\\Invoice\:\:\$currency\.$#'
@@ -835,38 +295,8 @@ parameters:
 			path: app/Http/Controllers/SupportCenterController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Controllers/SupportCenterController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 8
-			path: app/Http/Controllers/SupportCenterController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Controllers/SupportCenterController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Controllers/SupportCenterController.php
-
-		-
 			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\User\|null given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/SupportCenterController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\SupportTicket\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
 			count: 1
 			path: app/Http/Controllers/SupportCenterController.php
 
@@ -889,84 +319,6 @@ parameters:
 			path: app/Http/Requests/Admin/SubscriptionPlanRequest.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Api/V1/BlogResource.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Api/V1/BlogResource.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Api/V1/BlogResource.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 2
-			path: app/Http/Resources/Api/V1/BlogResource.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$blog_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/GenerateUserDataExport.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$body\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Jobs/GenerateUserDataExport.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Jobs/GenerateUserDataExport.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$forum_thread_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/GenerateUserDataExport.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Jobs/GenerateUserDataExport.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$priority\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/GenerateUserDataExport.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/GenerateUserDataExport.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$subject\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/GenerateUserDataExport.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Jobs/GenerateUserDataExport.php
-
-		-
 			message: '#^Ternary operator condition is always true\.$#'
 			identifier: ternary.alwaysTrue
 			count: 1
@@ -985,36 +337,6 @@ parameters:
 			path: app/Models/SupportAssignmentRule.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isChannelEnabled\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isOptionEnabled\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Notifications/BlogCommentPosted.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Notifications/BlogCommentPosted.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Notifications/BlogCommentPosted.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>nickname" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -1031,18 +353,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 2
 			path: app/Notifications/ForumThreadUpdated.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Notifications/TicketOpened.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Notifications/TicketOpened.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>body" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -1079,12 +389,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Notifications/TicketReplied.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ticket\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Policies/SupportTicketMessageAttachmentPolicy.php
 
 		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
@@ -1139,24 +443,6 @@ parameters:
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: app/Support/SupportAttachmentStorage.php
-
-		-
-			message: '#^Method App\\Support\\SupportTicketAuditor\:\:log\(\) should return App\\Models\\SupportTicketAudit but returns Illuminate\\Database\\Eloquent\\Model\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Support/SupportTicketAuditor.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$members\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Support/SupportTicketNotificationDispatcher.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$supportTeams\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Support/SupportTicketNotificationDispatcher.php
 
 		-
 			message: '#^Strict comparison using \!\=\= between array\<int, string\> and null will always evaluate to true\.$#'

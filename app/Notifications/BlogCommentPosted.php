@@ -128,7 +128,6 @@ class BlogCommentPosted extends Notification implements RecordsForDigest, Should
     protected function commentAuthor(): string
     {
         return $this->comment->user?->nickname
-            ?? $this->comment->user?->name
             ?? __('mail.blog_comment.anonymous_author');
     }
 

@@ -73,12 +73,18 @@ class ForumPost extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * @return BelongsToMany<User, $this>
+     */
     public function mentions(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'forum_post_mentions', 'forum_post_id', 'mentioned_user_id')
             ->withTimestamps();
     }
 
+    /**
+     * @return HasMany<ForumPostRevision, $this>
+     */
     public function revisions(): HasMany
     {
         return $this->hasMany(ForumPostRevision::class, 'forum_post_id');
