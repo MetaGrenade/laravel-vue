@@ -12,7 +12,6 @@ use App\Support\Localization\DateFormatter;
 use App\Support\Text\PlainText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Str;
 
 /**
@@ -93,12 +92,10 @@ class Leaderboard
             })
             ->with([
                 'user:id,nickname,avatar_url,is_banned',
-                'source' => function (Relation $relation): void {
-                    if ($relation instanceof MorphTo) {
-                        $relation->morphWith([
-                            ForumPost::class => ['thread:id,forum_board_id,title,slug,is_published', 'thread.board:id,title,slug'],
-                        ]);
-                    }
+                'source' => function (MorphTo $relation): void {
+                    $relation->morphWith([
+                        ForumPost::class => ['thread:id,forum_board_id,title,slug,is_published', 'thread.board:id,title,slug'],
+                    ]);
                 },
             ])
             ->latest('id')

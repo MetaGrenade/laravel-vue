@@ -78,7 +78,7 @@ class ForumController extends Controller
                                 'slug' => $latestThread->slug,
                                 'board_slug' => $board->slug,
                                 'prefix' => $prefix,
-                                'solved' => $latestThread instanceof ForumThread && $latestThread->solved_post_id !== null,
+                                'solved' => $latestThread->solved_post_id !== null,
                                 'author' => $latestThread->author?->nickname,
                                 'last_reply_author' => $latestPost?->author?->nickname,
                                 'last_reply_at' => $formatter->dayDateTime($latestPost?->created_at),

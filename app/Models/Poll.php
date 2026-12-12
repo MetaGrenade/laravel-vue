@@ -33,6 +33,9 @@ class Poll extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return HasMany<PollOption, $this>
+     */
     public function options(): HasMany
     {
         return $this->hasMany(PollOption::class)->orderBy('sort_order');

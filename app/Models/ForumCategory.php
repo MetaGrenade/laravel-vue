@@ -47,6 +47,9 @@ class ForumCategory extends Model
         });
     }
 
+    /**
+     * @return HasMany<ForumBoard, $this>
+     */
     public function boards(): HasMany
     {
         return $this->hasMany(ForumBoard::class)->orderBy('position');

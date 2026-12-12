@@ -302,4 +302,22 @@ class SubscriptionPlanEntitlementsTest extends TestCase
         $this->actingAs($user)->delete(route('acp.commerce.entitlements.destroy', $entitlement))
             ->assertSessionHas('error', fn (string $error) => str_contains($error, 'given by Pro and Team,') && ! str_contains($error, 'Idle'));
     }
+
+    #[Test]
+    public function a_plan_that_gives_something_else_does_not_stand_in_the_way(): void
+    {
+        $user = User::factory()->create()->assignRole('admin');
+        $entitlement = Entitlement::factory()->create(['label' => 'Reports']);
+        $other = Entitlement::factory()->create(['label' => 'Exports']);
+
+        // People are on the plan, but what it gives is another entitlement: deleting this one takes nothing away from them.
+        $plan = SubscriptionPlan::factory()->create(['name' => 'Pro']);
+        SubscriptionPlanEntitlement::create(['subscription_plan_id' => $plan->id, 'entitlement_id' => $other->id]);
+        $this->subscribe($plan);
+
+        $this->actingAs($user)->delete(route('acp.commerce.entitlements.destroy', $entitlement))->assertSessionHas('success');
+        $this->assertModelMissing($entitlement);
+        $this->assertModelExists($other);
+        $this->assertSame(1, $plan->entitlementLinks()->count());
+    }
 }

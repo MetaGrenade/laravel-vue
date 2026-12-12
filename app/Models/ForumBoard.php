@@ -67,11 +67,17 @@ class ForumBoard extends Model
         return $this->belongsToMany(ForumPrefix::class, 'forum_board_forum_prefix');
     }
 
+    /**
+     * @return BelongsTo<ForumCategory, $this>
+     */
     public function category(): BelongsTo
     {
         return $this->belongsTo(ForumCategory::class);
     }
 
+    /**
+     * @return HasMany<ForumThread, $this>
+     */
     public function threads(): HasMany
     {
         return $this->hasMany(ForumThread::class)
@@ -79,6 +85,9 @@ class ForumBoard extends Model
             ->orderByDesc('last_posted_at');
     }
 
+    /**
+     * @return HasMany<ForumThread, $this>
+     */
     public function publishedThreads(): HasMany
     {
         return $this->hasMany(ForumThread::class)
@@ -87,11 +96,17 @@ class ForumBoard extends Model
             ->orderByDesc('last_posted_at');
     }
 
+    /**
+     * @return HasManyThrough<ForumPost, ForumThread, $this>
+     */
     public function posts(): HasManyThrough
     {
         return $this->hasManyThrough(ForumPost::class, ForumThread::class);
     }
 
+    /**
+     * @return HasOne<ForumThread, $this>
+     */
     public function latestThread(): HasOne
     {
         return $this->hasOne(ForumThread::class)

@@ -45,7 +45,7 @@ class GlobalSearchService
         $useMeilisearch = SearchDriver::usesMeilisearch();
         $circuit = $useMeilisearch ? new MeilisearchCircuitBreaker : null;
 
-        if ($useMeilisearch && $circuit !== null && ! $circuit->isOpen()) {
+        if ($useMeilisearch && ! $circuit->isOpen()) {
             try {
                 return [
                     'query' => $normalizedTerm,

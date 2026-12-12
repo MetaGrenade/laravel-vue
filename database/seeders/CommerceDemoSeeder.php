@@ -137,13 +137,13 @@ class CommerceDemoSeeder extends Seeder
             );
 
             $product->categories()->sync(
-                collect($productData['categories'] ?? [])
+                collect($productData['categories'])
                     ->map(fn (string $categoryName) => $categories[$categoryName]->id)
                     ->all(),
             );
 
             $product->tags()->sync(
-                collect($productData['tags'] ?? [])
+                collect($productData['tags'])
                     ->map(fn (string $tagName) => $tags[$tagName]->id)
                     ->all(),
             );
