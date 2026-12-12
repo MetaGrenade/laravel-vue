@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Lang;
  * Text somebody typed, put in an email (docs/email.md). The lines of a notification are read as Markdown, so a `[link](https://...)`
  * or a `*` in what a moderator wrote would become a link or emphasis in the email.
  *
+ * `&`, `<` and `>` are not given a backslash: the template turns them into entities (`&amp;`, `&lt;`, `&gt;`) before the Markdown is
+ * read, which is all they need, and a backslash in front of one makes the reader see the entity itself.
+ *
  * And the few words that every notification needs in the same form, in the language of the person it is sent to (docs/i18n.md).
  */
 final class MailText
@@ -19,7 +22,7 @@ final class MailText
     {
         $name = $notifiable->nickname ?? $notifiable->name ?? null;
 
-        return $name === null ? __('mail.greeting_anonymous') : __('mail.greeting', ['name' => $name]);
+        return $name === null ? __('mail.greeting_anonymous') : __('mail.greeting', ['name' => self::inline((string) $name)]);
     }
 
     /**
@@ -50,10 +53,19 @@ final class MailText
     }
 
     /**
+     * The words of text made safe by inline() or quoted(), for a place that is not read as Markdown (the plain-text copy of an email),
+     * where the backslashes would show: `Dr\. Who` is `Dr. Who` again.
+     */
+    public static function unescape(string $text): string
+    {
+        return (string) preg_replace('/\\\\([\\\\`*_{}\[\]()#+\-.!|~:@=])/', '$1', $text);
+    }
+
+    /**
      * Each character that Markdown reads as something is put after a backslash, which Markdown takes to mean the character itself.
      */
     private static function escape(string $line): string
     {
-        return (string) preg_replace('/([\\\\`*_{}\[\]()#+\-.!|<>~&:@=])/', '\\\\$1', $line);
+        return (string) preg_replace('/([\\\\`*_{}\[\]()#+\-.!|~:@=])/', '\\\\$1', $line);
     }
 }

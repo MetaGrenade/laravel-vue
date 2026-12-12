@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Order;
+use App\Support\Mail\MailText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -40,15 +41,15 @@ class OrderShipped extends Notification implements ShouldQueue
 
         $message = (new MailMessage)
             ->subject($ships ? __('mail.order.shipped.subject_shipped', ['number' => $order->number]) : __('mail.order.shipped.subject_complete', ['number' => $order->number]))
-            ->greeting($order->customer_name ? __('mail.order.shipped.greeting_named', ['name' => $order->customer_name]) : __('mail.order.shipped.greeting'))
+            ->greeting($order->customer_name ? __('mail.order.shipped.greeting_named', ['name' => MailText::inline((string) $order->customer_name)]) : __('mail.order.shipped.greeting'))
             ->line($ships ? __('mail.order.shipped.shipped', ['number' => $order->number]) : __('mail.order.shipped.complete', ['number' => $order->number]));
 
         if (filled($shipment['carrier'] ?? null)) {
-            $message->line(__('mail.order.shipped.carrier', ['carrier' => $shipment['carrier']]));
+            $message->line(__('mail.order.shipped.carrier', ['carrier' => MailText::inline((string) $shipment['carrier'])]));
         }
 
         if (filled($shipment['tracking_number'] ?? null)) {
-            $message->line(__('mail.order.shipped.tracking_number', ['number' => $shipment['tracking_number']]));
+            $message->line(__('mail.order.shipped.tracking_number', ['number' => MailText::inline((string) $shipment['tracking_number'])]));
         }
 
         $trackingUrl = $shipment['tracking_url'] ?? null;

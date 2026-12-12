@@ -58,7 +58,7 @@ class ForumPostMentioned extends Notification implements RecordsForDigest, Shoul
             ->subject(__('mail.forum.post_mentioned.title', ['title' => $this->thread->title]))
             ->greeting(MailText::greeting($notifiable))
             ->line(__('mail.forum.post_mentioned.line'))
-            ->line(PlainText::excerpt($this->post->body, 200))
+            ->line(MailText::inline(PlainText::excerpt($this->post->body, 200)))
             ->action(__('mail.forum.post_mentioned.action'), $url);
     }
 

@@ -46,6 +46,7 @@ class SubscriptionPaymentFailed extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $plan = $this->invoice->plan?->name;
+        $shownPlan = $plan === null ? null : MailText::inline($plan);
         $amount = Money::ofMinor($this->amount, $this->invoice->currency)->toDecimal().' '.$this->invoice->currency;
         $first = $this->attempt <= 1;
 
@@ -53,8 +54,8 @@ class SubscriptionPaymentFailed extends Notification implements ShouldQueue
             ->subject($first ? __('mail.subscription.payment_failed.subject_first') : __('mail.subscription.payment_failed.subject_again'))
             ->greeting(MailText::greeting($notifiable))
             ->line($first
-                ? ($plan ? __('mail.subscription.payment_failed.first_plan', ['amount' => $amount, 'plan' => $plan]) : __('mail.subscription.payment_failed.first', ['amount' => $amount]))
-                : ($plan ? __('mail.subscription.payment_failed.again_plan', ['amount' => $amount, 'plan' => $plan]) : __('mail.subscription.payment_failed.again', ['amount' => $amount])));
+                ? ($plan ? __('mail.subscription.payment_failed.first_plan', ['amount' => $amount, 'plan' => $shownPlan]) : __('mail.subscription.payment_failed.first', ['amount' => $amount]))
+                : ($plan ? __('mail.subscription.payment_failed.again_plan', ['amount' => $amount, 'plan' => $shownPlan]) : __('mail.subscription.payment_failed.again', ['amount' => $amount])));
 
         // Cashier ends access at the first failed payment unless the app says otherwise. Either way it ends when Stripe gives up
         // (the subscription is then unpaid or cancelled), which is when there is no next attempt.

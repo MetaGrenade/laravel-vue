@@ -48,14 +48,16 @@ class DirectMessageReceived extends Notification implements RecordsForDigest, Sh
     public function toMail(object $notifiable): MailMessage
     {
         $name = (string) $this->author->nickname;
+        // What somebody typed is made safe for the lines, which are read as Markdown (docs/email.md); the subject is not.
+        $shown = MailText::inline($name);
 
         return (new MailMessage)
             ->subject(__('mail.direct_message.title', ['name' => $name]))
             ->greeting(MailText::greeting($notifiable))
-            ->line(__('mail.direct_message.title', ['name' => $name]))
-            ->line($this->excerpt())
+            ->line(__('mail.direct_message.title', ['name' => $shown]))
+            ->line(MailText::inline($this->excerpt()))
             ->action(__('mail.direct_message.action'), $this->url())
-            ->line(__('mail.direct_message.reason', ['name' => $name]));
+            ->line(__('mail.direct_message.reason', ['name' => $shown]));
     }
 
     public function toArray(object $notifiable): array

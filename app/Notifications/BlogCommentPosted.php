@@ -58,8 +58,8 @@ class BlogCommentPosted extends Notification implements RecordsForDigest, Should
         return (new MailMessage)
             ->subject($this->notificationTitle())
             ->greeting(MailText::greeting($notifiable))
-            ->line(__('mail.blog_comment.line', ['author' => $commentAuthor, 'title' => $this->blog->title]))
-            ->line($excerpt)
+            ->line(__('mail.blog_comment.line', ['author' => MailText::inline($commentAuthor), 'title' => MailText::inline((string) $this->blog->title)]))
+            ->line(MailText::inline($excerpt))
             ->action(__('mail.blog_comment.action'), $url)
             ->line(__('mail.blog_comment.reason'));
     }

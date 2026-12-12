@@ -70,7 +70,7 @@ class TicketReplied extends Notification implements ShouldQueue
         $messageLines = match ($this->audience) {
             'agent', 'team' => [
                 __('mail.support.replied.agent'),
-                __('mail.support.from_line', ['from' => $authorName]),
+                __('mail.support.from_line', ['from' => MailText::inline($authorName)]),
             ],
             default => [
                 __('mail.support.replied.owner'),
@@ -87,7 +87,7 @@ class TicketReplied extends Notification implements ShouldQueue
         }
 
         if ($excerpt = $this->messageExcerpt()) {
-            $mailMessage->line(__('mail.support.message_line', ['excerpt' => $excerpt]));
+            $mailMessage->line(__('mail.support.message_line', ['excerpt' => MailText::inline($excerpt)]));
         }
 
         $mailMessage
