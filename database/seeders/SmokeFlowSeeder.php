@@ -36,5 +36,7 @@ class SmokeFlowSeeder extends Seeder
             'slug' => 'starter-guide',
             'description' => 'A free guide to getting started.',
         ]);
+
+        AccessibilityFlowSeeder::keepPicturesLocal();
     }
 }

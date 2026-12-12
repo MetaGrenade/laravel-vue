@@ -150,6 +150,34 @@ async function signInAgainWithTwoFactor(page: Page, email: string, secret: strin
     await page.goto('/settings/security');
 }
 
+/**
+ * The browser the suites use can reach the site and nothing else (tests/e2e/server.ts, onlyTheSite): a build with a Pusher key in .env opens a
+ * WebSocket to Pusher's servers from every signed-in page, which would otherwise be a real connection to a real service.
+ */
+test.describe('the browser', () => {
+    // The site's pages have a content security policy that refuses an address outside the site, which would hide a browser that can reach one.
+    // It is off here so that what is shown is what the browser itself does.
+    test.use({ bypassCSP: true });
+
+    test('reaches the site and nothing outside it', async ({ page, baseURL }) => {
+        await page.goto('/');
+
+        // A name that is not the site's fails to resolve, for the page's WebSocket as for its requests: they share the lookup.
+        const reach = (url: string) =>
+            page.evaluate(
+                (target) =>
+                    fetch(target, { mode: 'no-cors' }).then(
+                        () => 'reached',
+                        () => 'refused',
+                    ),
+                url,
+            );
+
+        expect(await reach(new URL('/', baseURL).href)).toBe('reached');
+        expect(await reach('http://example.com/')).toBe('refused');
+    });
+});
+
 test.describe('visitors', () => {
     test('the home page, the shop, the forum and the blog open and link to each other', async ({ page }) => {
         await page.goto('/');

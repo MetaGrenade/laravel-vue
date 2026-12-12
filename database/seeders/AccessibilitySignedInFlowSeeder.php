@@ -58,5 +58,7 @@ class AccessibilitySignedInFlowSeeder extends Seeder
         AutomodRule::factory()->words(['spam'])->count(2)->create();
         Faq::factory()->count(2)->create();
         User::factory()->count(6)->create();
+
+        AccessibilityFlowSeeder::keepPicturesLocal();
     }
 }

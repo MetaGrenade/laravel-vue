@@ -7,9 +7,13 @@ use App\Models\ForumBoard;
 use App\Models\ForumThread;
 use App\Models\Product;
 use App\Models\User;
+use Database\Seeders\AccessibilityFlowSeeder;
+use Database\Seeders\AccessibilitySignedInFlowSeeder;
 use Database\Seeders\SmokeFlowSeeder;
+use Illuminate\Database\Seeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -52,6 +56,31 @@ class SmokeFlowSeederTest extends TestCase
             $this->assertNotNull($user->email_verified_at);
             $this->assertTrue(Hash::check('password', $user->password));
         }
+    }
+
+    /**
+     * @return array<string, array{class-string<Seeder>}>
+     */
+    public static function seedersOfTheBrowserSuites(): array
+    {
+        return [
+            'the accessibility pages (and Lighthouse)' => [AccessibilityFlowSeeder::class],
+            'the smoke suite' => [SmokeFlowSeeder::class],
+            'the signed-in accessibility pages' => [AccessibilitySignedInFlowSeeder::class],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('seedersOfTheBrowserSuites')]
+    public function no_member_has_a_picture_at_somebody_elses_site(string $seeder): void
+    {
+        // The factory gives one at pravatar.cc. A test browser may reach the site and nothing else (tests/e2e/server.ts), and a page that waits
+        // for a picture from a third party fails when that site is down.
+        $this->seed($seeder);
+
+        $this->assertSame(0, User::where('avatar_url', 'like', 'http%')->count());
+        $this->assertSame(AccessibilityFlowSeeder::AVATAR, User::where('email', 'avery@example.com')->value('avatar_url'));
+        $this->assertFileExists(public_path(AccessibilityFlowSeeder::AVATAR), 'the picture the members have is a file of the site');
     }
 
     #[Test]
