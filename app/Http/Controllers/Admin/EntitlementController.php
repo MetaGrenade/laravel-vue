@@ -94,8 +94,10 @@ class EntitlementController extends Controller
         }
 
         // A plan gives it to everyone on the plan right now, so taking it away is not something a delete should do quietly.
-        $plans = $entitlement->planLinks()->with('plan')->get()
-            ->map(fn ($link) => $link->plan)
+        $plans = SubscriptionPlan::query()
+            ->whereHas('entitlementLinks', fn ($links) => $links->where('entitlement_id', $entitlement->id))
+            ->orderBy('id')
+            ->get()
             ->filter(fn (SubscriptionPlan $plan) => $plan->hasLiveSubscribers());
 
         if ($plans->isNotEmpty()) {

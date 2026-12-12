@@ -175,54 +175,6 @@ parameters:
 			path: app/Http/Controllers/Admin/BlogController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$author\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ForumCategoryController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ForumCategoryController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$lastPostAuthor\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ForumCategoryController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$last_posted_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ForumCategoryController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ForumCategoryController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\ForumCategory\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/ForumCategoryController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/ForumCategoryController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, title\: string, slug\: string, description\: string\|null, position\: int\<0, max\>, thread_count\: int\<0, max\>, post_count\: int\<0, max\>, latest_post\: array\{title\: mixed, author\: array\{id\: mixed, nickname\: mixed\}\|null, posted_at\: string\|null\}\|null\}, Closure\(App\\Models\\ForumBoard\)\: array\{id\: int\<0, max\>, title\: string, slug\: string, description\: string\|null, position\: int\<0, max\>, thread_count\: int\<0, max\>, post_count\: int\<0, max\>, latest_post\: array\{title\: mixed, author\: array\{id\: mixed, nickname\: mixed\}\|null, posted_at\: string\|null\}\|null\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/ForumCategoryController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>lastPostAuthor" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -299,12 +251,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Admin/ForumReportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, label\: string, votes_count\: int\<0, max\>\}, Closure\(App\\Models\\PollOption\)\: array\{id\: int\<0, max\>, label\: string, votes_count\: int\<0, max\>\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/PollController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>total_count" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -535,30 +481,6 @@ parameters:
 			path: app/Http/Controllers/Api/V1/BlogCommentController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/V1/PollController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$label\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/V1/PollController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Api/V1/PollController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, label\: string, votes_count\: int\<0, max\>, vote_percent\: 0\|float\}, Closure\(App\\Models\\PollOption\)\: array\{id\: int\<0, max\>, label\: string, votes_count\: int\<0, max\>, vote_percent\: 0\|float\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/V1/PollVoteController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
 			identifier: property.notFound
 			count: 1
@@ -739,85 +661,7 @@ parameters:
 			path: app/Http/Controllers/ForumController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$author\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$latestPost\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 2
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array\{id\: int\<0, max\>, title\: string, prefix\: array\{id\: int, name\: string, slug\: string, color\: string\}\|null, solved\: bool, thread_slug\: string, board_slug\: string, board_title\: string, author\: string\|null, created_at\: string\|null, thread_id\: int\<0, max\>\}, Closure\(App\\Models\\ForumPost\)\: array\{id\: int\<0, max\>, title\: string, prefix\: array\{id\: int, name\: string, slug\: string, color\: string\}\|null, solved\: bool, thread_slug\: string, board_slug\: string, board_title\: string, author\: string\|null, created_at\: string\|null, thread_id\: int\<0, max\>\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array\{id\: int\<0, max\>, title\: string, slug\: string, description\: string\|null, boards\: Illuminate\\Support\\Collection\<int, array\{id\: int\<0, max\>, title\: string, slug\: string, description\: string\|null, thread_count\: int\<0, max\>, post_count\: int\<0, max\>, latest_thread\: array\{id\: mixed, title\: mixed, slug\: mixed, board_slug\: string, prefix\: array\{id\: int, name\: string, slug\: string, color\: string\}\|null, solved\: bool, author\: mixed, last_reply_author\: mixed, last_reply_at\: string\|null\}\|null\}\>\}, Closure\(App\\Models\\ForumCategory\)\: array\{id\: int\<0, max\>, title\: string, slug\: string, description\: string\|null, boards\: Illuminate\\Support\\Collection\<int, array\{id\: int\<0, max\>, title\: string, slug\: string, description\: string\|null, thread_count\: int\<0, max\>, post_count\: int\<0, max\>, latest_thread\: array\{id\: mixed, title\: mixed, slug\: mixed, board_slug\: string, prefix\: array\{id\: int, name\: string, slug\: string, color\: string\}\|null, solved\: bool, author\: mixed, last_reply_author\: mixed, last_reply_at\: string\|null\}\|null\}\>\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array\{id\: int\<0, max\>, title\: string, slug\: string, prefix\: array\{id\: int, name\: string, slug\: string, color\: string\}\|null, solved\: bool, board\: array\{slug\: string, title\: string, category_title\: mixed\}, author\: string\|null, views\: int\<0, max\>, replies\: int\<0, max\>, last_reply_at\: string\|null\}, Closure\(App\\Models\\ForumThread\)\: array\{id\: int\<0, max\>, title\: string, slug\: string, prefix\: array\{id\: int, name\: string, slug\: string, color\: string\}\|null, solved\: bool, board\: array\{slug\: string, title\: string, category_title\: mixed\}, author\: string\|null, views\: int\<0, max\>, replies\: int\<0, max\>, last_reply_at\: string\|null\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/ForumController.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, nickname\: string, profile_url\: string\|null\}, Closure\(App\\Models\\User\)\: array\{id\: int\<0, max\>, nickname\: string, profile_url\: string\|null\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, title\: string, slug\: string, description\: string\|null, thread_count\: int\<0, max\>, post_count\: int\<0, max\>, latest_thread\: array\{id\: mixed, title\: mixed, slug\: mixed, board_slug\: string, prefix\: array\{id\: int, name\: string, slug\: string, color\: string\}\|null, solved\: bool, author\: mixed, last_reply_author\: mixed, last_reply_at\: string\|null\}\|null\}, Closure\(App\\Models\\ForumBoard\)\: array\{id\: int\<0, max\>, title\: string, slug\: string, description\: string\|null, thread_count\: int\<0, max\>, post_count\: int\<0, max\>, latest_thread\: array\{id\: mixed, title\: mixed, slug\: mixed, board_slug\: string, prefix\: array\{id\: int, name\: string, slug\: string, color\: string\}\|null, solved\: bool, author\: mixed, last_reply_author\: mixed, last_reply_at\: string\|null\}\|null\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, title\: string, slug\: string, prefix\: array\{id\: int, name\: string, slug\: string, color\: string\}\|null, solved\: bool, author\: string\|null, replies\: int\<0, max\>, views\: int\<0, max\>, is_pinned\: bool, is_locked\: bool, is_published\: bool, has_unread\: bool, last_reply_author\: mixed, last_reply_at\: string\|null, permissions\: array\{canReport\: bool, canModerate\: bool, canMarkRead\: bool\}\}, Closure\(App\\Models\\ForumThread\)\: array\{id\: int\<0, max\>, title\: string, slug\: string, prefix\: array\{id\: int, name\: string, slug\: string, color\: string\}\|null, solved\: bool, author\: string\|null, replies\: int\<0, max\>, views\: int\<0, max\>, is_pinned\: bool, is_locked\: bool, is_published\: bool, has_unread\: bool, last_reply_author\: mixed, last_reply_at\: string\|null, permissions\: array\{canReport\: bool, canModerate\: bool, canMarkRead\: bool\}\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/ForumController.php
@@ -841,46 +685,10 @@ parameters:
 			path: app/Http/Controllers/ForumController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ForumPostRevisionController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ForumPostRevisionController.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, body\: string\|null, edited_at\: string\|null, created_at\: string\|null, editor\: array\{id\: null, nickname\: null\}\|null\}, Closure\(App\\Models\\ForumPostRevision\)\: array\{id\: int\<0, max\>, body\: string\|null, edited_at\: string\|null, created_at\: string\|null, editor\: array\{id\: null, nickname\: null\}\|null\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/ForumPostRevisionController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/ForumThreadActionController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/ForumThreadActionController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/ForumThreadActionController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{forum_thread_id\: int\<0, max\>, user_id\: int\<0, max\>, last_read_post_id\: mixed, last_read_at\: mixed\}, Closure\(App\\Models\\ForumThread\)\: array\{forum_thread_id\: int\<0, max\>, user_id\: int\<0, max\>, last_read_post_id\: mixed, last_read_at\: mixed\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/ForumThreadActionController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>created_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -1103,30 +911,6 @@ parameters:
 			identifier: argument.unresolvableType
 			count: 2
 			path: app/Http/Resources/Api/V1/BlogResource.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$author\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/ForumThreadResource.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$body\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/ForumThreadResource.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/ForumThreadResource.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/ForumThreadResource.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$blog_id\.$#'
@@ -1415,18 +1199,6 @@ parameters:
 			identifier: identical.alwaysFalse
 			count: 3
 			path: database/seeders/AcpDashboardDemoSeeder.php
-
-		-
-			message: '#^Offset ''categories'' on array\{name\: string, slug\: string, description\: string, metadata\: array\{hero_image\: string\}, brand\: string, categories\: array\{0\: string, 1\?\: string\}, tags\: array\{string\}, options\: array\{\}\|array\{array\{name\: string, display_name\: string, values\: array\{0\: string, 1\: string, 2\: string, 3\?\: string\}\}\}, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: database/seeders/CommerceDemoSeeder.php
-
-		-
-			message: '#^Offset ''tags'' on array\{name\: string, slug\: string, description\: string, metadata\: array\{hero_image\: string\}, brand\: string, categories\: array\{0\: string, 1\?\: string\}, tags\: array\{string\}, options\: array\{\}\|array\{array\{name\: string, display_name\: string, values\: array\{0\: string, 1\: string, 2\: string, 3\?\: string\}\}\}, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: database/seeders/CommerceDemoSeeder.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>amount" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'

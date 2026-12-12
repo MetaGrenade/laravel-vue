@@ -121,6 +121,9 @@ class ForumThread extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function lastPostAuthor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'last_post_user_id');
@@ -134,6 +137,9 @@ class ForumThread extends Model
         return $this->hasMany(ForumPost::class);
     }
 
+    /**
+     * @return HasOne<ForumPost, $this>
+     */
     public function latestPost(): HasOne
     {
         return $this->hasOne(ForumPost::class)->latestOfMany();

@@ -6,12 +6,16 @@ use App\Models\ForumCategory;
 use App\Models\ForumPost;
 use App\Models\ForumThread;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 
 class ForumIndexCache
 {
     private const CACHE_KEY_PREFIX = 'forum:index:';
 
+    /**
+     * @return Collection<int, ForumCategory>
+     */
     public function categories(): Collection
     {
         return $this->remember('categories', function () {
@@ -32,6 +36,9 @@ class ForumIndexCache
         });
     }
 
+    /**
+     * @return Collection<int, ForumThread>
+     */
     public function trendingThreads(): Collection
     {
         return $this->remember('trending-threads', function () {
@@ -47,6 +54,9 @@ class ForumIndexCache
         });
     }
 
+    /**
+     * @return Collection<int, ForumPost>
+     */
     public function latestPosts(): Collection
     {
         return $this->remember('latest-posts', function () {
@@ -73,6 +83,12 @@ class ForumIndexCache
         Cache::forget($this->key('latest-posts'));
     }
 
+    /**
+     * @template TModel of Model
+     *
+     * @param  callable(): Collection<int, TModel>  $callback
+     * @return Collection<int, TModel>
+     */
     private function remember(string $suffix, callable $callback): Collection
     {
         $ttl = config('forum.index_cache_ttl', 300);
