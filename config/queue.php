@@ -114,6 +114,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Housekeeping Jobs
+    |--------------------------------------------------------------------------
+    |
+    | `prune_budget_seconds` is how long a job that deletes what has run out (`App\Jobs\Concerns\PrunesInChunks`) goes on deleting before it
+    | puts a job of its own kind on the queue and stops. A worker stops a job after 60 seconds (`--timeout`, docs/redis.md), so this stays
+    | well under that. It is not an environment setting: it follows the worker's timeout, which is set where the worker is started.
+    |
+    */
+
+    'prune_budget_seconds' => 30,
+
+    /*
+    |--------------------------------------------------------------------------
     | Failed Queue Jobs
     |--------------------------------------------------------------------------
     |

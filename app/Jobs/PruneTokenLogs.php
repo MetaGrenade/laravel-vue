@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\PrunesInChunks;
 use App\Models\TokenLog;
 use App\Support\Database\TimestampRange;
 use Illuminate\Bus\Queueable;
@@ -20,7 +21,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class PruneTokenLogs implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, PrunesInChunks, Queueable, SerializesModels;
 
     public function handle(): void
     {
@@ -33,11 +34,9 @@ class PruneTokenLogs implements ShouldQueue
         $cutoff = TimestampRange::daysAgo($days);
 
         // In chunks: one huge delete would hold locks on a table that every request made with a key writes to.
-        do {
-            $deleted = TokenLog::query()
-                ->where('created_at', '<', $cutoff)
-                ->limit(5000)
-                ->delete();
-        } while ($deleted > 0);
+        $this->pruneInChunks(fn (): int => TokenLog::query()
+            ->where('created_at', '<', $cutoff)
+            ->limit(5000)
+            ->delete());
     }
 }

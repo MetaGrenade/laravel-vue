@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\PrunesInChunks;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  */
 class PruneExpiredCacheEntries implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, PrunesInChunks, Queueable, SerializesModels;
 
     /**
      * Rows are deleted this many at a time, so that a table with a great many does not hold a lock for the whole of it.
@@ -38,15 +39,24 @@ class PruneExpiredCacheEntries implements ShouldQueue
     {
         $now = now()->getTimestamp();
 
-        foreach ($this->tables() as [$connection, $table]) {
-            do {
+        $tables = $this->tables();
+
+        // A chunk from the first table that has one, so the time the job may take is for all of them together.
+        $this->pruneInChunks(function () use ($tables, $now): int {
+            foreach ($tables as [$connection, $table]) {
                 // The cache's own primary key is the key, so the rows are found by it and taken by it: a delete with a limit is written
                 // differently by each database, and a key list is the same on all of them.
                 $keys = DB::connection($connection)->table($table)->where('expiration', '<=', $now)->limit(self::CHUNK)->pluck('key')->all();
 
                 $deleted = $keys === [] ? 0 : DB::connection($connection)->table($table)->whereIn('key', $keys)->where('expiration', '<=', $now)->delete();
-            } while ($deleted > 0);
-        }
+
+                if ($deleted > 0) {
+                    return $deleted;
+                }
+            }
+
+            return 0;
+        });
     }
 
     /**

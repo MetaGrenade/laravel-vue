@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\PrunesInChunks;
 use App\Models\UsageEvent;
 use App\Support\Database\TimestampRange;
 use Illuminate\Bus\Queueable;
@@ -16,7 +17,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class PruneUsageEvents implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, PrunesInChunks, Queueable, SerializesModels;
 
     public function handle(): void
     {
@@ -30,11 +31,9 @@ class PruneUsageEvents implements ShouldQueue
         $cutoff = TimestampRange::monthsAgo($months);
 
         // In chunks of ids: one huge delete would hold locks on a table that is being written to by every API request.
-        do {
-            $deleted = UsageEvent::query()
-                ->where('occurred_at', '<', $cutoff)
-                ->limit(5000)
-                ->delete();
-        } while ($deleted > 0);
+        $this->pruneInChunks(fn (): int => UsageEvent::query()
+            ->where('occurred_at', '<', $cutoff)
+            ->limit(5000)
+            ->delete());
     }
 }
