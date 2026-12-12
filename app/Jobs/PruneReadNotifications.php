@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\PrunesInChunks;
 use App\Support\Database\TimestampRange;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,7 +23,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class PruneReadNotifications implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, PrunesInChunks, Queueable, SerializesModels;
 
     public function handle(): void
     {
@@ -36,11 +37,9 @@ class PruneReadNotifications implements ShouldQueue
 
         // In chunks: one huge delete would hold locks on a table that is written to whenever a member is notified or reads the bell.
         // A notification that has not been read has no `read_at`, and a missing time is not before any date, so it is never in the list.
-        do {
-            $deleted = DatabaseNotification::query()
-                ->where('read_at', '<', $cutoff)
-                ->limit(5000)
-                ->delete();
-        } while ($deleted > 0);
+        $this->pruneInChunks(fn (): int => DatabaseNotification::query()
+            ->where('read_at', '<', $cutoff)
+            ->limit(5000)
+            ->delete());
     }
 }

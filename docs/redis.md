@@ -85,6 +85,14 @@ The Redis connection therefore has `after_commit` on (`config/queue.php`): a job
 
 The shop already dispatches its order events with `DB::afterCommit()`; this makes the same true of everything else.
 
+### Housekeeping jobs
+
+The jobs that delete what has run out (`PruneAuditLogs`, `PruneTokenLogs`, `PruneUsageEvents`, `PruneReadNotifications` and `PruneExpiredCacheEntries`) delete a chunk at a time and go on until there is no chunk left. The first night after an upgrade, with a table that nobody has ever pruned, can be longer than the 60 seconds a worker allows, and a job that is stopped is a failed job and a worker that has to start again.
+
+So each of them stops by itself after `queue.prune_budget_seconds` (30, in `config/queue.php`; it is not an environment setting, because it follows the timeout the worker is started with), and, if its last chunk deleted something and so there may be more, puts a job of the same kind on the same connection and queue to go on, with 60 seconds of its own. Each chunk is deleted and committed on its own, so nothing that was deleted is deleted twice, and a backlog of millions of rows is taken by a row of jobs in the time it takes a worker to run them, not by a job that is stopped every night. When there is nothing left, the last job stops without another.
+
+`PruneFailedJobs` hands the deleting to Laravel's own storage of failed jobs (1,000 rows at a time, no way to stop in the middle), `PruneSearchQueryLogs` is one statement (measured fine to 11 million rows) and `PruneDataExports` deletes files, so they are as they were. If `queue.prune_budget_seconds` is raised, keep it well under the worker's timeout and `retry_after`.
+
 ## Adding Horizon
 
 [Horizon](https://laravel.com/docs/13.x/horizon) is Laravel's dashboard and supervisor for Redis queues: throughput, run time and wait time for each queue, the failed jobs, and worker processes that move to the queue that is filling up. MetaForger does not include it, on purpose (decided for 1.0): the worker above runs every job, and Horizon is a package, a config file and a gate to keep up to date. A site that wants to see its queue can add it. This is what that takes in this app. It was written from Horizon's documentation and from Composer, and **not run**: Horizon is not installed here and no test covers it.
@@ -162,6 +170,7 @@ To see what you are running, `php artisan about` lists the cache, queue and sess
 | Test | Where | Runs |
 |---|---|---|
 | A Redis queue holds a job until the transaction commits; `retry_after` is longer than a worker's timeout and than any job's; the worker commands in `composer.json`, the README and the Supervisor example above all go through `metaforger:queue`, which reads every queue the app uses and the connection's own | `tests/Unit/QueueConfigTest.php`, `tests/Unit/QueueWorkerCommandTest.php` | with the suite |
+| A housekeeping job stops after `queue.prune_budget_seconds` and puts a job of its kind on the same connection and queue; it does not when the last chunk deleted nothing; each of the five does it | `tests/Feature/Housekeeping/PruneTimeBudgetTest.php` | `php artisan test` |
 | The cache has a database of its own; clearing it leaves sessions, queue and locks; a job waits for the commit and is never queued by a rolled back transaction; a lock is held until released; a worker runs a job and takes it off the queue | `tests/Live/Redis/RedisLiveTest.php` | the `redis (Redis 7)` CI job |
 
 The live tests go through the real stack: a page request that starts a session, `cache:clear`, `queue:work`. `php artisan test` does not run them, and they skip themselves unless `REDIS_LIVE_HOST` is set. They **empty both Redis databases** at the end, so they will not start against a Redis that already holds a key. Use a Redis of their own:

@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\PrunesInChunks;
 use App\Support\Database\TimestampRange;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  */
 class PruneAuditLogs implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, PrunesInChunks, Queueable, SerializesModels;
 
     public function handle(): void
     {
@@ -32,11 +33,9 @@ class PruneAuditLogs implements ShouldQueue
         $cutoff = TimestampRange::daysAgo($days);
 
         // In chunks: one huge delete would hold locks on a table that every admin request writes to.
-        do {
-            $deleted = DB::table('audit_logs')
-                ->where('created_at', '<', $cutoff)
-                ->limit(5000)
-                ->delete();
-        } while ($deleted > 0);
+        $this->pruneInChunks(fn (): int => DB::table('audit_logs')
+            ->where('created_at', '<', $cutoff)
+            ->limit(5000)
+            ->delete());
     }
 }

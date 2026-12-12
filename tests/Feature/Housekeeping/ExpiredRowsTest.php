@@ -150,6 +150,60 @@ class ExpiredRowsTest extends TestCase
         }
     }
 
+    public function test_a_table_with_nothing_left_is_not_read_again_for_every_chunk_of_a_later_one(): void
+    {
+        // The cache has no index on `expiration`, so reading a table that has nothing to delete is a scan of all of it. It is done once, not
+        // again for each chunk that is taken from the table after it. Both tables are made here and dropped again (DDL ends the test's
+        // transaction on MySQL, so nothing is written to the cache table of the other tests).
+        foreach (['cache_first', 'cache_elsewhere'] as $name) {
+            Schema::create($name, function ($table) {
+                $table->string('key')->primary();
+                $table->mediumText('value');
+                $table->integer('expiration');
+            });
+        }
+
+        try {
+            config(['cache.stores' => [
+                'first' => ['driver' => 'database', 'table' => 'cache_first'],
+                'elsewhere' => ['driver' => 'database', 'table' => 'cache_elsewhere'],
+            ]]);
+
+            DB::table('cache_first')->insert(['key' => 'live', 'value' => 's:1:"x";', 'expiration' => now()->addHour()->getTimestamp()]);
+
+            $past = now()->subHour()->getTimestamp();
+
+            foreach (array_chunk(range(1, 2300), 500) as $chunk) {
+                DB::table('cache_elsewhere')->insert(array_map(fn (int $n) => ['key' => "old-{$n}", 'value' => 's:1:"x";', 'expiration' => $past], $chunk));
+            }
+
+            $readsOfTheFirst = 0;
+            $readsOfTheSecond = 0;
+
+            DB::listen(function ($query) use (&$readsOfTheFirst, &$readsOfTheSecond) {
+                if (! str_starts_with(strtolower($query->sql), 'select')) {
+                    return;
+                }
+
+                $readsOfTheFirst += str_contains($query->sql, 'cache_first') ? 1 : 0;
+                $readsOfTheSecond += str_contains($query->sql, 'cache_elsewhere') ? 1 : 0;
+            });
+
+            (new PruneExpiredCacheEntries)->handle();
+
+            // Before anything else reads a table here, so that the test's own queries are not counted.
+            [$first, $second] = [$readsOfTheFirst, $readsOfTheSecond];
+
+            $this->assertSame(0, DB::table('cache_elsewhere')->count(), 'every chunk of the second table was deleted');
+            $this->assertSame(['live'], DB::table('cache_first')->pluck('key')->all(), 'what has not run out is kept');
+            $this->assertSame(1, $first, 'the first table was read once, and not for each of the chunks taken from the second');
+            $this->assertSame(4, $second, 'three chunks, and the one that found nothing');
+        } finally {
+            Schema::dropIfExists('cache_first');
+            Schema::dropIfExists('cache_elsewhere');
+        }
+    }
+
     public function test_a_site_with_no_database_cache_has_nothing_to_clean(): void
     {
         config(['cache.stores' => ['array' => ['driver' => 'array']]]);
