@@ -32,16 +32,25 @@ class SupportAssignmentRule extends Model
         static::registerModelEvent('forceDeleted', fn () => static::flushCache());
     }
 
+    /**
+     * @return BelongsTo<SupportTicketCategory, $this>
+     */
     public function category(): BelongsTo
     {
         return $this->belongsTo(SupportTicketCategory::class, 'support_ticket_category_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /**
+     * @return BelongsTo<SupportTeam, $this>
+     */
     public function team(): BelongsTo
     {
         return $this->belongsTo(SupportTeam::class, 'support_team_id');

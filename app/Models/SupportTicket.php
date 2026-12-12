@@ -29,21 +29,33 @@ class SupportTicket extends Model
         'resolved_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /**
+     * @return BelongsTo<SupportTeam, $this>
+     */
     public function team(): BelongsTo
     {
         return $this->belongsTo(SupportTeam::class, 'support_team_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function resolver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'resolved_by');
@@ -57,11 +69,17 @@ class SupportTicket extends Model
         return $this->hasMany(SupportTicketMessage::class)->orderBy('created_at');
     }
 
+    /**
+     * @return BelongsTo<SupportTicketCategory, $this>
+     */
     public function category(): BelongsTo
     {
         return $this->belongsTo(SupportTicketCategory::class, 'support_ticket_category_id');
     }
 
+    /**
+     * @return HasMany<SupportTicketAudit, $this>
+     */
     public function audits(): HasMany
     {
         return $this->hasMany(SupportTicketAudit::class);

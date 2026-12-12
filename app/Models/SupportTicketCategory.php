@@ -14,6 +14,9 @@ class SupportTicketCategory extends Model
         'name',
     ];
 
+    /**
+     * @return HasMany<SupportTicket, $this>
+     */
     public function tickets(): HasMany
     {
         return $this->hasMany(SupportTicket::class);

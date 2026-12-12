@@ -32,6 +32,9 @@ class SupportTicketMessageAttachment extends Model
         });
     }
 
+    /**
+     * @return BelongsTo<SupportTicketMessage, $this>
+     */
     public function message(): BelongsTo
     {
         return $this->belongsTo(SupportTicketMessage::class, 'support_ticket_message_id');

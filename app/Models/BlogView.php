@@ -24,11 +24,17 @@ class BlogView extends Model
         'last_viewed_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<Blog, $this>
+     */
     public function blog(): BelongsTo
     {
         return $this->belongsTo(Blog::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

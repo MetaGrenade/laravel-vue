@@ -23,11 +23,17 @@ class ForumPostRevision extends Model
         'edited_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<ForumPost, $this>
+     */
     public function post(): BelongsTo
     {
         return $this->belongsTo(ForumPost::class, 'forum_post_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function editor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'edited_by_id');

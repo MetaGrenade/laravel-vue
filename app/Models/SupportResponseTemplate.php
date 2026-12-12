@@ -22,11 +22,17 @@ class SupportResponseTemplate extends Model
         'is_active' => 'bool',
     ];
 
+    /**
+     * @return BelongsTo<SupportTicketCategory, $this>
+     */
     public function category(): BelongsTo
     {
         return $this->belongsTo(SupportTicketCategory::class, 'support_ticket_category_id');
     }
 
+    /**
+     * @return BelongsToMany<SupportTeam, $this>
+     */
     public function teams(): BelongsToMany
     {
         return $this->belongsToMany(SupportTeam::class, 'support_response_template_support_team')

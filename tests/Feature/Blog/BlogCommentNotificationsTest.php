@@ -4,6 +4,7 @@ namespace Tests\Feature\Blog;
 
 use App\Jobs\NotifyMembers;
 use App\Models\Blog;
+use App\Models\BlogComment;
 use App\Models\User;
 use App\Notifications\BlogCommentPosted;
 use App\Support\Spam\CommentGuard;
@@ -186,6 +187,26 @@ class BlogCommentNotificationsTest extends TestCase
         $sizes = Queue::pushed(NotifyMembers::class)->map(fn (NotifyMembers $job) => count($job->recipientIds))->all();
 
         $this->assertSame([NotifyMembers::CHUNK, 6], $sizes);
+    }
+
+    public function test_the_notification_names_the_author_of_the_comment_by_nickname_and_a_comment_with_no_author_by_a_plain_label(): void
+    {
+        $blog = Blog::factory()->published()->create();
+        $reader = User::factory()->create();
+
+        $named = BlogComment::factory()->make(['user_id' => null, 'body' => 'Nice post.']);
+        $named->setRelation('user', User::factory()->create(['nickname' => 'Quillfeather']));
+
+        $unnamed = BlogComment::factory()->make(['user_id' => null, 'body' => 'Nice post.']);
+
+        $namedPayload = (new BlogCommentPosted($blog, $named))->toArray($reader);
+        $unnamedPayload = (new BlogCommentPosted($blog, $unnamed))->toArray($reader);
+
+        $this->assertSame('Quillfeather replied: Nice post.', $namedPayload['excerpt']);
+        $this->assertSame('Quillfeather', $namedPayload['comment_author_nickname']);
+
+        $this->assertSame('A community member replied: Nice post.', $unnamedPayload['excerpt']);
+        $this->assertNull($unnamedPayload['comment_author_nickname']);
     }
 
     public function test_the_author_of_a_post_is_not_told_of_their_own_comment(): void

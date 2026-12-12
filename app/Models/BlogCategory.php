@@ -15,6 +15,9 @@ class BlogCategory extends Model
         'slug',
     ];
 
+    /**
+     * @return BelongsToMany<Blog, $this>
+     */
     public function blogs(): BelongsToMany
     {
         return $this->belongsToMany(Blog::class, 'blog_blog_category')

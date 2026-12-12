@@ -46,6 +46,9 @@ class SubscriptionPlan extends Model
         return $query->where('is_active', true);
     }
 
+    /**
+     * @return HasMany<BillingInvoice, $this>
+     */
     public function invoices(): HasMany
     {
         return $this->hasMany(BillingInvoice::class);

@@ -46,16 +46,25 @@ class BlogCommentReport extends Model
         'reviewed_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<BlogComment, $this>
+     */
     public function comment(): BelongsTo
     {
         return $this->belongsTo(BlogComment::class, 'blog_comment_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function reporter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reporter_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');

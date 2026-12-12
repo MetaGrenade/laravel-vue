@@ -248,26 +248,41 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->morphMany(PersonalAccessToken::class, 'tokenable');
     }
 
+    /**
+     * @return HasMany<ForumThread, $this>
+     */
     public function forumThreads(): HasMany
     {
         return $this->hasMany(ForumThread::class);
     }
 
+    /**
+     * @return HasMany<ForumPost, $this>
+     */
     public function forumPosts(): HasMany
     {
         return $this->hasMany(ForumPost::class);
     }
 
+    /**
+     * @return HasMany<ForumThreadRead, $this>
+     */
     public function forumThreadReads(): HasMany
     {
         return $this->hasMany(ForumThreadRead::class);
     }
 
+    /**
+     * @return HasMany<ForumThreadSubscription, $this>
+     */
     public function forumThreadSubscriptions(): HasMany
     {
         return $this->hasMany(ForumThreadSubscription::class);
     }
 
+    /**
+     * @return HasMany<ReputationEvent, $this>
+     */
     public function reputationEvents(): HasMany
     {
         return $this->hasMany(ReputationEvent::class);
@@ -308,17 +323,26 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->entitlementSet()->limit($entitlement);
     }
 
+    /**
+     * @return BelongsToMany<ForumThread, $this>
+     */
     public function subscribedForumThreads(): BelongsToMany
     {
         return $this->belongsToMany(ForumThread::class, 'forum_thread_subscriptions')->withTimestamps();
     }
 
+    /**
+     * @return BelongsToMany<Blog, $this>
+     */
     public function subscribedBlogComments(): BelongsToMany
     {
         return $this->belongsToMany(Blog::class, 'blog_comment_subscriptions')
             ->withTimestamps();
     }
 
+    /**
+     * @return HasMany<BlogComment, $this>
+     */
     public function blogComments(): HasMany
     {
         return $this->hasMany(BlogComment::class);
@@ -342,12 +366,18 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->belongsTo(self::class, 'banned_by_id');
     }
 
+    /**
+     * @return BelongsToMany<SupportTeam, $this>
+     */
     public function supportTeams(): BelongsToMany
     {
         return $this->belongsToMany(SupportTeam::class, 'support_team_user')
             ->withTimestamps();
     }
 
+    /**
+     * @return HasMany<SupportTicket, $this>
+     */
     public function supportTickets(): HasMany
     {
         return $this->hasMany(SupportTicket::class);
@@ -377,26 +407,41 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->hasMany(SocialAccount::class);
     }
 
+    /**
+     * @return HasMany<DataExport, $this>
+     */
     public function dataExports(): HasMany
     {
         return $this->hasMany(DataExport::class);
     }
 
+    /**
+     * @return HasMany<DataErasureRequest, $this>
+     */
     public function dataErasureRequests(): HasMany
     {
         return $this->hasMany(DataErasureRequest::class);
     }
 
+    /**
+     * @return HasMany<UserNotificationSetting, $this>
+     */
     public function notificationSettings(): HasMany
     {
         return $this->hasMany(UserNotificationSetting::class);
     }
 
+    /**
+     * @return HasMany<BillingInvoice, $this>
+     */
     public function billingInvoices(): HasMany
     {
         return $this->hasMany(BillingInvoice::class);
     }
 
+    /**
+     * @return HasMany<PollVote, $this>
+     */
     public function pollVotes(): HasMany
     {
         return $this->hasMany(PollVote::class);

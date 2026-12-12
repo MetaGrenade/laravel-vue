@@ -15,11 +15,17 @@ class ForumThreadSubscription extends Model
         'user_id',
     ];
 
+    /**
+     * @return BelongsTo<ForumThread, $this>
+     */
     public function thread(): BelongsTo
     {
         return $this->belongsTo(ForumThread::class, 'forum_thread_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

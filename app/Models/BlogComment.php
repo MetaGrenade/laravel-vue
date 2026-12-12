@@ -48,21 +48,33 @@ class BlogComment extends Model
         'dislike_count' => 'int',
     ];
 
+    /**
+     * @return BelongsTo<Blog, $this>
+     */
     public function blog(): BelongsTo
     {
         return $this->belongsTo(Blog::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return HasMany<BlogCommentReport, $this>
+     */
     public function reports(): HasMany
     {
         return $this->hasMany(BlogCommentReport::class);
     }
 
+    /**
+     * @return HasMany<BlogCommentReaction, $this>
+     */
     public function reactions(): HasMany
     {
         return $this->hasMany(BlogCommentReaction::class);

@@ -42,11 +42,17 @@ class BlogRevision extends Model
         'metadata' => 'array',
     ];
 
+    /**
+     * @return BelongsTo<Blog, $this>
+     */
     public function blog(): BelongsTo
     {
         return $this->belongsTo(Blog::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function editor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'edited_by_id');

@@ -21,12 +21,18 @@ class SupportTeam extends Model
         'name',
     ];
 
+    /**
+     * @return BelongsToMany<SupportResponseTemplate, $this>
+     */
     public function templates(): BelongsToMany
     {
         return $this->belongsToMany(SupportResponseTemplate::class, 'support_response_template_support_team')
             ->withTimestamps();
     }
 
+    /**
+     * @return BelongsToMany<User, $this>
+     */
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'support_team_user')
