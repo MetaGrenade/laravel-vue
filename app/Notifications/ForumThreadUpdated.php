@@ -58,8 +58,8 @@ class ForumThreadUpdated extends Notification implements RecordsForDigest, Shoul
         return (new MailMessage)
             ->subject(__('mail.forum.thread_updated.title', ['title' => $this->thread->title]))
             ->greeting(MailText::greeting($notifiable))
-            ->line(__('mail.forum.thread_updated.line', ['title' => $this->thread->title]))
-            ->line(PlainText::excerpt($this->post->body, 200))
+            ->line(__('mail.forum.thread_updated.line', ['title' => MailText::inline((string) $this->thread->title)]))
+            ->line(MailText::inline(PlainText::excerpt($this->post->body, 200)))
             ->action(__('mail.forum.thread_updated.action'), $url)
             ->line(__('mail.forum.thread_updated.reason'));
     }

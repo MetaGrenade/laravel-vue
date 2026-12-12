@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Order;
 use App\Models\Refund;
+use App\Support\Mail\MailText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -42,7 +43,7 @@ class RefundIssued extends Notification implements ShouldQueue
 
         $message = (new MailMessage)
             ->subject(__('mail.order.refund.subject', ['number' => $order->number]))
-            ->greeting($order->customer_name ? __('mail.order.refund.greeting_named', ['name' => $order->customer_name]) : __('mail.order.refund.greeting'))
+            ->greeting($order->customer_name ? __('mail.order.refund.greeting_named', ['name' => MailText::inline((string) $order->customer_name)]) : __('mail.order.refund.greeting'))
             ->line($refund->isGiftCard()
                 ? __('mail.order.refund.to_gift_card', ['amount' => $refund->amount, 'currency' => $refund->currency, 'last_four' => $order->giftCard?->last_four, 'number' => $order->number])
                 : __('mail.order.refund.refunded', ['amount' => $refund->amount, 'currency' => $refund->currency, 'number' => $order->number]));

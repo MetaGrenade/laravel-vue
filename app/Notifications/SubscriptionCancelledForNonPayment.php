@@ -36,7 +36,7 @@ class SubscriptionCancelledForNonPayment extends Notification implements ShouldQ
         return (new MailMessage)
             ->subject(__('mail.subscription.cancelled_for_non_payment.subject'))
             ->greeting(MailText::greeting($notifiable))
-            ->line($this->planName !== null ? __('mail.subscription.cancelled_for_non_payment.ended', ['plan' => $this->planName]) : __('mail.subscription.cancelled_for_non_payment.ended_unknown_plan'))
+            ->line($this->planName !== null ? __('mail.subscription.cancelled_for_non_payment.ended', ['plan' => MailText::inline($this->planName)]) : __('mail.subscription.cancelled_for_non_payment.ended_unknown_plan'))
             ->line(__('mail.subscription.cancelled_for_non_payment.welcome_back'))
             ->action(__('mail.subscription.cancelled_for_non_payment.action'), route('pricing'));
     }

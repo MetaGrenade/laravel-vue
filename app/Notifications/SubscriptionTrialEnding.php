@@ -49,7 +49,7 @@ class SubscriptionTrialEnding extends Notification implements ShouldQueue
         $message = (new MailMessage)
             ->subject(__('mail.subscription.trial_ending.subject'))
             ->greeting(MailText::greeting($notifiable))
-            ->line($this->planName ? __('mail.subscription.trial_ending.ends_plan', ['plan' => $this->planName, 'date' => $date]) : __('mail.subscription.trial_ending.ends', ['date' => $date]));
+            ->line($this->planName ? __('mail.subscription.trial_ending.ends_plan', ['plan' => MailText::inline($this->planName), 'date' => $date]) : __('mail.subscription.trial_ending.ends', ['date' => $date]));
 
         // The plan's price, never "you will be charged X": a discount on the subscription (or tax) changes what the invoice comes to.
         if ($this->price !== null && $this->currency !== null) {

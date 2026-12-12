@@ -69,12 +69,12 @@ class TicketOpened extends Notification implements ShouldQueue
         $messageLines = match ($this->audience) {
             'agent', 'team' => [
                 __('mail.support.opened.agent'),
-                __('mail.support.subject_line', ['subject' => $this->ticket->subject]),
-                __('mail.support.from_line', ['from' => $this->ticket->user?->nickname ?? $this->ticket->user?->email ?? __('mail.support.customer')]),
+                __('mail.support.subject_line', ['subject' => MailText::inline((string) $this->ticket->subject)]),
+                __('mail.support.from_line', ['from' => MailText::inline((string) ($this->ticket->user?->nickname ?? $this->ticket->user?->email ?? __('mail.support.customer')))]),
             ],
             default => [
                 __('mail.support.opened.owner'),
-                __('mail.support.subject_line', ['subject' => $this->ticket->subject]),
+                __('mail.support.subject_line', ['subject' => MailText::inline((string) $this->ticket->subject)]),
             ],
         };
 
@@ -87,7 +87,7 @@ class TicketOpened extends Notification implements ShouldQueue
         }
 
         if ($excerpt = $this->messageExcerpt()) {
-            $mailMessage->line(__('mail.support.message_line', ['excerpt' => $excerpt]));
+            $mailMessage->line(__('mail.support.message_line', ['excerpt' => MailText::inline($excerpt)]));
         }
 
         $mailMessage

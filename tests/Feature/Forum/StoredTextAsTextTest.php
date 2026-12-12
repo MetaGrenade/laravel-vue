@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Notifications\ForumFollowedMemberPosted;
 use App\Notifications\ForumPostMentioned;
 use App\Notifications\ForumThreadUpdated;
+use App\Support\Mail\MailText;
 use App\Support\Search\GlobalSearchService;
 use App\Support\Search\SearchText;
 use App\Support\Text\PlainText;
@@ -114,7 +115,8 @@ class StoredTextAsTextTest extends TestCase
 
         $this->assertSame(PlainText::excerpt(self::TYPED, 140), $notice->toArray($member)['excerpt']);
         $this->assertSame(self::WORDS, $notice->toArray($member)['excerpt']);
-        $this->assertSame(self::WORDS, $notice->toMail($member)->introLines[1]);
+        // The line of the email has what makes it safe for the Markdown it is read as (a backslash before a colon); these are the words.
+        $this->assertSame(self::WORDS, MailText::unescape($notice->toMail($member)->introLines[1]));
     }
 
     #[Test]
@@ -144,9 +146,9 @@ class StoredTextAsTextTest extends TestCase
         $followed = new ForumFollowedMemberPosted($thread, $post, $author);
 
         $this->assertSame(self::WORDS, $updated->toArray($member)['excerpt']);
-        $this->assertSame(self::WORDS, $updated->toMail($member)->introLines[1]);
+        $this->assertSame(self::WORDS, MailText::unescape($updated->toMail($member)->introLines[1]));
         $this->assertSame(self::WORDS, $followed->toArray($member)['excerpt']);
-        $this->assertSame(self::WORDS, $followed->toMail($member)->introLines[1]);
+        $this->assertSame(self::WORDS, MailText::unescape($followed->toMail($member)->introLines[1]));
     }
 
     #[Test]

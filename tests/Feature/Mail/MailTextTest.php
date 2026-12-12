@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Notifications\AccountBanned;
 use App\Notifications\BanLifted;
 use App\Support\Mail\MailText;
-use Illuminate\Mail\Markdown;
+use Illuminate\Notifications\Messages\MailMessage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -48,30 +48,65 @@ class MailTextTest extends TestCase
     #[DataProvider('awkwardText')]
     public function text_in_a_quotation_comes_out_as_the_words_it_is(string $text): void
     {
-        $html = (string) Markdown::parse(MailText::quoted($text));
+        $line = $this->lineOf(MailText::quoted($text));
 
-        // Nothing it held became a link, an image, a tag or any other element but the quotation around it.
-        $this->assertSame(1, $this->elements($html, 'blockquote'));
-        foreach (['a', 'img', 'script', 'em', 'strong', 'code', 'h1', 'ul', 'ol', 'li', 'table', 'del'] as $tag) {
-            $this->assertSame(0, $this->elements($html, $tag), "an element <$tag> came of: $text");
-        }
+        // Nothing it held became a link, an image, a tag or any other element.
+        $this->assertSame(0, $line->getElementsByTagName('*')->length, "an element came of: $text");
 
-        // And what is left, read as text, is what was typed (the lines of it, with the spaces between words kept).
-        $shown = html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8');
-        $this->assertSame($this->words($text), $this->words($shown));
+        // And what is left is what was typed, a line at a time, each with the mark of a quotation in front of it.
+        $quoted = implode(' ', array_map(fn (string $row) => '> '.$row, preg_split('/\R/', trim($text))));
+        $this->assertSame($this->words($quoted), $this->words($line->textContent));
     }
 
     #[Test]
     #[DataProvider('awkwardText')]
     public function text_in_a_sentence_comes_out_as_the_words_it_is(string $text): void
     {
-        $html = (string) Markdown::parse('About '.MailText::inline($text).' today.');
+        $line = $this->lineOf('About '.MailText::inline($text).' today.');
 
-        foreach (['a', 'img', 'script', 'em', 'strong', 'code', 'h1', 'ul', 'li', 'table', 'del', 'blockquote'] as $tag) {
-            $this->assertSame(0, $this->elements($html, $tag), "an element <$tag> came of: $text");
-        }
+        $this->assertSame(0, $line->getElementsByTagName('*')->length, "an element came of: $text");
+        $this->assertSame($this->words('About '.$text.' today.'), $this->words($line->textContent));
+    }
 
-        $this->assertSame($this->words('About '.$text.' today.'), $this->words(html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8')));
+    #[Test]
+    #[DataProvider('awkwardText')]
+    public function the_plain_text_copy_has_the_words_without_the_backslashes(string $text): void
+    {
+        $this->assertSame($this->words($text), $this->words(MailText::unescape(MailText::inline($text))));
+    }
+
+    #[Test]
+    public function the_plain_text_copy_leaves_a_code_span_as_it_is(): void
+    {
+        // A name in a code span (ApiKeyCreated::literal) has no escapes of the site's in it, so a backslash in it is the name's own.
+        $this->assertSame('A key called `backup\_prod and C:\new\.dir` was made', MailText::unescape('A key called `backup\_prod and C:\new\.dir` was made'));
+        $this->assertSame('`a\*b` and `c\.d`', MailText::unescape('`a\*b` and `c\.d`'));
+        // Outside one it still undoes what MailText did.
+        $this->assertSame('Dr. Who - see [this]', MailText::unescape(MailText::inline('Dr. Who - see [this]')));
+    }
+
+    #[Test]
+    #[DataProvider('awkwardText')]
+    public function a_backtick_that_was_typed_does_not_open_a_code_span_in_the_plain_text_copy(string $text): void
+    {
+        // What somebody typed has its own backticks put after a backslash, so a pair of them is not taken for a code span, and the text
+        // after them is still unescaped, whatever is around it.
+        $typed = MailText::inline("`{$text}` and {$text} and `");
+        $around = 'Key `backup\_prod` made. '.$typed.' Key `x\.y` made.';
+
+        $this->assertSame(
+            'Key `backup\_prod` made. '.$this->words("`{$text}` and {$text} and `").' Key `x\.y` made.',
+            preg_replace('/\s+/', ' ', MailText::unescape($around)),
+        );
+    }
+
+    #[Test]
+    public function the_ampersand_and_the_angle_brackets_are_left_to_the_template_which_makes_entities_of_them(): void
+    {
+        // A backslash in front of one would reach the reader as the entity itself ("&amp;").
+        $this->assertSame('Q&A <3 5 > 4', MailText::inline('Q&A <3 5 > 4'));
+        $this->assertStringContainsString('Q&amp;A &lt;3', (string) (new MailMessage)->line(MailText::inline('Q&A <3'))->render());
+        $this->assertSame('Q&A <3', $this->lineOf(MailText::inline('Q&A <3'))->textContent);
     }
 
     #[Test]
@@ -86,7 +121,7 @@ class MailTextTest extends TestCase
     public function every_character_markdown_could_read_is_put_after_a_backslash(): void
     {
         // Some are not needed by the Markdown Laravel reads emails with, and are here for a site that adds to it (`mail.markdown.extensions`).
-        $this->assertSame('> \\\\\\`\\*\\_\\{\\}\\[\\]\\(\\)\\#\\+\\-\\.\\!\\|\\<\\>\\~\\&\\:\\@\\=', MailText::quoted('\\`*_{}[]()#+-.!|<>~&:@='));
+        $this->assertSame('> \\\\\\`\\*\\_\\{\\}\\[\\]\\(\\)\\#\\+\\-\\.\\!\\|<>\\~&\\:\\@\\=', MailText::quoted('\\`*_{}[]()#+-.!|<>~&:@='));
     }
 
     #[Test]
@@ -121,13 +156,18 @@ class MailTextTest extends TestCase
         $this->assertStringNotContainsString('suspended until', $forGood);
     }
 
-    private function elements(string $html, string $tag): int
+    /**
+     * The paragraph that a line becomes in a real email, as a browser reads it: the line goes through the template (which turns `&`, `<`
+     * and `>` into entities) and then through Markdown, which is where its characters can turn into something else.
+     */
+    private function lineOf(string $line): \DOMElement
     {
         libxml_use_internal_errors(true);
         $page = new \DOMDocument;
-        $page->loadHTML('<?xml encoding="utf-8" ?><body>'.$html.'</body>');
+        $page->loadHTML('<?xml encoding="utf-8" ?>'.(new MailMessage)->greeting('Hello')->line($line)->render());
 
-        return $page->getElementsByTagName($tag)->length;
+        // The first paragraph of the page is the line: the greeting is a heading, and the closing words come after it.
+        return $page->getElementsByTagName('p')->item(0);
     }
 
     /**

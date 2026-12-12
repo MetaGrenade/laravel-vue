@@ -43,7 +43,7 @@ class SubscriptionPaymentRecovered extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject(__('mail.subscription.payment_recovered.subject'))
             ->greeting(MailText::greeting($notifiable))
-            ->line($plan ? __('mail.subscription.payment_recovered.received_plan', ['amount' => $amount, 'plan' => $plan]) : __('mail.subscription.payment_recovered.received', ['amount' => $amount]))
+            ->line($plan ? __('mail.subscription.payment_recovered.received_plan', ['amount' => $amount, 'plan' => MailText::inline($plan)]) : __('mail.subscription.payment_recovered.received', ['amount' => $amount]))
             ->line(__('mail.subscription.payment_recovered.active_again'))
             ->action(__('mail.subscription.view_billing'), route('settings.billing.index'));
     }

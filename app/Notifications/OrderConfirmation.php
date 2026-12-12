@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Order;
 use App\Support\Commerce\Countries;
+use App\Support\Mail\MailText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -40,7 +41,7 @@ class OrderConfirmation extends Notification implements ShouldQueue
 
         $message = (new MailMessage)
             ->subject(__('mail.order.confirmation.subject', ['number' => $order->number]))
-            ->greeting($order->customer_name ? __('mail.order.confirmation.greeting_named', ['name' => $order->customer_name]) : __('mail.order.confirmation.greeting'))
+            ->greeting($order->customer_name ? __('mail.order.confirmation.greeting_named', ['name' => MailText::inline((string) $order->customer_name)]) : __('mail.order.confirmation.greeting'))
             ->line(match (true) {
                 $free => __('mail.order.confirmation.confirmed_free', ['number' => $order->number]),
                 $coveredByGiftCard => __('mail.order.confirmation.confirmed_gift_card', ['number' => $order->number]),
@@ -48,28 +49,28 @@ class OrderConfirmation extends Notification implements ShouldQueue
             });
 
         foreach ($order->items as $item) {
-            $message->line(__('mail.order.confirmation.item', ['quantity' => $item->quantity, 'description' => $item->description, 'subtotal' => $item->subtotal, 'currency' => $order->currency]));
+            $message->line(__('mail.order.confirmation.item', ['quantity' => $item->quantity, 'description' => MailText::inline((string) $item->description), 'subtotal' => $item->subtotal, 'currency' => $order->currency]));
         }
 
         if ((float) $order->shipping_total > 0) {
             $message->line($order->shipping_method
-                ? __('mail.order.confirmation.shipping_method', ['method' => $order->shipping_method, 'amount' => $order->shipping_total, 'currency' => $order->currency])
+                ? __('mail.order.confirmation.shipping_method', ['method' => MailText::inline((string) $order->shipping_method), 'amount' => $order->shipping_total, 'currency' => $order->currency])
                 : __('mail.order.confirmation.shipping', ['amount' => $order->shipping_total, 'currency' => $order->currency]));
         }
 
         // What a discount code took off (the shipping charge above is shown before it).
         if ((float) $order->discount_total > 0) {
             $message->line($order->coupon_code
-                ? __('mail.order.confirmation.discount_code', ['code' => $order->coupon_code, 'amount' => $order->discount_total, 'currency' => $order->currency])
+                ? __('mail.order.confirmation.discount_code', ['code' => MailText::inline((string) $order->coupon_code), 'amount' => $order->discount_total, 'currency' => $order->currency])
                 : __('mail.order.confirmation.discount', ['amount' => $order->discount_total, 'currency' => $order->currency]));
         }
 
         foreach ((array) ($order->metadata['tax_lines'] ?? []) as $taxLine) {
-            $message->line(__('mail.order.confirmation.tax', ['name' => $taxLine['name'], 'rate' => $taxLine['rate'], 'amount' => $taxLine['amount'], 'currency' => $order->currency]));
+            $message->line(__('mail.order.confirmation.tax', ['name' => MailText::inline((string) $taxLine['name']), 'rate' => $taxLine['rate'], 'amount' => $taxLine['amount'], 'currency' => $order->currency]));
         }
 
         if (is_array($order->shipping_address)) {
-            $message->line(__('mail.order.confirmation.shipping_to', ['address' => $this->describe($order->shipping_address)]));
+            $message->line(__('mail.order.confirmation.shipping_to', ['address' => MailText::inline($this->describe($order->shipping_address))]));
         }
 
         // The links to the files are short-lived and made when the order page is opened, so the email

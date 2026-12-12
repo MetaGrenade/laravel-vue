@@ -54,11 +54,11 @@ class TicketStatusUpdated extends Notification implements ShouldQueue
         $lines = match ($this->audience) {
             'agent', 'team' => [
                 __('mail.support.status_updated.agent'),
-                __('mail.support.subject_line', ['subject' => $this->ticket->subject]),
+                __('mail.support.subject_line', ['subject' => MailText::inline((string) $this->ticket->subject)]),
             ],
             default => [
                 __('mail.support.status_updated.owner'),
-                __('mail.support.subject_line', ['subject' => $this->ticket->subject]),
+                __('mail.support.subject_line', ['subject' => MailText::inline((string) $this->ticket->subject)]),
             ],
         };
 
