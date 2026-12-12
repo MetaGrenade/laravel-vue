@@ -165,8 +165,7 @@ const typeVariant = (action: ModerationAction) => (action.type === 'ban' ? 'dest
                         <CardDescription>
                             A warning or ban you give now is recorded as being about
                             <a v-if="subject.url" :href="subject.url" class="underline" target="_blank" rel="noopener">{{ subject.label }}</a>
-                            <template v-else>{{ subject.label }}</template
-                            >.
+                            <template v-else>{{ subject.label }}</template>.
                         </CardDescription>
                     </CardHeader>
                 </Card>

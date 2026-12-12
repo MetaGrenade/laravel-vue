@@ -1577,8 +1577,7 @@ const unpublishFaq = (faq: FaqItem) => {
             <div v-if="priorityDialogTicket" class="grid gap-3 pt-2">
                 <p class="text-sm text-muted-foreground">
                     Ticket #{{ priorityDialogTicket.id }} is currently
-                    <span class="font-medium">{{ formatPriority(priorityDialogTicket.priority) }}</span
-                    >.
+                    <span class="font-medium">{{ formatPriority(priorityDialogTicket.priority) }}</span>.
                 </p>
                 <div class="grid gap-2">
                     <Label for="priority-dialog-select">Priority</Label>
