@@ -11,7 +11,7 @@ What the boilerplate gives you out of the box, module by module, and the technol
 - **UI & Editor Toolkit** – Tailwind CSS 4, shadcn-vue components on Reka UI, Lucide icons, Vue Sonner toasts, and Tiptap 3 rich text editing for forum and blog content.
 - **Data Visualization** – Unovis charts for dashboards inside the admin area.
 - **Payments** – Stripe Checkout for shop orders and Cashier for subscriptions, both behind idempotent webhooks (`App\Payments`). Tebex plugs in behind the same `PaymentProvider` contract, as a preview ([payments.md](payments.md), [tebex.md](tebex.md)).
-- **Developer Experience** – Vite 8 (Rolldown), ESLint 10 + Prettier, Pint, Larastan (PHPStan level 5), PHPUnit 12, a CI matrix that runs the tests on SQLite, MySQL 8 and PostgreSQL 16, and convenience scripts for running Laravel, queues, SSR, and Vite together.
+- **Developer Experience** – Vite 8 (Rolldown), ESLint 10 + Prettier, Pint, Larastan (PHPStan level 5), PHPUnit 13, a CI matrix that runs the tests on SQLite, MySQL 8 and PostgreSQL 16, and convenience scripts for running Laravel, queues, SSR, and Vite together.
 - **Secure & search-friendly by default** – HTML sanitisation for user content, rate limiting, security headers with a nonce-based CSP, per-page SEO metadata, structured data, an XML sitemap and a dynamic `robots.txt` ([security.md](security.md), [seo.md](seo.md)).
 - **Ready for more languages** – English only for now, but interface strings, locale selection and a completeness check (`php artisan lang:check`) are in place ([i18n.md](i18n.md), [adding-a-language.md](adding-a-language.md)).
 

@@ -71,7 +71,7 @@ class BillingPermissionsTest extends TestCase
         return $user;
     }
 
-    private function attempt(User $user, string $method, string $route, ?string $on)
+    private function submitOnce(User $user, string $method, string $route, ?string $on)
     {
         $parameter = match ($on) {
             'plan' => SubscriptionPlan::factory()->create(),
@@ -89,7 +89,7 @@ class BillingPermissionsTest extends TestCase
     #[DataProvider('actions')]
     public function a_user_who_can_only_view_may_only_look(string $needs, string $method, string $route, ?string $on): void
     {
-        $response = $this->attempt($this->staff('billing.acp.view'), $method, $route, $on);
+        $response = $this->submitOnce($this->staff('billing.acp.view'), $method, $route, $on);
 
         if ($needs === 'billing.acp.view') {
             $this->assertNotSame(403, $response->status(), 'looking is what view is for');
@@ -102,7 +102,7 @@ class BillingPermissionsTest extends TestCase
     #[DataProvider('actions')]
     public function a_user_with_no_billing_permission_may_do_nothing(string $needs, string $method, string $route, ?string $on): void
     {
-        $this->attempt($this->staff(), $method, $route, $on)->assertForbidden();
+        $this->submitOnce($this->staff(), $method, $route, $on)->assertForbidden();
     }
 
     // --- Changing ----------------------------------------------------------------------------------------------------------------
@@ -111,7 +111,7 @@ class BillingPermissionsTest extends TestCase
     #[DataProvider('actions')]
     public function the_permission_for_an_action_lets_a_viewer_do_it(string $needs, string $method, string $route, ?string $on): void
     {
-        $response = $this->attempt($this->staff('billing.acp.view', $needs), $method, $route, $on);
+        $response = $this->submitOnce($this->staff('billing.acp.view', $needs), $method, $route, $on);
 
         $this->assertNotSame(403, $response->status());
     }
@@ -125,7 +125,7 @@ class BillingPermissionsTest extends TestCase
                 continue;
             }
 
-            $this->attempt($this->staff('billing.acp.view', $other), $method, $route, $on)->assertForbidden();
+            $this->submitOnce($this->staff('billing.acp.view', $other), $method, $route, $on)->assertForbidden();
         }
     }
 
@@ -134,7 +134,7 @@ class BillingPermissionsTest extends TestCase
     public function a_permission_to_change_something_is_not_enough_without_view(string $needs, string $method, string $route, ?string $on): void
     {
         // The billing pages are reached with view; the permission for an action is asked for on top of it.
-        $this->attempt($this->staff($needs), $method, $route, $on)->assertForbidden();
+        $this->submitOnce($this->staff($needs), $method, $route, $on)->assertForbidden();
     }
 
     #[Test]
@@ -143,7 +143,7 @@ class BillingPermissionsTest extends TestCase
         $admin = User::factory()->create()->assignRole('admin');
 
         foreach (self::actions() as [, $method, $route, $on]) {
-            $this->assertNotSame(403, $this->attempt($admin, $method, $route, $on)->status(), $route);
+            $this->assertNotSame(403, $this->submitOnce($admin, $method, $route, $on)->status(), $route);
         }
     }
 
@@ -153,8 +153,8 @@ class BillingPermissionsTest extends TestCase
         foreach (['editor', 'moderator'] as $role) {
             $user = User::factory()->create()->assignRole($role);
 
-            $this->attempt($user, 'get', 'acp.billing.plans.index', null)->assertForbidden();
-            $this->attempt($user, 'post', 'acp.billing.plans.store', null)->assertForbidden();
+            $this->submitOnce($user, 'get', 'acp.billing.plans.index', null)->assertForbidden();
+            $this->submitOnce($user, 'post', 'acp.billing.plans.store', null)->assertForbidden();
         }
     }
 

@@ -33,15 +33,15 @@ class ApiKeyRotationTest extends TestCase
         Notification::fake();
     }
 
-    /** Rotate, with the rate limit out of the way (the tests of the limit use `attempt()`). */
+    /** Rotate, with the rate limit out of the way (the tests of the limit use `submitOnce()`). */
     private function rotate(User $user, PersonalAccessToken $key, int $hours = 24)
     {
         $this->withoutMiddleware(ThrottleRequests::class);
 
-        return $this->attempt($user, $key, $hours);
+        return $this->submitOnce($user, $key, $hours);
     }
 
-    private function attempt(User $user, PersonalAccessToken $key, int $hours = 24)
+    private function submitOnce(User $user, PersonalAccessToken $key, int $hours = 24)
     {
         return $this->actingAs($user)->post(route('settings.api-keys.rotate', $key->id), ['grace_hours' => $hours, 'current_password' => 'password']);
     }
@@ -405,10 +405,10 @@ class ApiKeyRotationTest extends TestCase
         $keys = array_map(fn (int $i) => $this->keyOf($user, "Key {$i}"), range(1, 6));
 
         for ($i = 0; $i < 5; $i++) {
-            $this->attempt($user, $keys[$i]->accessToken, 0)->assertRedirect(route('settings.api-keys.index'));
+            $this->submitOnce($user, $keys[$i]->accessToken, 0)->assertRedirect(route('settings.api-keys.index'));
         }
 
-        $this->attempt($user, $keys[5]->accessToken, 0)->assertStatus(429);
+        $this->submitOnce($user, $keys[5]->accessToken, 0)->assertStatus(429);
     }
 
     #[Test]
