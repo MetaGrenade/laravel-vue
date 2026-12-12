@@ -13,7 +13,7 @@ The stored name is generated. The download uses the name the person chose, with 
 ## Not built
 
 - **Pictures already on a ticket.** They are not drawn again on their own.
-- **A virus scan.**
+- **A virus scan.** A file that is not a picture is kept as it arrived, on a private disk, and only somebody who may see the ticket can download it, always as a download. An earlier attempt added a scanner contract with a default that scanned nothing, and a place for blocked files; nothing was ever scanned. A scan that works needs choices that are the site owner's: which scanner (ClamAV, over its socket, is the usual one), whether an upload is refused or let through when the scanner cannot be reached, whether it runs before the reply is saved (the member waits) or after (the file is on the ticket for a while), and where a blocked file goes. It is on the roadmap's list of [later candidates](ROADMAP-v1.0.0.md#12-out-of-scope-for-10-candidates-for-1x).
 
 ## Testing
 
