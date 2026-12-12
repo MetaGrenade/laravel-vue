@@ -7,12 +7,6 @@ parameters:
 			path: app/Events/ForumPostCreated.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\BlogComment\:\:\$pending_reports_count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/BlogCommentController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>lastPostAuthor" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -79,30 +73,6 @@ parameters:
 			path: app/Http/Controllers/Admin/SupportController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/TokenController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/TokenController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nickname\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/TokenController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\PersonalAccessToken\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/TokenController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
@@ -139,30 +109,6 @@ parameters:
 			path: app/Http/Controllers/BlogCommentController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\BlogCategory\:\:\$published_blogs_count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/BlogController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\BlogTag\:\:\$published_blogs_count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/BlogController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\BlogCategory\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/BlogController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\BlogTag\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/BlogController.php
-
-		-
 			message: '#^Instanceof between object and Laravel\\Cashier\\Payment will always evaluate to false\.$#'
 			identifier: instanceof.alwaysFalse
 			count: 1
@@ -176,12 +122,6 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Badge\:\:\$pivot\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ForumController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\ForumThread\:\:\$last_read_at\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/ForumController.php
@@ -211,12 +151,6 @@ parameters:
 			path: app/Http/Controllers/ForumThreadActionController.php
 
 		-
-			message: '#^Access to an undefined property Laravel\\Cashier\\Subscription\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/PricingController.php
-
-		-
 			message: '#^Offset ''items'' on array\{items\: array\<int, array\<string, mixed\>\>, meta\: array\<string, mixed\>\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -241,58 +175,10 @@ parameters:
 			path: app/Http/Controllers/Settings/NotificationSettingsController.php
 
 		-
-			message: '#^Access to an undefined property Laravel\\Cashier\\Invoice\:\:\$currency\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Settings/SubscriptionController.php
-
-		-
-			message: '#^Access to an undefined property Laravel\\Cashier\\Invoice\:\:\$total\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Settings/SubscriptionController.php
-
-		-
-			message: '#^Access to an undefined property Laravel\\Cashier\\PaymentMethod\:\:\$card\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Controllers/Settings/SubscriptionController.php
-
-		-
 			message: '#^Access to an undefined property Laravel\\Cashier\\PaymentMethod\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Settings/SubscriptionController.php
-
-		-
-			message: '#^Access to an undefined property Laravel\\Cashier\\PaymentMethod\:\:\$type\.$#'
-			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Settings/SubscriptionController.php
-
-		-
-			message: '#^Access to an undefined property Laravel\\Cashier\\Subscription\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Settings/SubscriptionController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Laravel\\Cashier\\Invoice\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Settings/SubscriptionController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Laravel\\Cashier\\PaymentMethod\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Settings/SubscriptionController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\FaqCategory\:\:\$published_faqs_count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/SupportCenterController.php
 
 		-
 			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\User\|null given\.$#'

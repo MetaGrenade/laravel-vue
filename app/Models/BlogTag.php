@@ -6,6 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
+/**
+ * A blog tag.
+ *
+ * @property-read int|null $published_blogs_count How many of its posts are published; only there when the query asked (`withCount`).
+ */
 class BlogTag extends Model
 {
     use HasFactory;

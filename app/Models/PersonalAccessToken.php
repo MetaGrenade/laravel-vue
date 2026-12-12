@@ -11,6 +11,8 @@ use Laravel\Sanctum\PersonalAccessToken as SanctumPersonalAccessToken;
  *
  * Sanctum itself turns a token away only once it has expired; a revoked one is turned away by the callback registered in
  * `AppServiceProvider`, which asks {@see self::isRevoked()}.
+ *
+ * @property-read User|null $tokenable Whose key it is: only an account can have one (`HasApiTokens` is on `User` alone).
  */
 class PersonalAccessToken extends SanctumPersonalAccessToken
 {

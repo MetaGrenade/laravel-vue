@@ -9,6 +9,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * A group of questions on the help centre.
+ *
+ * @property-read int|null $published_faqs_count How many of its questions are published; only there when the query asked (`withCount`).
+ */
 class FaqCategory extends Model
 {
     use HasFactory;
