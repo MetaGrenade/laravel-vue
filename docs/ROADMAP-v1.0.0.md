@@ -574,7 +574,7 @@ This is a recommendation, not legal advice; have a lawyer review it if the licen
 
 **Planned for 1.1:** teams/organisations (with team-scoped roles and billing), passkeys (WebAuthn), per-product payment provider, Tebex Checkout API promoted from experimental to stable, bulk string extraction and the first additional locales (including RTL).
 
-**Later candidates:** multi-vendor marketplace, native mobile apps, a GraphQL API, a public plugin marketplace, multi-currency price lists with live FX, advanced analytics and BI exports, live chat, a visual page builder, A/B testing, and game-server delivery integrations beyond what Tebex already provides.
+**Later candidates:** multi-vendor marketplace, native mobile apps, a GraphQL API, a public plugin marketplace, multi-currency price lists with live FX, advanced analytics and BI exports, live chat, a visual page builder, A/B testing, game-server delivery integrations beyond what Tebex already provides, a virus scan for support attachments (the choices it needs are written in [support-attachments.md](support-attachments.md#not-built)), and live updates on an open support ticket ([realtime.md](realtime.md#not-built)).
 
 ---
 

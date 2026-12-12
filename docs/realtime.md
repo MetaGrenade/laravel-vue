@@ -13,6 +13,10 @@ Both channels are authorised by `routes/channels.php` through `/broadcasting/aut
 
 Nothing else depends on it. With no Pusher account the site logs what it would have pushed (`BROADCAST_CONNECTION=log`) and every page still works: the notification is in the bell the next time the page is drawn, and a new reply is there on the next load.
 
+## Not built
+
+- **A ticket that is open.** An agent's reply, and a change of who has the ticket, show on the page the next time it is drawn. The member is told of a reply through the support notifications (the bell, the email and the browser alert, as they chose in Settings → Notifications), so nothing is missed, but it is not instant. An earlier attempt (a private channel `support.tickets.{id}` open to the ticket's owner and to its agents, with an event for a new message and one for a change of assignee) pushed the events and nothing on the page listened, so it changed nothing a member could see. A version that does needs the ticket page to listen, and a rule for what a message that arrives while somebody is typing a reply does to the page. It is on the roadmap's list of [later candidates](ROADMAP-v1.0.0.md#12-out-of-scope-for-10-candidates-for-1x).
+
 ## Setting it up
 
 1. **Make a Pusher app.** In the [Pusher Channels dashboard](https://dashboard.pusher.com/) create an app in the region closest to your visitors, and copy its **App ID**, **Key**, **Secret** and **Cluster**. Any service that speaks the Pusher protocol (a self-hosted Soketi, for one) works the same way.
