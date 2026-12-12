@@ -162,7 +162,6 @@ class StripeCashierEventsTest extends TestCase
             'id' => 'in_events',
             'object' => 'invoice',
             'customer' => 'cus_events',
-            'payment_intent' => 'pi_events',
             'metadata' => [],
         ]);
     }
@@ -224,6 +223,10 @@ class StripeCashierEventsTest extends TestCase
         config(['cashier.payment_notification' => ConfirmPayment::class]);
         Notification::fake();
         ApiRequestor::setHttpClient(new ScriptedStripeHttpClient([
+            // Cashier 16.10 asks for the invoice with its payments, then for the payment intent the last one names.
+            [200, ['id' => 'in_events', 'object' => 'invoice', 'payments' => ['object' => 'list', 'has_more' => false, 'url' => '/v1/invoices/in_events/payments', 'data' => [
+                ['id' => 'inpay_events', 'object' => 'invoice_payment', 'payment' => ['type' => 'payment_intent', 'payment_intent' => 'pi_events']],
+            ]]]],
             [200, ['id' => 'pi_events', 'object' => 'payment_intent', 'status' => 'requires_action', 'amount' => 1000, 'currency' => 'usd']],
         ]));
 
