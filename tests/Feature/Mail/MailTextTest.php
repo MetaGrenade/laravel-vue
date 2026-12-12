@@ -76,6 +76,31 @@ class MailTextTest extends TestCase
     }
 
     #[Test]
+    public function the_plain_text_copy_leaves_a_code_span_as_it_is(): void
+    {
+        // A name in a code span (ApiKeyCreated::literal) has no escapes of the site's in it, so a backslash in it is the name's own.
+        $this->assertSame('A key called `backup\_prod and C:\new\.dir` was made', MailText::unescape('A key called `backup\_prod and C:\new\.dir` was made'));
+        $this->assertSame('`a\*b` and `c\.d`', MailText::unescape('`a\*b` and `c\.d`'));
+        // Outside one it still undoes what MailText did.
+        $this->assertSame('Dr. Who - see [this]', MailText::unescape(MailText::inline('Dr. Who - see [this]')));
+    }
+
+    #[Test]
+    #[DataProvider('awkwardText')]
+    public function a_backtick_that_was_typed_does_not_open_a_code_span_in_the_plain_text_copy(string $text): void
+    {
+        // What somebody typed has its own backticks put after a backslash, so a pair of them is not taken for a code span, and the text
+        // after them is still unescaped, whatever is around it.
+        $typed = MailText::inline("`{$text}` and {$text} and `");
+        $around = 'Key `backup\_prod` made. '.$typed.' Key `x\.y` made.';
+
+        $this->assertSame(
+            'Key `backup\_prod` made. '.$this->words("`{$text}` and {$text} and `").' Key `x\.y` made.',
+            preg_replace('/\s+/', ' ', MailText::unescape($around)),
+        );
+    }
+
+    #[Test]
     public function the_ampersand_and_the_angle_brackets_are_left_to_the_template_which_makes_entities_of_them(): void
     {
         // A backslash in front of one would reach the reader as the entity itself ("&amp;").

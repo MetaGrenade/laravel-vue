@@ -55,10 +55,19 @@ final class MailText
     /**
      * The words of text made safe by inline() or quoted(), for a place that is not read as Markdown (the plain-text copy of an email),
      * where the backslashes would show: `Dr\. Who` is `Dr. Who` again.
+     *
+     * A code span is left as it is: ApiKeyCreated::literal() puts a name in one without a backslash for anything, so a backslash in it
+     * (`backup\_prod`) is the name's own. The scan goes from the start, and a backtick that somebody typed has a backslash before it
+     * (escape()), which is taken with it, so only the site's own code span is ever skipped.
      */
     public static function unescape(string $text): string
     {
-        return (string) preg_replace('/\\\\([\\\\`*_{}\[\]()#+\-.!|~:@=])/', '$1', $text);
+        return (string) preg_replace_callback(
+            '/(`[^`]*`)|\\\\([\\\\`*_{}\[\]()#+\-.!|~:@=])/',
+            fn (array $found): string => $found[1] ?? $found[2],
+            $text,
+            flags: PREG_UNMATCHED_AS_NULL,
+        );
     }
 
     /**

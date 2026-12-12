@@ -66,6 +66,7 @@ class TypedTextInEmailsTest extends TestCase
 
     /**
      * What a person could type: a link that would lead off the site, named for the field it was typed in.
+     * (The longest it may be is the shortest column it goes in: an order's coupon code holds 40 characters, which PostgreSQL enforces and SQLite does not.)
      */
     private static function typed(string $field): string
     {
@@ -143,7 +144,7 @@ class TypedTextInEmailsTest extends TestCase
             'an order confirmation' => [
                 OrderConfirmation::class,
                 fn (self $test) => new OrderConfirmation($test->order($typed)),
-                ['customer-name', 'item', 'shipping-method', 'coupon-code', 'tax-name', 'address-name', 'address-line'],
+                ['customer-name', 'item', 'shipping-method', 'coupon', 'tax-name', 'address-name', 'address-line'],
             ],
             'an order that shipped' => [
                 OrderShipped::class,
@@ -241,6 +242,17 @@ class TypedTextInEmailsTest extends TestCase
     }
 
     #[Test]
+    public function a_name_with_a_backslash_of_its_own_is_shown_the_same_in_both_copies(): void
+    {
+        // The name of a key is in a code span, with nothing added to it, so the plain-text copy must not take a backslash out of it.
+        $name = 'backup\\_prod and C:\\new\\.dir';
+        $mail = (new ApiKeyCreated($name, ApiKeyCreated::SETTINGS, ['Read your profile'], false, null, '203.0.113.9'))->toMail(User::factory()->create());
+
+        $this->assertStringContainsString("<code>{$name}</code>", $mail->render());
+        $this->assertStringContainsString("`{$name}`", html_entity_decode((string) app(Markdown::class)->renderText($mail->markdown, $mail->data())));
+    }
+
+    #[Test]
     public function every_email_the_site_sends_is_decided_on(): void
     {
         $all = collect(glob(app_path('Notifications/*.php')))
@@ -290,7 +302,7 @@ class TypedTextInEmailsTest extends TestCase
             'customer_name' => $typed('customer-name'),
             'shipping_method' => $typed('shipping-method'),
             'shipping_total' => '5.00',
-            'coupon_code' => $typed('coupon-code'),
+            'coupon_code' => $typed('coupon'),
             'discount_total' => '1.00',
             'shipping_address' => ['name' => $typed('address-name'), 'line1' => $typed('address-line'), 'country' => 'US'],
             'metadata' => [
