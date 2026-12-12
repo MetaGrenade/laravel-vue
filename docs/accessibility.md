@@ -27,7 +27,7 @@ npm run build
 npm run a11y
 ```
 
-If `.env` has a Pusher key (`PUSHER_APP_KEY`), build with the key left out, as CI's build is: `VITE_PUSHER_APP_KEY= npm run build` (in PowerShell, `$env:VITE_PUSHER_APP_KEY = ''` first). A build that has the key makes every signed-in page open a connection to Pusher's servers, which the check does not allow: a page fails with "opened a connection to ws-…pusher.com, not to the site".
+If `.env` has a Pusher key (`PUSHER_APP_KEY`), build with the key left out, as CI's build is: `VITE_PUSHER_APP_KEY= npm run build` (in PowerShell, `$env:VITE_PUSHER_APP_KEY = ''` first). A build that has the key makes every signed-in page try to open a connection to Pusher's servers. The browser the check starts can look up only the site ([e2e-tests.md](e2e-tests.md#running-it)), so nothing reaches Pusher, but the check does not allow the attempt: a page fails with "opened a connection to ws-…pusher.com, not to the site".
 
 Set `PHP_BIN` when `php` on the path is not 8.4. It starts the application the way the smoke suite does, so the other options (a browser that is already installed, a site that is already running) are in [e2e-tests.md](e2e-tests.md#running-it). CI runs the same check as the `a11y` job in `.github/workflows/tests.yml`.
 

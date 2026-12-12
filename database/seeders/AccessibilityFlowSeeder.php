@@ -17,6 +17,22 @@ use Illuminate\Database\Seeder;
  */
 class AccessibilityFlowSeeder extends Seeder
 {
+    /**
+     * The picture every seeded member has: a file of the site's own. The factory gives a member a picture at pravatar.cc, which a test
+     * browser asks for from a third party (and now may not: tests/e2e/server.ts), and a page that waits for it fails when that site is down.
+     * A picture is kept, not left out, so that the page still has the `<img>` that the audit reads.
+     */
+    public const AVATAR = '/apple-touch-icon.png';
+
+    /**
+     * Every seeder the browser suites start from ends with this, whoever made the members (the factories of comments, tickets and orders
+     * make members of their own).
+     */
+    public static function keepPicturesLocal(): void
+    {
+        User::query()->where('avatar_url', 'like', 'http%')->update(['avatar_url' => self::AVATAR]);
+    }
+
     public function run(): void
     {
         $member = User::factory()->create([
@@ -73,5 +89,7 @@ class AccessibilityFlowSeeder extends Seeder
             'body' => '<p>The post itself.</p><h2>A first section</h2><p>Some words under it.</p><h3>A smaller heading</h3>'
                 .'<blockquote><p>A quotation.</p></blockquote><ul><li>A first point</li><li>A second point</li></ul>',
         ]);
+
+        self::keepPicturesLocal();
     }
 }

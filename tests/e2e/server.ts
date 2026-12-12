@@ -16,6 +16,17 @@ interface Suite {
 }
 
 /**
+ * The one thing a browser of the suites can reach: this machine and the site under test. Every other name fails to resolve, so a page that
+ * tries (a build made with a Pusher key in `.env` opens a WebSocket to Pusher's servers from every signed-in page) is told "not found" by
+ * the browser, before anything is sent, and nothing leaves the machine from the browser either (docs/e2e-tests.md).
+ */
+export function onlyTheSite(baseURL: string): string {
+    const hosts = new Set(['127.0.0.1', 'localhost', new URL(baseURL).hostname]);
+
+    return `--host-resolver-rules=${['MAP * ~NOTFOUND', ...[...hosts].map((host) => `EXCLUDE ${host}`)].join(', ')}`;
+}
+
+/**
  * What the browser suites share: the address they test, the application started for them (tests/e2e/serve.mjs) and the browser.
  * `E2E_BROWSER_CHANNEL=chrome` runs the Chrome that is installed instead of the Chromium Playwright downloads.
  */
@@ -28,7 +39,11 @@ export function appFor(suite: Suite): Pick<PlaywrightTestConfig, 'projects' | 'w
         projects: [
             {
                 name: 'chromium',
-                use: { ...devices['Desktop Chrome'], channel: process.env.E2E_BROWSER_CHANNEL || undefined },
+                use: {
+                    ...devices['Desktop Chrome'],
+                    channel: process.env.E2E_BROWSER_CHANNEL || undefined,
+                    launchOptions: { args: [onlyTheSite(baseURL)] },
+                },
             },
         ],
         webServer:
