@@ -45,7 +45,9 @@ While an entry is open, the models listed under `models` in `config/audit.php` a
 - **A request that changes a great deal** (a bulk action) keeps the first `max_changes` (100) and says how many it did not (`changes_not_kept`). The accounts it concerns are all kept, whether or not their change is among those described, so nobody's history leaves it out.
 - **Nothing is recorded for a change made when no entry is open,** so the same model changed by a customer or a job is not an "admin action".
 
-Listed by default: accounts (`User`), `Role`, `Permission`, `SystemSetting`, subscription plans, entitlements, coupons, gift cards, orders, refunds, API tokens and Discord role mappings. To add another, add its class to `models`.
+Listed by default: accounts (`User`), `Role`, `Permission`, `SystemSetting`, automod rules, blog posts, subscription plans, entitlements, coupons, gift cards, orders, refunds, API tokens and Discord role mappings. To add another, add its class to `models`.
+
+**Blog posts** are recorded by title, with what the status, the dates, the title, the excerpt and the body were and became (a body is cut to `max_value_length` like any value, so the entry shows where it differs and not the whole text). Publishing, unpublishing, archiving, a bulk status change, restoring an earlier version and deleting are each an entry with their own plain name (`blogs.publish`, `blogs.revisions.restore`, `blogs.destroy`, and so on). The count of views and the time of the last one, the timestamp, and the plain words the database search reads (`body_text`) are not changes; the link for previewing a draft is hidden like any token. A post is on the account of the person who wrote it, so the viewer's filter for one person's account finds what staff did to their posts too.
 
 ### Roles and permissions
 
@@ -92,4 +94,4 @@ An entry holds the **address and browser** of a member of staff, and the **nickn
 
 ## Testing
 
-`tests/Feature/Audit/AuditLogTest.php` (what is recorded, outcomes, roles, settings, secrets, coverage), `DiscordAuditTest.php` (the Discord staff routes), `AuditLogViewerTest.php` (who may look, filters, paging), `PruneAuditLogsTest.php`; `tests/Feature/Database/AuditLogsMigrationTest.php`.
+`tests/Feature/Audit/AuditLogTest.php` (what is recorded, outcomes, roles, settings, secrets, coverage), `BlogAuditTest.php` (what staff did to a post, before and after), `DiscordAuditTest.php` (the Discord staff routes), `AuditLogViewerTest.php` (who may look, filters, paging), `PruneAuditLogsTest.php`; `tests/Feature/Database/AuditLogsMigrationTest.php`.
