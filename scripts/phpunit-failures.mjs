@@ -114,7 +114,7 @@ export function annotation(run, succeeded, number, runs) {
     }
 
     const body = [
-        `Seed ${run.seed ?? 'unknown'}${took}. Reproduce the order with: vendor/bin/phpunit --order-by=random --random-order-seed=${run.seed ?? '<seed>'}`,
+        `Seed ${run.seed ?? 'unknown'}${took}. Reproduce the order with: vendor/bin/phpunit --order-by=random --random-seed=${run.seed ?? '<seed>'}`,
     ];
 
     if (run.totals) {
@@ -155,7 +155,7 @@ export function summary(run, succeeded, number, runs) {
                   .join('\n')
             : `PHPUnit printed no list of failed tests. Last lines:\n\n\`\`\`\n${run.tail.join('\n')}\n\`\`\``;
 
-    return `${heading}\n\n${facts}. \`vendor/bin/phpunit --order-by=random --random-order-seed=${run.seed ?? '<seed>'}\`\n\n${tests}\n`;
+    return `${heading}\n\n${facts}. \`vendor/bin/phpunit --order-by=random --random-seed=${run.seed ?? '<seed>'}\`\n\n${tests}\n`;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

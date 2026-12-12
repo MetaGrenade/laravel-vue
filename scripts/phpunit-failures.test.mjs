@@ -105,7 +105,7 @@ describe('the annotation', () => {
         assert.ok(text.startsWith('::error title=run 5 of 10 failed::'));
         assert.equal(text.split('\n').length, 1, 'a newline would end the command');
         assert.match(text, /Seed 1794158024 in 03:41\.123, 371\.00 MB/);
-        assert.match(text, /--random-order-seed=1794158024/);
+        assert.match(text, /--random-seed=1794158024/);
         assert.match(text, /SupportSlaSettingsTest::a_time_that_is_not_a_time_is_refused/);
         assert.match(text, /BlogTest::the_latest_post_comes_first/);
         assert.match(text, /%0A/);

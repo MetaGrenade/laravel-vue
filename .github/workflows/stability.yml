@@ -3,7 +3,7 @@ name: stability
 # Runs the test suite repeatedly in random order to surface order-dependent
 # or flaky tests. When a run fails, the log prints the random seed so the
 # failure can be reproduced locally with:
-#   vendor/bin/phpunit --order-by=random --random-order-seed=<seed>
+#   vendor/bin/phpunit --order-by=random --random-seed=<seed>
 #
 # A job's log needs a GitHub sign-in to read, even in a public repository,
 # and its annotations do not. So every run is also reported as an annotation

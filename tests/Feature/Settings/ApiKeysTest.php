@@ -47,7 +47,7 @@ class ApiKeysTest extends TestCase
     }
 
     /** A request to make a key, with the rate limit on it (the tests of the limit use this one). */
-    private function attempt(User $user, array $overrides = [])
+    private function submitOnce(User $user, array $overrides = [])
     {
         return $this->actingAs($user)->post(route('settings.api-keys.store'), $this->newKey($overrides));
     }
@@ -57,7 +57,7 @@ class ApiKeysTest extends TestCase
     {
         $this->withoutMiddleware(ThrottleRequests::class);
 
-        return $this->attempt($user, $overrides);
+        return $this->submitOnce($user, $overrides);
     }
 
     private function keyOf(User $user, string $name, array $abilities = ['profile:read'], array $attributes = []): PersonalAccessToken
@@ -432,14 +432,14 @@ class ApiKeysTest extends TestCase
         $user = User::factory()->create();
 
         for ($i = 0; $i < 5; $i++) {
-            $this->attempt($user, ['name' => "Key {$i}"])->assertRedirect(route('settings.api-keys.index'));
+            $this->submitOnce($user, ['name' => "Key {$i}"])->assertRedirect(route('settings.api-keys.index'));
         }
 
-        $this->attempt($user, ['name' => 'Sixth in a minute'])->assertStatus(429);
+        $this->submitOnce($user, ['name' => 'Sixth in a minute'])->assertStatus(429);
 
         $this->travel(61)->seconds();
 
-        $this->attempt($user, ['name' => 'A minute later'])->assertRedirect(route('settings.api-keys.index'));
+        $this->submitOnce($user, ['name' => 'A minute later'])->assertRedirect(route('settings.api-keys.index'));
     }
 
     #[Test]
@@ -450,13 +450,13 @@ class ApiKeysTest extends TestCase
         $other = User::factory()->create();
 
         for ($i = 0; $i < 5; $i++) {
-            $this->attempt($busy, ['name' => "Key {$i}"])->assertSessionHasNoErrors();
+            $this->submitOnce($busy, ['name' => "Key {$i}"])->assertSessionHasNoErrors();
         }
 
-        $this->attempt($busy, ['name' => 'One too many'])->assertStatus(429);
+        $this->submitOnce($busy, ['name' => 'One too many'])->assertStatus(429);
 
         // Somebody else, from the same address (an office, a phone network), is not held up by it.
-        $this->attempt($other)->assertRedirect(route('settings.api-keys.index'));
+        $this->submitOnce($other)->assertRedirect(route('settings.api-keys.index'));
     }
 
     #[Test]
@@ -467,13 +467,13 @@ class ApiKeysTest extends TestCase
 
         for ($round = 0; $round < 4; $round++) {
             for ($i = 0; $i < 5; $i++) {
-                $this->attempt($user, ['name' => "Key {$round}-{$i}"])->assertRedirect(route('settings.api-keys.index'));
+                $this->submitOnce($user, ['name' => "Key {$round}-{$i}"])->assertRedirect(route('settings.api-keys.index'));
             }
 
             $this->travel(61)->seconds();
         }
 
-        $this->attempt($user, ['name' => 'The twenty-first'])->assertStatus(429);
+        $this->submitOnce($user, ['name' => 'The twenty-first'])->assertStatus(429);
     }
 
     #[Test]
