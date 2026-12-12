@@ -1237,8 +1237,7 @@ const handleFaqCategorySelect = (categoryId: number | null) => {
                                                             <p v-if="faq.user_feedback" class="text-xs text-muted-foreground">
                                                                 You marked this answer as
                                                                 <span class="font-medium">
-                                                                    {{ faq.user_feedback === 'helpful' ? 'helpful' : 'not helpful' }} </span
-                                                                >.
+                                                                    {{ faq.user_feedback === 'helpful' ? 'helpful' : 'not helpful' }} </span>.
                                                             </p>
                                                             <p v-else-if="!isAuthenticated" class="text-xs text-muted-foreground">
                                                                 Sign in to add your vote and help us improve our help centre.

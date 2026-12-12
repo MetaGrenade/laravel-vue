@@ -788,8 +788,9 @@ const selectClass =
                                                 }}<span v-if="grant.type === 'limit'" class="text-muted-foreground"> +{{ grant.value }}</span>
                                             </p>
                                             <p class="truncate text-xs text-muted-foreground">
-                                                <span class="font-mono">{{ grant.key }}</span
-                                                ><template v-if="grant.line"> · {{ grant.line }}</template>
+                                                <span class="font-mono">{{ grant.key }}</span><template v-if="grant.line">
+                                                    · {{ grant.line }}</template
+                                                >
                                             </p>
                                             <p v-if="!grant.held_by_account" class="text-xs text-muted-foreground">
                                                 A guest's order: nobody holds this until an account claims the order.

@@ -544,8 +544,7 @@ const filteredPermissions = computed(() => {
                         <DialogHeader>
                             <DialogTitle>Edit role</DialogTitle>
                             <DialogDescription v-if="selectedRole">
-                                Update the details for <span class="font-medium">{{ selectedRole.name }}</span
-                                >.
+                                Update the details for <span class="font-medium">{{ selectedRole.name }}</span>.
                             </DialogDescription>
                         </DialogHeader>
 
@@ -608,8 +607,7 @@ const filteredPermissions = computed(() => {
                         <DialogHeader>
                             <DialogTitle>Edit permission</DialogTitle>
                             <DialogDescription v-if="selectedPermission">
-                                Update the details for <span class="font-medium">{{ selectedPermission.name }}</span
-                                >.
+                                Update the details for <span class="font-medium">{{ selectedPermission.name }}</span>.
                             </DialogDescription>
                         </DialogHeader>
 
