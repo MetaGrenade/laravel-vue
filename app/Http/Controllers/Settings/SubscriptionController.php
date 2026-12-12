@@ -22,6 +22,7 @@ use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Laravel\Cashier\Cashier;
 use Laravel\Cashier\Exceptions\IncompletePayment;
+use Laravel\Cashier\PaymentMethod;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
@@ -68,7 +69,7 @@ class SubscriptionController extends Controller
             // What this account has used of each meter this month, and what it may (what its plans give, so it changes with the plan).
             'usage' => $this->usage->summary($user),
             'subscription' => $subscription ? [
-                'name' => $subscription->name,
+                'name' => $subscription->type,
                 'stripe_status' => $subscription->stripe_status,
                 'stripe_price' => $subscription->stripe_price,
                 'on_grace_period' => $subscription->onGracePeriod(),
@@ -143,7 +144,7 @@ class SubscriptionController extends Controller
             'status' => 'success',
             'subscription' => $subscription ? [
                 'id' => $subscription->id,
-                'name' => $subscription->name,
+                'name' => $subscription->type,
                 'stripe_status' => $subscription->stripe_status,
                 'stripe_id' => $subscription->stripe_id,
             ] : null,
@@ -209,8 +210,8 @@ class SubscriptionController extends Controller
                     'id' => $stripeInvoice->id,
                     'number' => $stripeInvoice->number ?? $stripeInvoice->id,
                     'status' => $stripeInvoice->status,
-                    'total' => $invoice->total,
-                    'currency' => $invoice->currency,
+                    'total' => $stripeInvoice->total,
+                    'currency' => $stripeInvoice->currency,
                     'created_at' => optional($invoice->date())->toIso8601String(),
                     'paid_at' => $stripeInvoice->status === 'paid'
                         ? optional($invoice->date())->toIso8601String()
@@ -246,14 +247,18 @@ class SubscriptionController extends Controller
         $user = $request->user();
 
         $paymentMethods = $user->paymentMethods()
-            ->map(fn ($paymentMethod) => [
-                'id' => $paymentMethod->id,
-                'type' => $paymentMethod->type,
-                'brand' => $paymentMethod->card?->brand,
-                'last_four' => $paymentMethod->card?->last4,
-                'exp_month' => $paymentMethod->card?->exp_month,
-                'exp_year' => $paymentMethod->card?->exp_year,
-            ])
+            ->map(function (PaymentMethod $paymentMethod) {
+                $stripeMethod = $paymentMethod->asStripePaymentMethod();
+
+                return [
+                    'id' => $stripeMethod->id,
+                    'type' => $stripeMethod->type,
+                    'brand' => $stripeMethod->card?->brand,
+                    'last_four' => $stripeMethod->card?->last4,
+                    'exp_month' => $stripeMethod->card?->exp_month,
+                    'exp_year' => $stripeMethod->card?->exp_year,
+                ];
+            })
             ->values();
 
         return Inertia::render('settings/PaymentMethods', [

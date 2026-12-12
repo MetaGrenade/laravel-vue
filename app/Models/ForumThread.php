@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * out of sight of everybody but the moderators, until one approves it.
  *
  * @property int|null $solved_post_id
+ * @property-read string|null $last_read_at When the reader last opened it; only there on the thread list of a signed-in member (a joined column).
  */
 class ForumThread extends Model
 {

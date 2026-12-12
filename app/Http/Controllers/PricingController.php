@@ -155,7 +155,7 @@ class PricingController extends Controller
             'status' => 'success',
             'subscription' => $subscription ? [
                 'id' => $subscription->id,
-                'name' => $subscription->name,
+                'name' => $subscription->type,
                 'stripe_status' => $subscription->stripe_status,
                 'stripe_id' => $subscription->stripe_id,
             ] : null,

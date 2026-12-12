@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * A comment on a blog post.
+ *
+ * @property-read int|null $pending_reports_count How many reports on it are waiting; only there when the query asked (`withCount`).
+ */
 class BlogComment extends Model
 {
     use HasFactory;
