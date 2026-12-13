@@ -200,7 +200,7 @@ Pages are rendered in the browser. With server-side rendering the site first ask
 
 4. **Restart it on every deploy:** `php artisan inertia:stop-ssr --graceful`. The rendering server keeps the bundle it started with in memory, as a queue worker keeps the code. A deploy that only rebuilt the files would leave it rendering the previous release's components while browsers load the new ones, and the page can flash or fail to hydrate. Supervisor starts it again with the new bundle; `--graceful` makes the command succeed when it is not running yet (the first deploy).
 
-`php artisan inertia:check-ssr` says whether it answers.
+`php artisan inertia:check-ssr` says whether it answers, not whether your pages are written on the server. For that, fetch one without running its scripts: `curl -s https://example.com/ | grep -c '<h1'` is `1` or more when it is, and `0` when the browser has to draw it ([Search engines and sharing](seo.md#rendering-on-the-server)).
 
 ## On Forge
 
