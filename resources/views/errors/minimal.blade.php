@@ -33,8 +33,13 @@
                 --card: #ffffff;
                 --line: #d9dfec;
                 --primary: #5346e8;
+                --primary-hover: #4639d6;
+                --highlight: #f5b029;
                 --violet: #d5cffc;
                 --gold: #f6d59a;
+                /* The two lines of the landscape in dark mode, as red green blue (they take an opacity below). */
+                --stroke: 168 198 255;
+                --stroke-gold: 245 176 41;
             }
 
             html.dark {
@@ -116,16 +121,16 @@
                     fill: transparent;
                 }
 
-                html:not(.light) .mf-error__stroke { stroke: rgb(168 198 255 / 0.95); stroke-width: 2; }
-                html:not(.light) .mf-error__stroke-soft { stroke: rgb(168 198 255 / 0.28); stroke-width: 8; }
-                html:not(.light) .mf-error__stroke-gold { stroke: rgb(245 176 41 / 0.9); stroke-width: 1.75; }
-                html:not(.light) .mf-error__stroke-gold-soft { stroke: rgb(245 176 41 / 0.22); stroke-width: 8; }
+                html:not(.light) .mf-error__stroke { stroke: rgb(var(--stroke) / 0.95); stroke-width: 2; }
+                html:not(.light) .mf-error__stroke-soft { stroke: rgb(var(--stroke) / 0.28); stroke-width: 8; }
+                html:not(.light) .mf-error__stroke-gold { stroke: rgb(var(--stroke-gold) / 0.9); stroke-width: 1.75; }
+                html:not(.light) .mf-error__stroke-gold-soft { stroke: rgb(var(--stroke-gold) / 0.22); stroke-width: 8; }
             }
 
-            html.dark .mf-error__stroke { stroke: rgb(168 198 255 / 0.95); stroke-width: 2; }
-            html.dark .mf-error__stroke-soft { stroke: rgb(168 198 255 / 0.28); stroke-width: 8; }
-            html.dark .mf-error__stroke-gold { stroke: rgb(245 176 41 / 0.9); stroke-width: 1.75; }
-            html.dark .mf-error__stroke-gold-soft { stroke: rgb(245 176 41 / 0.22); stroke-width: 8; }
+            html.dark .mf-error__stroke { stroke: rgb(var(--stroke) / 0.95); stroke-width: 2; }
+            html.dark .mf-error__stroke-soft { stroke: rgb(var(--stroke) / 0.28); stroke-width: 8; }
+            html.dark .mf-error__stroke-gold { stroke: rgb(var(--stroke-gold) / 0.9); stroke-width: 1.75; }
+            html.dark .mf-error__stroke-gold-soft { stroke: rgb(var(--stroke-gold) / 0.22); stroke-width: 8; }
 
             .mf-error__card {
                 position: relative;
@@ -189,7 +194,7 @@
                 width: 0.15rem;
                 height: 1.6rem;
                 border-radius: 999px;
-                background: #f5b029;
+                background: var(--highlight);
             }
 
             h1 {
@@ -221,7 +226,7 @@
                 text-decoration: none;
             }
 
-            .mf-error__home:hover { background: #4639d6; }
+            .mf-error__home:hover { background: var(--primary-hover); }
 
             .mf-error__home:focus-visible {
                 outline: 2px solid var(--primary);

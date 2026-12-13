@@ -321,7 +321,8 @@ const createEditor = (initialContent: string) => {
                 link: false,
                 underline: false,
                 dropcursor: {
-                    color: '#6366f1',
+                    // The line that shows where a dragged item will land. A token, so a rebrand of --primary reaches it.
+                    color: 'hsl(var(--primary))',
                 },
             }),
             TextStyle,
