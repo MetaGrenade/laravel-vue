@@ -54,6 +54,26 @@ class BlogComment extends Model
     ];
 
     /**
+     * `updated_at` is when the words last changed, and not when anything about the comment last did: the page and the API say a comment was
+     * "edited" when it is not the same as `created_at`, and a like, a report, or staff approving a comment all used to move it.
+     *
+     * Timestamps are switched off for the one save, and not left out of the changes: the query that saves them puts `updated_at` in itself when
+     * the model uses timestamps and it was not among them. They are switched on again once it is done.
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (BlogComment $comment): void {
+            if (! $comment->isDirty('body')) {
+                $comment->timestamps = false;
+            }
+        });
+
+        static::updated(function (BlogComment $comment): void {
+            $comment->timestamps = true;
+        });
+    }
+
+    /**
      * @return BelongsTo<Blog, $this>
      */
     public function blog(): BelongsTo
