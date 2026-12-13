@@ -1,0 +1,278 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Models\SupportAssignmentRule;
+use App\Models\SupportTeam;
+use App\Models\SupportTicket;
+use App\Models\SupportTicketCategory;
+use App\Models\User;
+use App\Support\SupportAgents;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
+use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+/**
+ * Who a ticket can be given to, and who can be put on a support team (`App\Support\SupportAgents`): an administrator, or somebody who can open
+ * the tickets in the admin area.
+ *
+ * The five support pages that choose somebody listed every member, with their address, to everybody who could open them (a list of 1.4 MB at
+ * 20,000 members, as the member pickers measured it), and the ticket could be given to any of them: a wrong pick of an ordinary member told them about it, with an excerpt of
+ * every reply of the member who had written to the desk.
+ */
+class SupportAgentsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    /** Somebody who is an agent through the admin role, through a role that carries the permission, and on their own. */
+    private User $adminAgent;
+
+    private User $roleAgent;
+
+    private User $directAgent;
+
+    /** Somebody with other support permissions or other staff permissions, and an ordinary member: none of them can open tickets. */
+    private User $replier;
+
+    private User $blogger;
+
+    private User $member;
+
+    /** A member who has written to nobody and been written to by nobody: nothing on a support page has a reason to show them. */
+    private User $bystander;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Role::findOrCreate('admin');
+        Role::findOrCreate('editor')->givePermissionTo(Permission::findOrCreate('support.acp.view'));
+
+        foreach (['assign', 'edit', 'reply'] as $ability) {
+            Permission::findOrCreate('support.acp.'.$ability);
+        }
+
+        foreach (['support_teams', 'support_assignment_rules'] as $area) {
+            foreach (['view', 'create', 'edit'] as $ability) {
+                Permission::findOrCreate($area.'.acp.'.$ability);
+            }
+        }
+
+        Permission::findOrCreate('blogs.acp.view');
+
+        $this->admin = User::factory()->create(['nickname' => 'Ada Admin'])->assignRole('admin');
+        $this->adminAgent = User::factory()->create(['nickname' => 'Agent Admin'])->assignRole('admin');
+        $this->roleAgent = User::factory()->create(['nickname' => 'Agent Role'])->assignRole('editor');
+        $this->directAgent = User::factory()->create(['nickname' => 'Agent Direct'])->givePermissionTo('support.acp.view');
+        $this->replier = User::factory()->create(['nickname' => 'Replier Only'])->givePermissionTo('support.acp.reply');
+        $this->blogger = User::factory()->create(['nickname' => 'Blog Editor'])->givePermissionTo('blogs.acp.view');
+        $this->member = User::factory()->create(['nickname' => 'Plain Member']);
+        $this->bystander = User::factory()->create(['nickname' => 'By Stander', 'email' => 'by.stander@example.test']);
+    }
+
+    private function ticket(array $attributes = []): SupportTicket
+    {
+        return SupportTicket::create($attributes + [
+            'user_id' => $this->member->id,
+            'subject' => 'Cannot log in',
+            'body' => 'It says my password is wrong.',
+            'status' => 'open',
+            'priority' => 'medium',
+        ]);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function agentIds(): array
+    {
+        return [$this->admin->id, $this->adminAgent->id, $this->roleAgent->id, $this->directAgent->id];
+    }
+
+    /**
+     * What a page was given for one of its props, as ids in order.
+     *
+     * @return list<int>
+     */
+    private function idsOf(TestResponse $response, string $prop): array
+    {
+        $response->assertOk();
+
+        return array_column(AssertableInertia::fromTestResponse($response)->toArray()['props'][$prop], 'id');
+    }
+
+    #[Test]
+    public function the_agents_are_administrators_and_those_who_can_open_tickets_by_role_or_on_their_own(): void
+    {
+        $this->assertEqualsCanonicalizing($this->agentIds(), array_column(SupportAgents::list(), 'id'));
+
+        foreach ([$this->replier, $this->blogger, $this->member] as $notAnAgent) {
+            $this->assertFalse(SupportAgents::is($notAnAgent->id), $notAnAgent->nickname.' is no agent');
+        }
+
+        foreach ($this->agentIds() as $id) {
+            $this->assertTrue(SupportAgents::is($id));
+        }
+    }
+
+    #[Test]
+    public function a_ticket_is_given_to_an_agent_and_to_nobody_else(): void
+    {
+        $ticket = $this->ticket();
+
+        foreach ([$this->adminAgent, $this->roleAgent, $this->directAgent] as $agent) {
+            $this->actingAs($this->admin)->put(route('acp.support.tickets.assign', $ticket), ['assigned_to' => $agent->id])
+                ->assertSessionHasNoErrors();
+            $this->assertSame($agent->id, $ticket->fresh()->assigned_to);
+        }
+
+        $ticket->forceFill(['assigned_to' => null])->save();
+
+        foreach ([$this->replier, $this->blogger, $this->member] as $notAnAgent) {
+            $this->actingAs($this->admin)->put(route('acp.support.tickets.assign', $ticket), ['assigned_to' => $notAnAgent->id])
+                ->assertSessionHasErrors('assigned_to');
+            $this->assertNull($ticket->fresh()->assigned_to, $notAnAgent->nickname.' was given the ticket');
+        }
+
+        // Something that is not an id is for the other rules to refuse: it is not said to be somebody who cannot have a ticket.
+        $this->actingAs($this->admin)->put(route('acp.support.tickets.assign', $ticket), ['assigned_to' => 'not an id'])->assertSessionHasErrors('assigned_to');
+        $this->assertNotContains(__('forms.support.not_an_agent'), session('errors')->get('assigned_to'));
+
+        // Taking it back is for anybody who may assign.
+        $this->actingAs($this->admin)->put(route('acp.support.tickets.assign', $ticket), ['assigned_to' => null])->assertSessionHasNoErrors();
+    }
+
+    #[Test]
+    public function a_ticket_saved_from_its_edit_page_keeps_an_assignee_who_is_no_longer_an_agent_but_is_not_given_to_one(): void
+    {
+        // Somebody who had the ticket and has since lost the permission: the edit page sends them back with every save.
+        $former = User::factory()->create(['nickname' => 'Former Agent']);
+        $ticket = $this->ticket(['assigned_to' => $former->id]);
+
+        $this->actingAs($this->admin)->put(route('acp.support.tickets.update', $ticket), ['subject' => 'Renamed', 'assigned_to' => $former->id])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Renamed', $ticket->fresh()->subject);
+
+        $this->actingAs($this->admin)->put(route('acp.support.tickets.update', $ticket), ['assigned_to' => $this->member->id])
+            ->assertSessionHasErrors('assigned_to');
+        $this->assertSame($former->id, $ticket->fresh()->assigned_to);
+
+        // The same when the box on the ticket's page is saved: the current one stays, and another who is not an agent is refused.
+        $this->actingAs($this->admin)->put(route('acp.support.tickets.assign', $ticket), ['assigned_to' => $former->id])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->put(route('acp.support.tickets.assign', $ticket), ['assigned_to' => $this->blogger->id])->assertSessionHasErrors('assigned_to');
+        $this->assertSame($former->id, $ticket->fresh()->assigned_to);
+
+        $this->actingAs($this->admin)->put(route('acp.support.tickets.update', $ticket), ['assigned_to' => $this->roleAgent->id])->assertSessionHasNoErrors();
+        $this->assertSame($this->roleAgent->id, $ticket->fresh()->assigned_to);
+    }
+
+    #[Test]
+    public function an_assignment_rule_hands_tickets_to_an_agent_and_to_nobody_else(): void
+    {
+        $category = SupportTicketCategory::factory()->create();
+        $rule = fn (User $assignee) => [
+            'support_ticket_category_id' => $category->id,
+            'priority' => 'medium',
+            'assignee_type' => 'user',
+            'assigned_to' => $assignee->id,
+            'active' => true,
+        ];
+
+        $this->actingAs($this->admin)->post(route('acp.support.assignment-rules.store'), $rule($this->member))->assertSessionHasErrors('assigned_to');
+        $this->assertSame(0, SupportAssignmentRule::query()->count());
+
+        $this->actingAs($this->admin)->post(route('acp.support.assignment-rules.store'), $rule($this->directAgent))->assertSessionHasNoErrors();
+        $stored = SupportAssignmentRule::query()->sole();
+        $this->assertSame($this->directAgent->id, $stored->assigned_to);
+
+        // Changed to somebody who is not one: no. Saved again as it is, after the agent has gone: yes.
+        $this->actingAs($this->admin)->put(route('acp.support.assignment-rules.update', $stored), $rule($this->replier))->assertSessionHasErrors('assigned_to');
+        $this->assertSame($this->directAgent->id, $stored->fresh()->assigned_to);
+
+        $this->directAgent->revokePermissionTo('support.acp.view');
+        $this->actingAs($this->admin)->put(route('acp.support.assignment-rules.update', $stored), $rule($this->directAgent))->assertSessionHasNoErrors();
+        $this->assertSame($this->directAgent->id, $stored->fresh()->assigned_to);
+    }
+
+    #[Test]
+    public function only_an_agent_is_put_on_a_team_and_anybody_can_be_taken_off_one(): void
+    {
+        $alpha = SupportTeam::create(['name' => 'Alpha']);
+        $beta = SupportTeam::create(['name' => 'Beta']);
+
+        $this->actingAs($this->admin)->put(route('acp.support.teams.memberships.update', $this->member), ['team_ids' => [$alpha->id]])
+            ->assertSessionHasErrors('team_ids');
+        $this->assertSame(0, $this->member->supportTeams()->count());
+
+        $this->actingAs($this->admin)->put(route('acp.support.teams.memberships.update', $this->roleAgent), ['team_ids' => [$alpha->id, $beta->id]])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(2, $this->roleAgent->supportTeams()->count());
+
+        // Somebody who has since stopped being one stays where they are, can leave one, and cannot be put on another.
+        $this->roleAgent->removeRole('editor');
+        $this->actingAs($this->admin)->put(route('acp.support.teams.memberships.update', $this->roleAgent), ['team_ids' => [$alpha->id, $beta->id]])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->put(route('acp.support.teams.memberships.update', $this->roleAgent), ['team_ids' => [$alpha->id]])->assertSessionHasNoErrors();
+        $this->assertSame([$alpha->id], $this->roleAgent->supportTeams()->pluck('support_teams.id')->all());
+
+        $this->actingAs($this->admin)->put(route('acp.support.teams.memberships.update', $this->roleAgent), ['team_ids' => [$alpha->id, $beta->id]])->assertSessionHasErrors('team_ids');
+        $this->assertSame([$alpha->id], $this->roleAgent->supportTeams()->pluck('support_teams.id')->all());
+
+        $this->actingAs($this->admin)->put(route('acp.support.teams.memberships.update', $this->roleAgent), ['team_ids' => []])->assertSessionHasNoErrors();
+        $this->assertSame(0, $this->roleAgent->supportTeams()->count());
+    }
+
+    #[Test]
+    public function the_pages_that_choose_somebody_list_the_agents_and_not_every_member(): void
+    {
+        $ticket = $this->ticket();
+
+        $index = $this->actingAs($this->admin)->get(route('acp.support.index'));
+        $this->assertEqualsCanonicalizing($this->agentIds(), $this->idsOf($index, 'assignableAgents'));
+        $this->assertStringNotContainsString('by.stander@example.test', (string) $index->getContent());
+
+        $view = $this->actingAs($this->admin)->get(route('acp.support.tickets.show', $ticket));
+        $this->assertEqualsCanonicalizing($this->agentIds(), $this->idsOf($view, 'assignableAgents'));
+        $this->assertStringNotContainsString('by.stander@example.test', (string) $view->getContent());
+
+        $edit = $this->actingAs($this->admin)->get(route('acp.support.tickets.edit', $ticket));
+        $this->assertEqualsCanonicalizing($this->agentIds(), $this->idsOf($edit, 'agents'));
+
+        $rules = $this->actingAs($this->admin)->get(route('acp.support.assignment-rules.index'));
+        $this->assertEqualsCanonicalizing($this->agentIds(), $this->idsOf($rules, 'agents'));
+
+        $teams = $this->actingAs($this->admin)->get(route('acp.support.teams.index'));
+        $this->assertEqualsCanonicalizing($this->agentIds(), $this->idsOf($teams, 'agents'));
+        $this->assertEqualsCanonicalizing($this->agentIds(), $this->idsOf($teams, 'memberships'));
+        $this->assertStringNotContainsString('by.stander@example.test', (string) $teams->getContent());
+    }
+
+    #[Test]
+    public function the_box_on_a_ticket_still_shows_who_has_it_when_they_are_no_longer_an_agent_and_a_team_shows_who_is_still_on_it(): void
+    {
+        $former = User::factory()->create(['nickname' => 'Former Agent']);
+        $ticket = $this->ticket(['assigned_to' => $former->id]);
+        $team = SupportTeam::create(['name' => 'Alpha']);
+        $former->supportTeams()->attach($team->id);
+
+        $view = $this->actingAs($this->admin)->get(route('acp.support.tickets.show', $ticket));
+        $this->assertEqualsCanonicalizing([...$this->agentIds(), $former->id], $this->idsOf($view, 'assignableAgents'));
+
+        $edit = $this->actingAs($this->admin)->get(route('acp.support.tickets.edit', $ticket));
+        $this->assertEqualsCanonicalizing([...$this->agentIds(), $former->id], $this->idsOf($edit, 'agents'));
+
+        // To be taken off the team, they have to be on the page; they are not among those who can be put on one.
+        $teams = $this->actingAs($this->admin)->get(route('acp.support.teams.index'));
+        $this->assertEqualsCanonicalizing([...$this->agentIds(), $former->id], $this->idsOf($teams, 'memberships'));
+        $this->assertEqualsCanonicalizing($this->agentIds(), $this->idsOf($teams, 'agents'));
+
+        // Another ticket is not about them.
+        $other = $this->actingAs($this->admin)->get(route('acp.support.tickets.show', $this->ticket()));
+        $this->assertEqualsCanonicalizing($this->agentIds(), $this->idsOf($other, 'assignableAgents'));
+    }
+}

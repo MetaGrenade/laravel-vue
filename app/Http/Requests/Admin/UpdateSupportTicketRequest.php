@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\SupportAgent;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateSupportTicketRequest extends FormRequest
@@ -28,12 +29,19 @@ class UpdateSupportTicketRequest extends FormRequest
 
     public function rules()
     {
+        // Who may be given a ticket is only looked at for somebody who may give one: the rest are refused for that, and not told who is an agent.
+        $assignee = ['nullable', 'integer', 'exists:users,id'];
+
+        if ($this->user()?->can('support.acp.assign')) {
+            $assignee[] = new SupportAgent($this->route('ticket')?->assigned_to);
+        }
+
         return [
             'subject' => 'sometimes|required|string|max:255',
             'body' => 'sometimes|required|string|max:16000',
             'status' => 'sometimes|required|in:open,pending,closed',
             'priority' => 'in:low,medium,high',
-            'assigned_to' => 'nullable|integer|exists:users,id',
+            'assigned_to' => $assignee,
             'user_id' => 'sometimes|nullable|integer|exists:users,id',
             'support_ticket_category_id' => 'sometimes|nullable|integer|exists:support_ticket_categories,id',
             // etc...

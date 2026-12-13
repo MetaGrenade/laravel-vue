@@ -37,7 +37,7 @@ class SupportTeamManagementTest extends TestCase
 
         $teamA = SupportTeam::create(['name' => 'Onboarding']);
         $teamB = SupportTeam::create(['name' => 'Escalations']);
-        $agent = User::factory()->create();
+        $agent = User::factory()->create()->assignRole('admin');
 
         $response = $this->actingAs($admin)
             ->from(route('acp.support.teams.index'))

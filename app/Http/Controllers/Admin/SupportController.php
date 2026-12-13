@@ -30,6 +30,7 @@ use App\Notifications\SupportTicketAgentReply;
 use App\Notifications\TicketOpened;
 use App\Notifications\TicketReplied;
 use App\Notifications\TicketStatusUpdated;
+use App\Rules\SupportAgent;
 use App\Support\Database\Sql;
 use App\Support\Database\TimestampRange;
 use App\Support\Database\Transaction;
@@ -37,6 +38,7 @@ use App\Support\Http\RequestText;
 use App\Support\Localization\DateFormatter;
 use App\Support\Members\StaffUserSearch;
 use App\Support\Search\LikePattern;
+use App\Support\SupportAgents;
 use App\Support\SupportAttachmentStorage;
 use App\Support\SupportSlaConfiguration;
 use App\Support\SupportTicketAutoAssigner;
@@ -203,16 +205,11 @@ class SupportController extends Controller
             ->values()
             ->all();
 
-        $assignableAgents = User::orderBy('nickname')
-            ->get(['id', 'nickname', 'email'])
-            ->map(fn (User $agent) => [
-                'id' => $agent->id,
-                'nickname' => $agent->nickname,
-                'email' => $agent->email,
-            ])
-            ->all();
+        $assignableAgents = SupportAgents::list();
 
-        $teamMemberships = User::query()
+        // The agents, and whoever is still on a team without being one any more: they have to be there to be taken off.
+        $teamMemberships = SupportAgents::query()
+            ->orWhereHas('supportTeams')
             ->with('supportTeams:id,name')
             ->orderBy('nickname')
             ->get(['id', 'nickname', 'email'])
@@ -330,6 +327,13 @@ class SupportController extends Controller
     public function updateTeamMembership(UpdateSupportTeamMembershipRequest $request, User $user): RedirectResponse
     {
         $teamIds = $request->validated('team_ids') ?? [];
+
+        // Somebody who is not an agent can be taken off a team, and not put on one.
+        $added = array_diff($teamIds, $user->supportTeams()->pluck('support_teams.id')->all());
+
+        if ($added !== [] && ! SupportAgents::is($user->id)) {
+            throw ValidationException::withMessages(['team_ids' => __('forms.support.not_an_agent')]);
+        }
 
         $user->supportTeams()->sync($teamIds);
 
@@ -562,14 +566,7 @@ class SupportController extends Controller
             ],
         ];
 
-        $assignableAgents = User::orderBy('nickname')
-            ->get(['id', 'nickname', 'email'])
-            ->map(fn (User $agent) => [
-                'id' => $agent->id,
-                'nickname' => $agent->nickname,
-                'email' => $agent->email,
-            ])
-            ->all();
+        $assignableAgents = SupportAgents::list();
 
         return Inertia::render('acp/Support', [
             'tickets' => array_merge([
@@ -711,8 +708,7 @@ class SupportController extends Controller
             'team:id,name',
         ]);
 
-        $agents = User::orderBy('nickname')
-            ->get(['id', 'nickname', 'email']);
+        $agents = SupportAgents::list($ticket->assigned_to);
 
         $categories = SupportTicketCategory::orderBy('name')
             ->get(['id', 'name']);
@@ -775,7 +771,7 @@ class SupportController extends Controller
     public function assignTicket(Request $request, SupportTicket $ticket): RedirectResponse
     {
         $validated = $request->validate([
-            'assigned_to' => ['nullable', 'integer', 'exists:users,id'],
+            'assigned_to' => ['nullable', 'integer', 'exists:users,id', new SupportAgent($ticket->assigned_to)],
         ]);
 
         $assignedTo = $validated['assigned_to'] ?? null;
@@ -895,14 +891,8 @@ class SupportController extends Controller
 
         $canReply = $request->user()?->can('support.acp.reply') && $ticket->status !== 'closed';
 
-        $assignableAgents = User::orderBy('nickname')
-            ->get(['id', 'nickname', 'email'])
-            ->map(fn (User $agent) => [
-                'id' => $agent->id,
-                'nickname' => $agent->nickname,
-                'email' => $agent->email,
-            ])
-            ->all();
+        // The agents, and whoever has the ticket now, so that the box shows them even when they can no longer open tickets.
+        $assignableAgents = SupportAgents::list($ticket->assigned_to);
 
         $templates = [];
         $agentTeamIds = $request->user()?->supportTeams()->pluck('support_teams.id')->all() ?? [];

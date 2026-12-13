@@ -73,7 +73,7 @@ class SupportAssignmentRuleTest extends TestCase
         ]);
 
         $category = SupportTicketCategory::factory()->create();
-        $agent = User::factory()->create();
+        $agent = User::factory()->create()->assignRole('admin');
 
         $response = $this->actingAs($admin)
             ->from(route('acp.support.assignment-rules.index'))

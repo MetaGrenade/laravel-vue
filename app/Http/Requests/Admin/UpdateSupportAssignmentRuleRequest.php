@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\SupportAgent;
 use App\Support\Http\RequestText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -73,7 +74,7 @@ class UpdateSupportAssignmentRuleRequest extends FormRequest
             'support_ticket_category_id' => ['nullable', 'integer', 'exists:support_ticket_categories,id'],
             'priority' => ['nullable', Rule::in(['low', 'medium', 'high'])],
             'assignee_type' => ['required', Rule::in(['user', 'team'])],
-            'assigned_to' => ['required_if:assignee_type,user', 'nullable', 'integer', 'exists:users,id'],
+            'assigned_to' => ['required_if:assignee_type,user', 'nullable', 'integer', 'exists:users,id', new SupportAgent($this->route('rule')?->assigned_to)],
             'support_team_id' => ['required_if:assignee_type,team', 'nullable', 'integer', 'exists:support_teams,id'],
             'active' => ['boolean'],
         ];

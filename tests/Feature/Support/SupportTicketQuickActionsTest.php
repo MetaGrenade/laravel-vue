@@ -25,7 +25,7 @@ class SupportTicketQuickActionsTest extends TestCase
         $admin = User::factory()->create();
         $admin->assignRole('admin');
 
-        $agent = User::factory()->create();
+        $agent = User::factory()->create()->assignRole('admin');
         $requestor = User::factory()->create();
 
         $ticket = SupportTicket::create([
