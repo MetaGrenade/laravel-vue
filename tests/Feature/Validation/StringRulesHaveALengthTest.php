@@ -13,7 +13,7 @@ use Tests\TestCase;
  * MySQL, MariaDB and PostgreSQL refuse what does not fit the column ("Data too long") and the person gets a 500 page, and a field with no
  * limit at all lets one request carry megabytes. This reads the validation rules in `app/Http` and names the ones that give no length.
  *
- * The list below is for rules that take text that is never saved, or that are an open question. Each says why. A rule that is not on it
+ * The lists below are for rules that take text that is never saved, or that are saved in a column with no length to reach. Each says why. A rule that is not on it
  * and has no `max:` fails here, and a line on it that no longer matches a rule fails too, so the list cannot go stale.
  */
 class StringRulesHaveALengthTest extends TestCase
@@ -41,18 +41,6 @@ class StringRulesHaveALengthTest extends TestCase
     ];
 
     /**
-     * An open question, not a decision: the opening post of a thread is saved (`forum_posts.body` is a `longText`, so no column limit is
-     * reached), a reply and an edit of any post are limited to 5,000 characters, and the opening post is not. Whoever settles what the
-     * opening post may hold takes these two off this list.
-     *
-     * @var array<string, string>
-     */
-    private const OPEN = [
-        'Controllers/ForumController.php::body' => 'the opening post of a thread (web)',
-        'Requests/Api/V1/Forum/StoreForumThreadRequest.php::body' => 'the opening post of a thread (API)',
-    ];
-
-    /**
      * Saved, in a column that has no length to reach.
      *
      * @var array<string, string>
@@ -64,7 +52,7 @@ class StringRulesHaveALengthTest extends TestCase
     public function test_every_rule_that_takes_text_and_saves_it_says_how_long_it_can_be(): void
     {
         $unbounded = $this->unbounded();
-        $allowed = array_keys(self::NOT_SAVED + self::OPEN + self::LONG_COLUMN);
+        $allowed = array_keys(self::NOT_SAVED + self::LONG_COLUMN);
 
         $missing = array_values(array_diff(array_keys($unbounded), $allowed));
 
@@ -77,7 +65,7 @@ class StringRulesHaveALengthTest extends TestCase
 
     public function test_every_line_of_the_list_still_names_a_rule_without_a_length(): void
     {
-        $stale = array_values(array_diff(array_keys(self::NOT_SAVED + self::OPEN + self::LONG_COLUMN), array_keys($this->unbounded())));
+        $stale = array_values(array_diff(array_keys(self::NOT_SAVED + self::LONG_COLUMN), array_keys($this->unbounded())));
 
         $this->assertSame([], $stale, "These are on the list but now say how long they can be (or are gone): take them off.\n".implode("\n", $stale));
     }

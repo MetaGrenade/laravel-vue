@@ -704,7 +704,7 @@ class ForumController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255', new TextThatShows],
-            'body' => ['required', 'string'],
+            'body' => ['required', 'string', 'max:5000'],
             'prefix' => ['nullable', 'string', 'max:255'],
             ...$attachments->rules(),
         ]);
