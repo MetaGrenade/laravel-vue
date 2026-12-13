@@ -33,4 +33,4 @@ What MetaForger does about security without being asked, and where each part is 
 
 ## What keeps the code honest
 
-A secrets scan reads every commit for a committed key ([Secrets scan](secrets-scan.md)); `composer audit` and `npm audit` run on every change and each week; Dependabot opens a pull request for Composer, npm and GitHub Actions; the licences of everything shipped are checked against a policy ([Licences](licences.md)); and the suite checks the headers, the limits and the permissions of the pages it opens ([the checks](../CONTRIBUTING.md#checks)).
+A secrets scan reads every commit for a committed key ([Secrets scan](secrets-scan.md)); `composer audit` and `npm audit` run on every change and each week (the weekly `npm audit` also reads the build and test tools); Dependabot opens a pull request for Composer, npm and GitHub Actions; the licences of everything shipped are checked against a policy ([Licences](licences.md)); and the suite checks the headers, the limits and the permissions of the pages it opens ([the checks](../CONTRIBUTING.md#checks)).

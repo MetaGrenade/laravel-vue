@@ -97,6 +97,13 @@ jobs:
           npm ci --ignore-scripts
           npm audit --omit=dev --audit-level=high
 
+      - name: Audit every npm package, the build and test tools too
+        # The step above leaves out what only builds and tests the site, since a finding there is not in what visitors get. Four were in
+        # it, one of them critical, and went unseen until a plain `npm audit` was run by hand. Once a week, and when the workflow is run by
+        # hand, this looks at them too, so a new one is noticed within a week and a pull request is not turned red by something it did not touch.
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: npm audit --audit-level=high
+
   licences:
     name: licences (policy and notices)
     runs-on: ubuntu-latest
