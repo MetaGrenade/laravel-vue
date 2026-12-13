@@ -133,7 +133,7 @@ Strong already. Remaining gaps, in priority order:
 - [x] Security headers test in CI (every HTML response is checked for the clickjacking, sniffing, referrer, permissions and opener headers and for a nonce-based content security policy; a response that is not HTML keeps those headers and omits the policy; thirteenth M5 slice, see [security-headers.md](security-headers.md))
 - [x] `SECURITY.md`, `security.txt`, dependency-update automation (Dependabot or Renovate) (`/.well-known/security.txt` names the private contact, the policy, and an expiry under a year; Dependabot opens a weekly request for Composer, npm, and GitHub Actions; fourteenth M5 slice, see [security-contact.md](security-contact.md))
 - [x] Secrets scanning in CI (every commit on the branch is read, on each push and pull request and again each week, and the job fails if the scanner accepts a key; fifteenth M5 slice, see [secrets-scan.md](secrets-scan.md))
-- [ ] Optional: CAPTCHA provider integration for registration and contact forms (proposed for 1.1; the section 10 gate does not wait for it, decision 3 in section 11)
+- Deferred to 1.1: a CAPTCHA provider for registration and contact forms (decided, decision 13 in section 11: registration is rate limited with `throttle:auth`, there is no contact form to protect, and the provider is a choice, with a privacy note, that each site makes for itself)
 - Deferred to 1.1: passkeys (WebAuthn)
 
 ---
@@ -162,7 +162,7 @@ Strong already. Remaining gaps, in priority order:
 - Guest page TTFB under 200 ms on a small VPS with Redis and OPcache. **Measured** (M6, seventeenth slice, see [performance.md](performance.md)): 50 to 90 ms a page on a laptop with OPcache and 250 to 320 ms without it; `npm run ttfb` measures any site. Not yet measured on a small VPS, with Redis or under load
 - Largest Contentful Paint under 2.5 s on 4G for home, blog post and product pages
 - No N+1 queries on the top 20 pages (enforced in tests). **Done** (M6, seventh slice): 36 pages, see [query-budgets.md](query-budgets.md)
-- Queue-backed email, exports and webhook processing
+- Queue-backed email and exports. **Done**: the emails (23 notifications) and the data export are queued. A webhook delivery is kept once and applied in one transaction inside the request, and the provider retries a failure; queueing it is a 1.1 option (decision 15 in section 11)
 
 ---
 
@@ -494,6 +494,8 @@ A release candidate is cut only when every box is checked.
 
 **Since then, as of 24 November (`main` at dd572e01):** the flaky-test box is ticked, so five are open. The cold read was done on 16 November; the install box says what it did not try. The counts of `npm audit` findings, PHPStan baseline entries and notifications in the notes below were taken again.
 
+**And as of 12 December (`main` at 8a9ab324):** the security box is ticked, after three decisions (13 to 15 in section 11): the CAPTCHA moves to 1.1, the weekly run audits every npm package, and the webhook target is reworded. Four are open: a real Stripe test purchase, the Tebex store, the first-byte time on a small server, and the install read on a machine with nothing installed (and on Linux).
+
 **Functional**
 - [ ] Guest and customer checkout works end to end with Stripe (physical and digital goods). *Built and tested against a faked Stripe (`CheckoutTest`, the order, fulfilment and refund tests). Missing: one real test-mode purchase and refund of each kind of goods by hand, as [payments.md](payments.md#try-it-before-anyone-real-does) describes. It needs the owner's Stripe test keys.*
 - [ ] Tebex purchase, refund and subscription events verified against a real store end to end (mode A; M2b). *Built against the documented payloads and the fixtures (M2a). It needs a Tebex store (decision 10, open question 2).*
@@ -502,7 +504,7 @@ A release candidate is cut only when every box is checked.
 - [x] Search works with Meilisearch and falls back cleanly without it. *The `search` job runs the live suite against Meilisearch 1.12; `GlobalSearchMeilisearchFallbackTest` is the fall back to the database when it cannot be reached.*
 
 **Security**
-- [ ] All items in section 4.2 done; `composer audit` and `npm audit` clean. *Every item in 4.2 is ticked except the optional CAPTCHA, which I propose to move to 1.1 (decision 3 in section 11). `composer audit` is clean, and so is `npm audit --omit=dev --audit-level=high`, which is what CI runs. A plain `npm audit` is clean too (0 findings on 12 December, `chore/npm-audit-fix`). A day earlier it reported four, all in the tools that build and test the site and none in the site (`cross-spawn` critical, `ws` high, `glob` and `minimatch` moderate), which the check CI runs cannot see because it leaves those tools out. Decision 4 in section 11 is now about CI: should it look at them too?*
+- [x] All items in section 4.2 done; `composer audit` and `npm audit` clean. *Every item in 4.2 is ticked; the optional CAPTCHA is deferred to 1.1 (decision 13 in section 11). `composer audit` is clean. `npm audit --omit=dev --audit-level=high`, which looks at what ships, runs on every change and is clean. A plain `npm audit` (every package, the tools that build and test the site too) is clean as well: 0 findings on 12 December, after `chore/npm-audit-fix` cleared four in those tools (`cross-spawn` critical, `ws` high, `glob` and `minimatch` moderate) that the check CI ran could not see. Decision 14 in section 11 closes that gap: the weekly run of the `security` workflow, and a run started by hand, now also runs `npm audit --audit-level=high` over every package (`tests/Unit/NpmAuditWorkflowTest.php` keeps it there). Its first scheduled run is the Monday after this is merged.*
 - [x] Private uploads; authorised downloads. *Section 4.2, first item.*
 - [x] Webhook endpoints verified and idempotent for both providers. *A delivery is kept once and not applied twice, a bad signature is refused, and a stale one too; tests for Stripe and Tebex ([webhooks.md](webhooks.md)). Against a real Tebex store is the M2b box above.*
 
@@ -513,7 +515,7 @@ A release candidate is cut only when every box is checked.
 - [x] `lang:check` passes. *The `quality` job runs it (`lint.yml`).*
 
 **Performance**
-- [ ] Targets in section 5.2 met; budgets enforced in CI. *Met: Largest Contentful Paint 1.1 s on mobile emulation with simulated slow 4G (home, post, product; a report, no score budget, by decision), no N+1 queries on 36 pages, the bundle budget. Missing: (1) a first-byte time under 200 ms on a small VPS with Redis (50 to 90 ms on a laptop with OPcache; `npm run ttfb` against a real server measures it); (2) "queue-backed webhook processing": the emails (23 notifications) and the data export are queued, but both webhook receivers keep the delivery and apply it inside the request, in one transaction. I would reword the target for 1.0 (decision 5 in section 11).*
+- [ ] Targets in section 5.2 met; budgets enforced in CI. *Met: Largest Contentful Paint 1.1 s on mobile emulation with simulated slow 4G (home, post, product; a report, no score budget, by decision), no N+1 queries on 36 pages, the bundle budget, and the queue target as it is now worded (decision 15 in section 11): the emails (23 notifications) and the data export are queued, and a webhook delivery is kept once and applied in one transaction inside the request. Missing: a first-byte time under 200 ms on a small VPS with Redis (50 to 90 ms on a laptop with OPcache; `npm run ttfb` against a real server measures it).*
 
 **Product and docs**
 - [x] Legal pages, cookie consent and error pages shipped. *Section 4.1 (first M5 slice), the cookie banner, and the error pages (eighteenth slice).*
@@ -547,6 +549,9 @@ A release candidate is cut only when every box is checked.
 | 10 | Tebex test access | **Not available yet.** A store will be created when ready to test; M2 is split into M2a (fixtures) and M2b (live verification). |
 | 11 | Tebex Checkout API approval | **Will be requested when ready to test.** Mode B stays experimental until then. |
 | 12 | Meilisearch hosting | **Accepted:** self-hosted via `compose.yaml` as the documented path, Meilisearch Cloud as the alternative. |
+| 13 | The optional CAPTCHA | **Moved to 1.1** (12 December). Registration is rate limited (`throttle:auth`) and there is no contact form to protect; a CAPTCHA provider is a choice, with a privacy note, that each site makes for itself. |
+| 14 | What "`npm audit` clean" means | **Both** (12 December). Every change is checked for the packages that ship (`npm audit --omit=dev --audit-level=high`). The weekly run, and a run started by hand, also checks every package, the build and test tools included (`npm audit --audit-level=high`), so a finding there is seen within a week and an unrelated pull request is not turned red by it. |
+| 15 | Queue-backed webhook processing | **Reworded for 1.0** (12 December). A delivery is kept once and applied in one transaction inside the request, and the provider retries a failure; queueing it is a 1.1 option. The emails and the data export are queued. |
 
 ### Licence recommendation: keep MIT
 
@@ -564,15 +569,15 @@ This is a recommendation, not legal advice; have a lawyer review it if the licen
 
 1. ~~**Copyright holder line** in `LICENSE.md`~~ **Done**: it names Dead Pixel Labs, LLC (contact@deadpixellabs.com).
 2. **When to set up the Tebex store** (for M2b). Nothing is needed before then.
-3. **The optional CAPTCHA** (section 4.2): move it to 1.1? It was never a gate; registration is rate limited (`throttle:auth`), there is no contact form to protect, and a CAPTCHA provider is a choice (and a privacy note) of its own.
-4. **What "`npm audit` clean" means** (section 10): the packages that ship (what CI checks), or every package including the build and test tools (clean today, but four findings in them, one of them critical, went unseen by CI until a plain `npm audit` was run by hand on 12 December; the weekly `security` job could run the plain one)?
-5. **Queue-backed webhook processing** (section 5.2): reword the target for 1.0 to say that the delivery is kept once and applied in one transaction in the request, and that queueing it is a 1.1 option, or build it now? I would reword it: it keeps the idempotency simple, the provider retries a failure, and a queue between the provider and the order would add a way for a paid order to wait.
+3. ~~**The optional CAPTCHA** (section 4.2)~~ **Decided 12 December:** moved to 1.1 (decision 13).
+4. ~~**What "`npm audit` clean" means** (section 10)~~ **Decided 12 December:** both; the weekly run looks at every package (decision 14).
+5. ~~**Queue-backed webhook processing** (section 5.2)~~ **Decided 12 December:** reworded for 1.0; queueing it is a 1.1 option (decision 15).
 
 ---
 
 ## 12. Out of scope for 1.0 (candidates for 1.x)
 
-**Planned for 1.1:** teams/organisations (with team-scoped roles and billing), passkeys (WebAuthn), per-product payment provider, Tebex Checkout API promoted from experimental to stable, bulk string extraction and the first additional locales (including RTL).
+**Planned for 1.1:** teams/organisations (with team-scoped roles and billing), passkeys (WebAuthn), per-product payment provider, Tebex Checkout API promoted from experimental to stable, bulk string extraction and the first additional locales (including RTL), a CAPTCHA provider for registration (and for a contact form, if one is added), and an option to queue webhook deliveries.
 
 **Later candidates:** multi-vendor marketplace, native mobile apps, a GraphQL API, a public plugin marketplace, multi-currency price lists with live FX, advanced analytics and BI exports, live chat, a visual page builder, A/B testing, game-server delivery integrations beyond what Tebex already provides, a virus scan for support attachments (the choices it needs are written in [support-attachments.md](support-attachments.md#not-built)), and live updates on an open support ticket ([realtime.md](realtime.md#not-built)).
 

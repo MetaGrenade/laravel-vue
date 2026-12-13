@@ -14,7 +14,7 @@ The policy is [SECURITY.md](../SECURITY.md). Use the repository's **Security** t
 
 ## Dependency updates
 
-Dependabot (`.github/dependabot.yml`) opens a pull request each week for Composer, npm, and GitHub Actions. CI also runs `composer audit` and `npm audit` on every change, and again each week.
+Dependabot (`.github/dependabot.yml`) opens a pull request each week for Composer, npm, and GitHub Actions. CI also runs `composer audit` and `npm audit` on every change (for npm, the packages that ship), and again each week, when `npm audit` reads every package, the tools that build and test the site too.
 
 ## Testing
 
