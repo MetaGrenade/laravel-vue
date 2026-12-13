@@ -9,6 +9,7 @@ use App\Notifications\TicketOpened;
 use App\Notifications\TicketReplied;
 use App\Support\Notifications\SplitDelivery;
 use Illuminate\Notifications\Notification as BaseNotification;
+use Illuminate\Support\Collection;
 
 class SupportTicketNotificationDispatcher
 {
@@ -75,8 +76,7 @@ class SupportTicketNotificationDispatcher
             'team' => 2,
         ];
 
-        $recipients = $recipientCandidates
-            ->filter(fn (array $candidate) => $candidate['user'] instanceof User)
+        $recipients = $this->onlyAgentsBesidesTheOwner($recipientCandidates->filter(fn (array $candidate) => $candidate['user'] instanceof User))
             ->reduce(function (array $carry, array $candidate) use ($audiencePriority, $ticket) {
                 /** @var User $user */
                 $user = $candidate['user'];
@@ -134,6 +134,30 @@ class SupportTicketNotificationDispatcher
                     fn (array $part): BaseNotification => $this->notificationWithChannels($notificationFactory($audience), $part),
                 );
             });
+    }
+
+    /**
+     * The ticket's agent and its team's members get an excerpt of every reply and a link into the admin area, so they have to be agents
+     * now (SupportAgents), not only to have been when the ticket was given to them: an agent who has since lost the permission, a member
+     * the ticket was given to before only agents could be chosen, and a team member who is none of those would otherwise go on being
+     * mailed what they can no longer open. The member who wrote to the desk is always told about their own ticket.
+     *
+     * @param  Collection<int, array{audience: string, user: User}>  $candidates
+     * @return Collection<int, array{audience: string, user: User}>
+     */
+    private function onlyAgentsBesidesTheOwner(Collection $candidates): Collection
+    {
+        $staff = $candidates->where('audience', '!=', 'owner');
+
+        if ($staff->isEmpty()) {
+            return $candidates;
+        }
+
+        $agents = SupportAgents::among($staff->map(fn (array $candidate): int => (int) $candidate['user']->id)->unique()->values()->all());
+
+        return $candidates->filter(
+            fn (array $candidate): bool => $candidate['audience'] === 'owner' || in_array((int) $candidate['user']->id, $agents, true),
+        );
     }
 
     /**

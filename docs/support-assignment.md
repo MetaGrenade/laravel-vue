@@ -10,6 +10,8 @@ An **agent** is an administrator, or anybody who holds `support.acp.view` (the p
 
 If an agent loses the permission while they have tickets, nothing is taken from them: a ticket they have keeps showing them, saving it as it is keeps them, and a team they are on still lists them and keeps them when the team is saved, so that they can be taken off. They cannot be given another ticket or put on another team.
 
+**Who is told about a ticket.** The member who wrote to the desk is told about their own ticket (a reply, a change of status). So are the agent it is given to and the members of the teams it is on, **if they are agents now**: they get an excerpt of every reply and a link into the admin area, which somebody who cannot open the tickets has no use for. An agent who has lost the permission, a member a ticket was given to before only agents could be chosen, and a team member who is neither are kept on the ticket (so they can be taken off) and are not mailed about it.
+
 ## Assignment rules
 
 **Admin → Support → Assignment rules** (`/acp/support/assignment-rules`). A rule says "a ticket like this goes to that person or team". A rule has:
