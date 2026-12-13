@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\SupportAgent;
 use App\Support\Http\RequestText;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -31,7 +32,7 @@ class StoreSupportTeamRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255', 'unique:support_teams,name'],
-            'member_ids' => ['array'],
+            'member_ids' => ['array', new SupportAgent],
             'member_ids.*' => ['integer', 'exists:users,id'],
         ];
     }

@@ -83,6 +83,7 @@ return [
         'already_open' => 'This ticket is already open.',
         'rate_after_closed' => 'You can only rate a ticket after it has been closed.',
         'already_rated' => 'This ticket has already been rated.',
+        'not_an_agent' => 'Only somebody who can open support tickets can be given them.',
     ],
 
     // Settings → Security and Notifications.

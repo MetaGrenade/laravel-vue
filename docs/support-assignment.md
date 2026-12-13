@@ -4,6 +4,12 @@ How a new ticket finds the agent or team it goes to, and what the site does on i
 
 > **Status:** built and covered by tests. The monitor is a scheduled job, so it only works while the scheduler and a queue worker are running ([Deploying](deployment.md#what-a-live-site-is-made-of)). Who may open each page is in [Support permissions](support-permissions.md).
 
+## Who can be given a ticket
+
+An **agent** is an administrator, or anybody who holds `support.acp.view` (the permission that opens the tickets), through a role or on their own ([Support permissions](support-permissions.md)). Only an agent can be given a ticket, be the assignee of a rule, or be put on a team, and the pickers on the support pages list agents and no other members. That is so for the assign box, the edit page of a ticket, the assignment rules and both ways of choosing the members of a team (the team's own form and a member's teams), and however the member's number is written (`+12` and `12.0` are the member 12). Somebody who is none of these is refused with "Only somebody who can open support tickets can be given them." (a ticket given to an ordinary member would have told them about it, with an excerpt of each reply).
+
+If an agent loses the permission while they have tickets, nothing is taken from them: a ticket they have keeps showing them, saving it as it is keeps them, and a team they are on still lists them and keeps them when the team is saved, so that they can be taken off. They cannot be given another ticket or put on another team.
+
 ## Assignment rules
 
 **Admin → Support → Assignment rules** (`/acp/support/assignment-rules`). A rule says "a ticket like this goes to that person or team". A rule has:

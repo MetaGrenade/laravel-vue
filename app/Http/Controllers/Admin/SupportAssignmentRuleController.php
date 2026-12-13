@@ -8,8 +8,8 @@ use App\Http\Requests\Admin\UpdateSupportAssignmentRuleRequest;
 use App\Models\SupportAssignmentRule;
 use App\Models\SupportTeam;
 use App\Models\SupportTicketCategory;
-use App\Models\User;
 use App\Support\Localization\DateFormatter;
+use App\Support\SupportAgents;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -70,16 +70,7 @@ class SupportAssignmentRuleController extends Controller
             ->values()
             ->all();
 
-        $agents = User::query()
-            ->orderBy('nickname')
-            ->get(['id', 'nickname', 'email'])
-            ->map(fn (User $agent) => [
-                'id' => $agent->id,
-                'nickname' => $agent->nickname,
-                'email' => $agent->email,
-            ])
-            ->values()
-            ->all();
+        $agents = SupportAgents::list();
 
         $teams = SupportTeam::query()
             ->orderBy('name')
