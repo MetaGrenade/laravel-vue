@@ -675,7 +675,7 @@ class Specification
                                     'required' => ['title', 'body'],
                                     'properties' => [
                                         'title' => ['type' => 'string', 'maxLength' => 255],
-                                        'body' => ['type' => 'string'],
+                                        'body' => ['type' => 'string', 'maxLength' => 5000],
                                         'prefix' => ['type' => 'string', 'nullable' => true, 'description' => 'Slug of a prefix this board offers. Required when the board requires one.'],
                                     ],
                                 ],
