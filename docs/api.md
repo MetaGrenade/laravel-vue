@@ -2,7 +2,7 @@
 
 A JSON API under `/api/v1`. Anyone can read the public content (blog posts and their comments, forum threads, polls). With an API key a script can act as the person the key belongs to: comment, post in the forum, open a support ticket, vote. This page is how to call it, what comes back and what limits to expect. Every endpoint's inputs and outputs are in the **OpenAPI document** ([below](#the-openapi-document)); how keys are made, limited and revoked is [api-keys.md](api-keys.md).
 
-> **Status:** written after using the API as a client against a throwaway copy of the site (its own database, `APP_DEBUG=false`): signing in and out, reading the lists, the profile, commenting, reacting, editing and deleting a comment, following a post, starting a thread, replying, editing a post, marking a solution, locking, pinning and deleting a thread as staff, opening a ticket, and then every kind of error and the rate limit. **Not done by hand:** a poll vote, a ticket reply, closing, reopening and rating a ticket, an attachment download, reporting a comment (only its refusal was seen), publishing and unpublishing a thread; they are covered by the automated API tests only. `tests/Feature/ApiReferenceDocsTest.php` keeps [the endpoint table](#every-endpoint) equal to the routes and the OpenAPI document equal to the routes. **The page at `/api/docs`** was opened in Chrome and its Try it out used, signed in to the site and not: reading the posts, signing in, reading the profile and signing out.
+> **Status:** written after using the API as a client against a throwaway copy of the site (its own database, `APP_DEBUG=false`): signing in and out, reading the lists, the profile, commenting, reacting, editing and deleting a comment, following a post, starting a thread, replying, editing a post, marking a solution, locking, pinning and deleting a thread as staff, opening a ticket, and then every kind of error and the rate limit. **A second round, on 13 December 2026,** did by hand what the first had left to the automated tests: a poll vote, a ticket reply (with a file), closing, reopening and rating a ticket, downloading the file, reporting a comment, publishing and unpublishing a thread, each of them also as a guest, with a key that lacks the scope, from somebody else's account and with a field wrong. It found three things, now fixed ([the CHANGELOG](../CHANGELOG.md)): the reference did not say a comment needs a `captcha_token`, some refusals had an empty `message`, and a closed ticket took a reply. **Still not done by hand:** a poll that allows several choices, and the limits on attachments (five files of 10 MB). `tests/Feature/ApiReferenceDocsTest.php` keeps [the endpoint table](#every-endpoint) equal to the routes and the OpenAPI document equal to the routes. **The page at `/api/docs`** was opened in Chrome and its Try it out used, signed in to the site and not: reading the posts, signing in, reading the profile and signing out.
 
 ## The short version
 
@@ -123,10 +123,22 @@ Records are named by their slug (a post, a thread, a board, a poll) or their num
 | Lock, unlock, pin, unpin, publish, unpublish | `200` | `id`, `is_published`, `is_locked`, `is_pinned` |
 | Delete a thread | `204` | nothing |
 | Open a ticket | `201` | the ticket itself, with its `messages` |
+| Reply on a ticket | `201` | `message`, and it is **an object**: the reply itself, with its `attachments` |
+| Close a ticket | `200` | `status` (`closed`), and a `message` when it was closed already |
+| Reopen a ticket | `200` | `status` (`open`) |
+| Rate a ticket | `200` | `status`, `customer_satisfaction_rating` and a `message` |
+| Vote in a poll | `200` | `message` and the `poll`, with its counts as they are now |
+| Report a comment | `201` | `message` |
+| Download an attachment | `200` | the file itself, not JSON: `Content-Disposition: attachment`, `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff` |
 
   For any other call the OpenAPI document says which, and a test fails when it and the routes disagree about which operations exist.
 
 ### Things that surprise people
+
+- **`message` is sometimes an object.** Everywhere else it is text, but the answer to a reply on a ticket is `{"message": {"id": 4, "body": "…", "author": {…}, "attachments": [{"id": 1, "name": "build.log", "size": 18, "download_url": "…"}]}}`. A client that shows `message` to a person shows `[object Object]`. Read `message.id` and `message.body`.
+- **A closed ticket takes no reply.** The page hides its reply form, and the API answers `422` with the error under `body` (`This ticket is closed. Reopen it to reply.`). Reopen it first (`PATCH …/reopen`). Rating it is the other way round: only a closed ticket can be rated, once.
+- **Closing twice is fine, reopening twice is not.** Closing a ticket that is closed answers `200` with a `message` saying so; reopening one that is open answers `422` with the error under `status`.
+- **A report is one per account.** Reporting a comment again, with another reason, is `201` again and replaces the first report; if a moderator had dismissed it, it goes back to waiting. Your own comment cannot be reported (`403`), and neither can anything by an account whose email address is not verified.
 
 - **A comment needs a `captcha_token`.** The field is required, and for a key it can be any text: the check against the page's own token is skipped when there is no session, which is the case for a key. Send something. A forum post has no such field.
 - **The slug of a new thread is not the title's.** A random ending is added (`from-the-api-peT2Du`). Read `slug` from the answer; do not build it.
@@ -142,10 +154,13 @@ Errors are JSON, with `Accept: application/json`, and always have a `message`. M
 | `401` | No key, or one that is wrong, expired or revoked | `{"message":"Unauthenticated."}` |
 | `403` | The key lacks the scope | `{"message":"This API key does not have the \"polls:vote\" scope.","scope":"polls:vote"}` |
 | `403` | The key's owner may not do it (a policy, or the staff role the moderation calls need) | `message` |
+| `409` | The call cannot be done in the state the record is in; a vote in a poll you have already voted in | `{"message":"You have already voted in this poll."}` |
 | `404` | No such record or address, or the section is switched off | `{"message":"No query results for model [App\\Models\\Blog] nope"}` |
 | `405` | Wrong method | `{"message":"The DELETE method is not supported for route api/v1/blogs. Supported methods: GET, HEAD."}` |
 | `422` | The request was refused | `{"message":"…","errors":{"email":["…"]}}`, one list for each field |
 | `429` | A limit ([below](#limits)) | `message`, and `Retry-After` in seconds |
+
+A refusal the code gave no words for (a record that is not shown to you, an action a policy does not allow) says what the site says for its status: `Your account cannot do that.` for a `403`, `That is no longer there. It may have been removed.` for a `404`. It used to be an empty `message`.
 
 With `APP_DEBUG=true` every error also carries `exception`, `file`, `line` and the whole `trace`. Production must have it `false` ([configuration.md](configuration.md)).
 
