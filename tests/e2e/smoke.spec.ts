@@ -85,6 +85,26 @@ async function signInFromAnotherBrowser(browser: Browser, baseURL: string | unde
     return other;
 }
 
+/** A ticket the signed-in member opens through the form, left open on the ticket's own page. */
+async function openTicketPage(page: Page, subject: string): Promise<void> {
+    await page.goto('/support');
+    await page.getByLabel('Subject').fill(subject);
+    await page.getByPlaceholder('Describe your issue...').fill('Something to look at.');
+    await page.getByRole('button', { name: 'Submit Ticket' }).click();
+    await expect(page.getByLabel('Subject')).toHaveValue('');
+    await page.getByRole('button', { name: `Actions for ticket ${subject}` }).click();
+    await page.getByRole('menuitem', { name: 'View Ticket' }).click();
+    await expect(page).toHaveURL(/\/support\/tickets\/\d+$/);
+}
+
+/** Closes a ticket from the support list, as the member does. */
+async function closeTicketFromList(page: Page, subject: string): Promise<void> {
+    await page.goto('/support');
+    await page.getByRole('button', { name: `Actions for ticket ${subject}` }).click();
+    await page.getByRole('menuitem', { name: 'Close Ticket' }).click();
+    await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Ticket closed.' })).toBeVisible();
+}
+
 /** Waits until the page has drawn what it had been given, before something is counted: a second notice would be drawn with the first. */
 async function drawn(page: Page): Promise<void> {
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -944,6 +964,55 @@ test.describe('members', () => {
         // The form is emptied only when the ticket was saved, and the ticket is then in the list.
         await expect(page.getByLabel('Subject')).toHaveValue('');
         await expect(page.getByText(subject).first()).toBeVisible();
+    });
+
+    test('a reply to a ticket that was closed in another window is refused, and the page says so', async ({ page, browser, baseURL }) => {
+        const subject = unique('Closed elsewhere');
+
+        await signIn(page, member.email);
+        await openTicketPage(page, subject);
+        await page.getByLabel('Reply to support').fill('One more question.');
+
+        // The same member closes the ticket in another window. This page still shows the reply form.
+        const other = await signInFromAnotherBrowser(browser, baseURL, member.email);
+        await closeTicketFromList(other, subject);
+
+        // The server refuses a reply to a closed ticket under `body`; the page now shows the ticket closed and no form, so there is nothing
+        // to put that under and it is said in a notice.
+        await page.getByRole('button', { name: 'Send message' }).click();
+        const notice = page.locator('[data-sonner-toast]').filter({ hasText: 'This ticket is closed. Reopen it to reply.' });
+        await expect(notice).toBeVisible();
+        await drawn(page);
+        await expect(notice).toHaveCount(1);
+        await expect(page.getByLabel('Reply to support')).toHaveCount(0);
+        await other.context().close();
+    });
+
+    test('a rating for a ticket that was rated in another window is refused, and the page says so', async ({ page, browser, baseURL }) => {
+        const subject = unique('Rated elsewhere');
+
+        await signIn(page, member.email);
+        await openTicketPage(page, subject);
+        const ticketUrl = page.url();
+
+        const other = await signInFromAnotherBrowser(browser, baseURL, member.email);
+        await closeTicketFromList(other, subject);
+
+        // Both windows now show the closed ticket with its rating form; the other one rates it.
+        await page.reload();
+        await other.goto(ticketUrl);
+        await other.getByRole('button', { name: '5', exact: true }).click();
+        await other.getByRole('button', { name: 'Submit rating' }).click();
+        await expect(other.locator('[data-sonner-toast]').filter({ hasText: 'Thanks for sharing your feedback.' })).toBeVisible();
+
+        // This window rates it too: refused under `rating`, and the rating form is replaced by the rating that was given.
+        await page.getByRole('button', { name: '4', exact: true }).click();
+        await page.getByRole('button', { name: 'Submit rating' }).click();
+        const notice = page.locator('[data-sonner-toast]').filter({ hasText: 'This ticket has already been rated.' });
+        await expect(notice).toBeVisible();
+        await drawn(page);
+        await expect(notice).toHaveCount(1);
+        await other.context().close();
     });
 
     test('a member turns on a Discord notification, saves, and the page shows it kept', async ({ page }) => {

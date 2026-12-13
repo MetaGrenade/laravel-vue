@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import Button from '@/components/ui/button/Button.vue';
 import { Textarea } from '@/components/ui/textarea';
 import InputError from '@/components/InputError.vue';
+import { toastRefusal } from '@/lib/flashToast';
 import { useUserTimezone } from '@/composables/useUserTimezone';
 import Input from '@/components/ui/input/Input.vue';
 import { Paperclip } from '@lucide/vue';
@@ -165,6 +166,10 @@ const submitReply = () => {
             replyForm.reset('body', 'attachments');
             resetAttachmentsInput();
         },
+        // The ticket may have been closed in another window: the page that comes back has no reply form to show the refusal under.
+        onError: (errors) => {
+            if (!props.canReply) toastRefusal(errors);
+        },
         onFinish: () => {
             replyForm.transform((data) => ({ ...data }));
         },
@@ -194,6 +199,10 @@ const submitRating = () => {
         preserveScroll: true,
         onSuccess: () => {
             ratingForm.reset('rating');
+        },
+        // The ticket may have been rated, or reopened, in another window: the page that comes back has no rating form left to show it under.
+        onError: (errors) => {
+            if (!props.canRate) toastRefusal(errors);
         },
     });
 };
