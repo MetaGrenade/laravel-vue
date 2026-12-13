@@ -271,9 +271,13 @@ class Specification
                             'application/json' => [
                                 'schema' => [
                                     'type' => 'object',
-                                    'required' => ['body'],
+                                    'required' => ['body', 'captcha_token'],
                                     'properties' => [
                                         'body' => ['type' => 'string', 'maxLength' => 2000],
+                                        'captcha_token' => [
+                                            'type' => 'string',
+                                            'description' => 'Required, but for a key it can be any text: the check against the page\'s own token is skipped when there is no session.',
+                                        ],
                                     ],
                                 ],
                             ],

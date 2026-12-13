@@ -81,6 +81,7 @@ return [
     'support' => [
         'picture_unsaved' => 'That picture could not be saved. Try again.',
         'already_open' => 'This ticket is already open.',
+        'closed_reply' => 'This ticket is closed. Reopen it to reply.',
         'rate_after_closed' => 'You can only rate a ticket after it has been closed.',
         'already_rated' => 'This ticket has already been rated.',
         'not_an_agent' => 'Only somebody who can open support tickets can be given them.',

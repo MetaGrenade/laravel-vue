@@ -450,6 +450,12 @@ Tags are still taken out of a direct message, a bio, a signature and a link's la
 
 Nothing stored changes. A direct message that was cut when it was sent stays as it was cut: the rest of the text was not kept, so it cannot be brought back, and the member can say it again.
 
+### Replies to a closed ticket
+
+A closed ticket has no reply form on its page, but the server took a reply anyway: from the API, or from a page left open in another tab after the ticket was closed. The message was saved on a ticket that stayed closed, so it was not among the open or pending tickets that agents work through, while the agent and the team of the ticket were mailed about it: a member could write to the desk and be answered by nobody.
+
+A reply to a closed ticket is refused now, on the site and over the API, with `This ticket is closed. Reopen it to reply.` under the `body` field (`422` for a client); the member reopens the ticket first, which the page and `PATCH /api/v1/support/tickets/{ticket}/reopen` already allowed. Messages that were saved on closed tickets before stay where they are: they are in the ticket's thread, and nothing is reopened for them. To find them, look for a ticket that is closed and whose last message is from its owner.
+
 ## What changes for the people who run the site
 
 Behaviour that was different in an earlier build and is different now. The CHANGELOG has the reasons.
@@ -535,6 +541,8 @@ Behaviour that was different in an earlier build and is different now. The CHANG
 | **New colours, type and logo.** | The interface, the logo and every icon in `public/` follow the MetaForger design. | If you changed any of them, read [theming.md](theming.md) before you check out the new code. |
 | **A member a support ticket was given to stops getting mail about it.** | A ticket's agent and its team's members are mailed an excerpt of each reply, with a link into the admin area, only if they are agents now (an administrator, or anybody who holds `support.acp.view`). A ticket given to an ordinary member before only agents could be chosen, or to an agent who has since lost the permission, no longer tells them. The member who wrote to the desk is told as before. | Nothing. A person who should get these mails has to hold `support.acp.view`: [support-assignment.md](support-assignment.md#who-can-be-given-a-ticket). |
 | **The first post of a forum thread is limited to 5,000 characters.** | A reply and an edit of any post already were, and the opening post of a new thread was not, so a long one could be made and then not be edited without cutting it. A new thread, on the site and through the API, is refused with a message when its first post is longer (`422` for a client). A thread that already has a longer first post is not changed. | Nothing. If members write long guides, tell them to put the rest in a reply ([Text that was longer than its column](#text-that-was-longer-than-its-column)). |
+| **A client that replied to a closed ticket gets `422`.** | A closed ticket takes no reply on the site or over the API, as its page always showed ([Replies to a closed ticket](#replies-to-a-closed-ticket)). | Have the client reopen the ticket first (`PATCH /api/v1/support/tickets/{ticket}/reopen`). |
+| **A refusal from the API has words in `message`.** | A `403` or `404` the code gave no text for answered `{"message":""}`; it says what the site says for its status now. | Nothing, unless a client treated an empty `message` as a sign of this kind of refusal. |
 
 ## If you changed the code
 
