@@ -502,7 +502,7 @@ A release candidate is cut only when every box is checked.
 - [x] Search works with Meilisearch and falls back cleanly without it. *The `search` job runs the live suite against Meilisearch 1.12; `GlobalSearchMeilisearchFallbackTest` is the fall back to the database when it cannot be reached.*
 
 **Security**
-- [ ] All items in section 4.2 done; `composer audit` and `npm audit` clean. *Every item in 4.2 is ticked except the optional CAPTCHA, which I propose to move to 1.1 (decision 3 in section 11). `composer audit` is clean, and so is `npm audit --omit=dev --audit-level=high`, which is what CI runs. A plain `npm audit` reports 12 moderate findings (two advisories, in `glob` and `minimatch`, and the packages that use them), all in packages used only to build and test (nothing in the built site). Decision 4 in section 11: does "clean" mean the packages that ship?*
+- [ ] All items in section 4.2 done; `composer audit` and `npm audit` clean. *Every item in 4.2 is ticked except the optional CAPTCHA, which I propose to move to 1.1 (decision 3 in section 11). `composer audit` is clean, and so is `npm audit --omit=dev --audit-level=high`, which is what CI runs. A plain `npm audit` is clean too (0 findings on 12 December, `chore/npm-audit-fix`). A day earlier it reported four, all in the tools that build and test the site and none in the site (`cross-spawn` critical, `ws` high, `glob` and `minimatch` moderate), which the check CI runs cannot see because it leaves those tools out. Decision 4 in section 11 is now about CI: should it look at them too?*
 - [x] Private uploads; authorised downloads. *Section 4.2, first item.*
 - [x] Webhook endpoints verified and idempotent for both providers. *A delivery is kept once and not applied twice, a bad signature is refused, and a stale one too; tests for Stripe and Tebex ([webhooks.md](webhooks.md)). Against a real Tebex store is the M2b box above.*
 
@@ -565,7 +565,7 @@ This is a recommendation, not legal advice; have a lawyer review it if the licen
 1. ~~**Copyright holder line** in `LICENSE.md`~~ **Done**: it names Dead Pixel Labs, LLC (contact@deadpixellabs.com).
 2. **When to set up the Tebex store** (for M2b). Nothing is needed before then.
 3. **The optional CAPTCHA** (section 4.2): move it to 1.1? It was never a gate; registration is rate limited (`throttle:auth`), there is no contact form to protect, and a CAPTCHA provider is a choice (and a privacy note) of its own.
-4. **What "`npm audit` clean" means** (section 10): the packages that ship (what CI checks, clean today), or every package including the build and test tools (12 moderate findings, none in the built site)?
+4. **What "`npm audit` clean" means** (section 10): the packages that ship (what CI checks), or every package including the build and test tools (clean today, but four findings in them, one of them critical, went unseen by CI until a plain `npm audit` was run by hand on 12 December; the weekly `security` job could run the plain one)?
 5. **Queue-backed webhook processing** (section 5.2): reword the target for 1.0 to say that the delivery is kept once and applied in one transaction in the request, and that queueing it is a 1.1 option, or build it now? I would reword it: it keeps the idempotency simple, the provider retries a failure, and a queue between the provider and the order would add a way for a paid order to wait.
 
 ---
