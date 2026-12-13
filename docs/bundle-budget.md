@@ -14,13 +14,15 @@ Sizes are **gzipped bytes**, which is what every host can send (brotli is smalle
 
 | Number | What it is | Now | Allowed |
 |---|---|---|---|
-| JavaScript every page loads | The app entry and everything it imports statically | 101,205 | 112,000 |
-| Stylesheet every page loads | `resources/css/app.css` | 26,463 | 29,500 |
-| Largest script | Any one script the build makes, loaded at once or on demand, apart from one that [has a limit of its own](#a-script-that-is-allowed-more) | 140,533 | 155,000 |
-| The typical page | What the middle page of the 136 adds to the first two (its own chunk, its stylesheet, the chunks it shares with other pages such as the layout), counted once | 81,365 | 89,500 |
+| JavaScript every page loads | The app entry and everything it imports statically | 100,981 | 112,000 |
+| Stylesheet every page loads | `resources/css/app.css` | 26,124 | 29,500 |
+| Largest script | Any one script the build makes, loaded at once or on demand, apart from one that [has a limit of its own](#a-script-that-is-allowed-more) | 140,588 | 155,000 |
+| The typical page | What the middle page of the 137 adds to the first two (its own chunk, its stylesheet, the chunks it shares with other pages such as the layout), counted once | 83,109 | 89,500 |
 | Any one page | The same for each page | 110,000 or its own limit | |
 
-Pages are loaded on demand, so a heavy library that one page uses costs that page and no other. A first visit to the home page is the 127,668 every page loads plus the 99,309 `Welcome.vue` adds: about 227 kB needed before it appears (a signed-in user's browser also prefetches the rest of the build, see the end of this page, and a visitor's does not).
+*Now* is what a clean build of `main` weighed on 2026-12-13 (commit `e7aaaff2`, `npm run build` with no Pusher key). It is a snapshot and moves with every change; `npm run bundle:check` prints today's numbers for your build, and CI prints them on every run. The stylesheet is built from the project's own files only (`StylesheetSourcesTest` fails on an `@source` line that points into `storage/`), so a checkout where the site and its tests have run builds the same CSS as a clean one. It did not: the compiled Blade views Laravel keeps in `storage/framework/views` were read too, and added about 3 kB gzipped (29,119 against 26,124 bytes) from classes of the framework's own error pages and mail templates that no page of the site uses.
+
+Pages are loaded on demand, so a heavy library that one page uses costs that page and no other. A first visit to the home page is the 127,105 every page loads plus the 104,665 `Welcome.vue` adds: about 232 kB needed before it appears (a signed-in user's browser also prefetches the rest of the build, see the end of this page, and a visitor's does not).
 
 The typical page is there because a change to the layout or a shared component makes every page heavier by a little, and no page is then over its own limit. The middle page moves when that happens and does not when one page grows.
 
@@ -48,7 +50,7 @@ A script's limit is under `chunk.overrides` in the same file, named as the build
 
 ### The editor on the thread page
 
-`ForumThreadView.vue` used to be the first row, at 252,000: it imported the rich-text editor outright, so the page itself needed 141 kB for a reply box a guest never sees. It now draws the editor with `LazyRichTextEditor` (in `resources/js/components/editor/`), which downloads the code the first time the reply box or the edit dialog is drawn. Until it arrives, a stand-in with the editor's id and height holds the place (so nothing jumps and the "quote" button has somewhere to scroll), and if the code cannot be fetched (a tab opened before a deploy, no connection) the box says so and asks for a reload. The page adds 89,824 instead of 229,000 and no longer has a limit of its own. A reader who cannot reply, a locked thread and a guest never draw the editor. What the page puts in the box before the editor exists is kept (the "quote" button works while the editor is still downloading): the editor takes up the page's text when it is drawn and, if the member has a saved draft, puts the draft first and that text after it, as the button does on an editor that is already drawn.
+`ForumThreadView.vue` used to be the first row, at 252,000: it imported the rich-text editor outright, so the page itself needed 141 kB for a reply box a guest never sees. It now draws the editor with `LazyRichTextEditor` (in `resources/js/components/editor/`), which downloads the code the first time the reply box or the edit dialog is drawn. Until it arrives, a stand-in with the editor's id and height holds the place (so nothing jumps and the "quote" button has somewhere to scroll), and if the code cannot be fetched (a tab opened before a deploy, no connection) the box says so and asks for a reload. The page adds 91,117 instead of 229,000 and no longer has a limit of its own. A reader who cannot reply, a locked thread and a guest never draw the editor. What the page puts in the box before the editor exists is kept (the "quote" button works while the editor is still downloading): the editor takes up the page's text when it is drawn and, if the member has a saved draft, puts the draft first and that text after it, as the button does on an editor that is already drawn.
 
 `ForumThreadCreate.vue` still imports the editor itself: the page exists to write in it, so waiting for the code would only delay the page.
 
