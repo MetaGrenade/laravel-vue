@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\SupportAgent;
 use App\Support\Http\RequestText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -37,7 +38,8 @@ class UpdateSupportTeamRequest extends FormRequest
                 'max:255',
                 Rule::unique('support_teams', 'name')->ignore($this->route('team')),
             ],
-            'member_ids' => ['array'],
+            // Who is in the team already stays, whatever they can do today; only who is added has to be an agent.
+            'member_ids' => ['array', new SupportAgent($this->route('team')?->members()->pluck('users.id')->all() ?? [])],
             'member_ids.*' => ['integer', 'exists:users,id'],
         ];
     }

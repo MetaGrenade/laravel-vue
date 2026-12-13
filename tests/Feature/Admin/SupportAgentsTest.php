@@ -8,9 +8,11 @@ use App\Models\SupportTicket;
 use App\Models\SupportTicketCategory;
 use App\Models\User;
 use App\Support\SupportAgents;
+use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -274,5 +276,118 @@ class SupportAgentsTest extends TestCase
         // Another ticket is not about them.
         $other = $this->actingAs($this->admin)->get(route('acp.support.tickets.show', $this->ticket()));
         $this->assertEqualsCanonicalizing($this->agentIds(), $this->idsOf($other, 'assignableAgents'));
+    }
+
+    /**
+     * Every way of writing a member's number that the `integer` rule takes and the database reads as that member, as the JSON literal that is
+     * sent (a float cannot be sent any other way: `json_encode(12.0)` is `12`).
+     *
+     * @return array<string, array{Closure(int): string}>
+     */
+    public static function waysOfWritingAMembersNumber(): array
+    {
+        return [
+            'a plus sign' => [fn (int $id) => '"+'.$id.'"'],
+            'a number with a point' => [fn (int $id) => $id.'.0'],
+            'a number with a space before it' => [fn (int $id) => '" '.$id.'"'],
+            'a number with a space after it' => [fn (int $id) => '"'.$id.' "'],
+            'a number with a line after it' => [fn (int $id) => '"'.$id.'\n"'],
+        ];
+    }
+
+    private function putAssignee(string $route, SupportTicket $ticket, string $jsonLiteral): TestResponse
+    {
+        return $this->call('PUT', route($route, $ticket), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], '{"assigned_to":'.$jsonLiteral.'}');
+    }
+
+    #[Test]
+    #[DataProvider('waysOfWritingAMembersNumber')]
+    public function a_member_is_not_given_a_ticket_by_writing_their_number_another_way(Closure $written): void
+    {
+        $ticket = $this->ticket();
+
+        foreach (['acp.support.tickets.assign', 'acp.support.tickets.update'] as $route) {
+            $this->actingAs($this->admin);
+
+            foreach ([$this->member, $this->replier, $this->blogger] as $notAnAgent) {
+                $this->putAssignee($route, $ticket, $written($notAnAgent->id))->assertStatus(422)->assertJsonValidationErrors('assigned_to');
+                $this->assertNull($ticket->fresh()->assigned_to, $route);
+            }
+
+            // An agent is the one they are whichever way their number is written, and is kept as that number.
+            foreach ([$this->adminAgent, $this->roleAgent, $this->directAgent] as $agent) {
+                $this->putAssignee($route, $ticket, $written($agent->id))->assertRedirect();
+                $this->assertSame($agent->id, $ticket->fresh()->assigned_to, $route);
+            }
+
+            $ticket->forceFill(['assigned_to' => null])->save();
+        }
+    }
+
+    #[Test]
+    public function true_is_the_member_with_the_number_one_to_the_integer_rule_and_is_checked_as_that_member(): void
+    {
+        // The first member made is the number 1. Here they are nobody who can open tickets, and the one who gives the ticket is somebody else.
+        $this->assertSame(1, $this->admin->id);
+        $this->admin->removeRole('admin');
+        $ticket = $this->ticket();
+        $this->actingAs($this->adminAgent);
+
+        foreach (['acp.support.tickets.assign', 'acp.support.tickets.update'] as $route) {
+            $this->putAssignee($route, $ticket, 'true')->assertStatus(422)->assertJsonValidationErrors('assigned_to');
+            $this->assertNull($ticket->fresh()->assigned_to, $route);
+        }
+
+        // Written as the number, they are refused the same.
+        $this->putAssignee('acp.support.tickets.assign', $ticket, '1')->assertStatus(422)->assertJsonValidationErrors('assigned_to');
+
+        // And as an agent they are whom they are.
+        $this->admin->assignRole('admin');
+        $this->putAssignee('acp.support.tickets.assign', $ticket, 'true')->assertRedirect();
+        $this->assertSame(1, $ticket->fresh()->assigned_to);
+    }
+
+    #[Test]
+    public function a_team_is_made_of_agents_and_nobody_else_and_keeps_those_it_has(): void
+    {
+        $refused = __('forms.support.not_an_agent');
+        $this->actingAs($this->admin);
+
+        // A new team: every one of them has to be an agent, and the whole list is refused if one is not, under the name of the field.
+        foreach ([[$this->member->id], [$this->roleAgent->id, $this->member->id], ['+'.$this->member->id], [$this->replier->id]] as $memberIds) {
+            $this->post(route('acp.support.teams.store'), ['name' => 'Alpha', 'member_ids' => $memberIds])->assertSessionHasErrors(['member_ids' => $refused]);
+            $this->assertSame(0, SupportTeam::query()->count());
+        }
+
+        $this->post(route('acp.support.teams.store'), ['name' => 'Alpha', 'member_ids' => [$this->roleAgent->id, $this->directAgent->id]])->assertSessionHasNoErrors();
+        $team = SupportTeam::query()->sole();
+        $this->assertEqualsCanonicalizing([$this->roleAgent->id, $this->directAgent->id], $team->members()->pluck('users.id')->all());
+
+        // Nor can somebody who is not one be added by editing it.
+        foreach ([$this->member->id, '+'.$this->member->id, $this->replier->id] as $notAnAgent) {
+            $this->put(route('acp.support.teams.update', $team), ['name' => 'Alpha', 'member_ids' => [$this->roleAgent->id, $this->directAgent->id, $notAnAgent]])
+                ->assertSessionHasErrors(['member_ids' => $refused]);
+            $this->assertEqualsCanonicalizing([$this->roleAgent->id, $this->directAgent->id], $team->members()->pluck('users.id')->all());
+        }
+
+        // One of them stops being an agent. The edit page sends the members back with every save, so the team keeps them...
+        $this->roleAgent->removeRole('editor');
+        $this->put(route('acp.support.teams.update', $team), ['name' => 'Alpha again', 'member_ids' => [$this->roleAgent->id, $this->directAgent->id, $this->adminAgent->id]])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Alpha again', $team->fresh()->name);
+        $this->assertEqualsCanonicalizing([$this->roleAgent->id, $this->directAgent->id, $this->adminAgent->id], $team->members()->pluck('users.id')->all());
+
+        // ...and they can be taken off.
+        $this->put(route('acp.support.teams.update', $team), ['name' => 'Alpha again', 'member_ids' => [$this->directAgent->id, $this->adminAgent->id]])->assertSessionHasNoErrors();
+        $this->assertEqualsCanonicalizing([$this->directAgent->id, $this->adminAgent->id], $team->members()->pluck('users.id')->all());
+
+        // Somebody who has been taken off is not one to put back. Another team that never had them is not one they can be put on either.
+        $this->put(route('acp.support.teams.update', $team), ['name' => 'Alpha again', 'member_ids' => [$this->directAgent->id, $this->roleAgent->id]])
+            ->assertSessionHasErrors(['member_ids' => $refused]);
+        $this->assertEqualsCanonicalizing([$this->directAgent->id, $this->adminAgent->id], $team->members()->pluck('users.id')->all());
+
+        $other = SupportTeam::query()->create(['name' => 'Beta']);
+        $this->put(route('acp.support.teams.update', $other), ['name' => 'Beta', 'member_ids' => [$this->roleAgent->id]])->assertSessionHasErrors(['member_ids' => $refused]);
+        $this->assertSame(0, $other->members()->count());
     }
 }

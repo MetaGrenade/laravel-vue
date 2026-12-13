@@ -56,4 +56,15 @@ final class SupportAgents
     {
         return self::query()->whereKey($id)->exists();
     }
+
+    /**
+     * Which of these members are agents, in one query.
+     *
+     * @param  list<int>  $ids
+     * @return list<int>
+     */
+    public static function among(array $ids): array
+    {
+        return self::query()->whereKey($ids)->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+    }
 }
