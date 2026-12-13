@@ -366,6 +366,7 @@ class Specification
             '/v1/blogs/{slug}/comments/{comment}/react' => [
                 'post' => [
                     'summary' => 'React to a blog comment',
+                    'description' => 'Only an approved comment can be reacted to; any other is not found. The same reaction again changes nothing.',
                     'tags' => ['Blog Comments'],
                     'security' => [['sanctum' => []]],
                     'parameters' => [

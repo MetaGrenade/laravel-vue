@@ -69,7 +69,7 @@ curl -X POST https://your-site/api/v1/blogs/a-first-post/comments \
 | `POST` | `/api/v1/blogs/{blog}/comments` | `blog:write` | blog | Write a comment. Needs a `captcha_token` ([below](#things-that-surprise-people)). |
 | `PATCH` | `/api/v1/blogs/{blog}/comments/{comment}` | `blog:write` | blog | Edit a comment. |
 | `DELETE` | `/api/v1/blogs/{blog}/comments/{comment}` | `blog:write` | blog | Delete a comment. |
-| `POST` | `/api/v1/blogs/{blog}/comments/{comment}/react` | `blog:write` | blog | Like or dislike a comment. |
+| `POST` | `/api/v1/blogs/{blog}/comments/{comment}/react` | `blog:write` | blog | Like or dislike a comment (`reaction` is `like`, `dislike`, or `none` to take it back). A comment that is not approved is not found (`404`), as it is not in the list. |
 | `POST` | `/api/v1/blogs/{blog}/comments/{comment}/report` | `blog:write` | blog | Report a comment to the moderators (`reason_category` is required). |
 | `POST` | `/api/v1/blogs/{blog}/comments/subscriptions` | `blog:write` | blog | Follow the comments of a post. |
 | `DELETE` | `/api/v1/blogs/{blog}/comments/subscriptions` | `blog:write` | blog | Stop following them. |
