@@ -327,11 +327,17 @@ class SupportAgentsTest extends TestCase
     #[Test]
     public function true_is_the_member_with_the_number_one_to_the_integer_rule_and_is_checked_as_that_member(): void
     {
-        // The first member made is the number 1. Here they are nobody who can open tickets, and the one who gives the ticket is somebody else.
-        $this->assertSame(1, $this->admin->id);
-        $this->admin->removeRole('admin');
+        // The member with the number 1 is nobody who can open tickets, and the one who gives the ticket is somebody else. (Not "the first member
+        // made": SQLite starts every test at 1, but MySQL and PostgreSQL go on counting from the tests before.)
+        $one = User::query()->find(1) ?? User::factory()->create(['id' => 1]);
+        $one->syncRoles([]);
+        $one->syncPermissions([]);
+        $this->assertFalse(SupportAgents::is(1));
+
+        $actor = User::factory()->create();
+        $actor->assignRole('admin');
         $ticket = $this->ticket();
-        $this->actingAs($this->adminAgent);
+        $this->actingAs($actor);
 
         foreach (['acp.support.tickets.assign', 'acp.support.tickets.update'] as $route) {
             $this->putAssignee($route, $ticket, 'true')->assertStatus(422)->assertJsonValidationErrors('assigned_to');
@@ -342,7 +348,7 @@ class SupportAgentsTest extends TestCase
         $this->putAssignee('acp.support.tickets.assign', $ticket, '1')->assertStatus(422)->assertJsonValidationErrors('assigned_to');
 
         // And as an agent they are whom they are.
-        $this->admin->assignRole('admin');
+        $one->assignRole('admin');
         $this->putAssignee('acp.support.tickets.assign', $ticket, 'true')->assertRedirect();
         $this->assertSame(1, $ticket->fresh()->assigned_to);
     }
