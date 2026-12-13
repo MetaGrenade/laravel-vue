@@ -19,7 +19,8 @@ void createInertiaApp({
         initializeZiggyRouteSync(page.props.ziggy?.group);
     },
     progress: {
-        color: '#6366f1',
+        // The page-loading bar. A token, so a rebrand of --primary reaches it (it is a rule inside a <style> the library writes, which takes var()).
+        color: 'hsl(var(--primary))',
         delay: 150,
     },
 }).then(() => initializeFlashToast(initialFlash));
