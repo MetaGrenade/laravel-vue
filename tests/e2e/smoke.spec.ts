@@ -411,6 +411,20 @@ test.describe('accounts', () => {
         await expect(page.getByText('Invalid signature')).toHaveCount(0);
     });
 
+    test('a reset link that no longer works says so on the reset page and offers a new one', async ({ page }) => {
+        // A token the site never made is what a link used a second time, or one that ran out, is to it: refused the same way.
+        await page.goto(`/reset-password/not-a-link-the-site-made?email=${encodeURIComponent(member.email)}`);
+        await page.getByLabel('Password', { exact: true }).fill('a-Better-pass-9');
+        await page.getByLabel('Confirm password').fill('a-Better-pass-9');
+        await page.getByRole('button', { name: 'Reset password' }).click();
+
+        await expect(page.getByText('This reset link has expired or has already been used.')).toBeVisible();
+        await expect(page.getByText('This password reset token is invalid.')).toHaveCount(0);
+
+        await page.getByRole('link', { name: 'Ask for a new link' }).click();
+        await expect(page).toHaveURL(/\/forgot-password$/);
+    });
+
     test('a member signs in, sees the dashboard and signs out', async ({ page }) => {
         await signIn(page, member.email);
         await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();

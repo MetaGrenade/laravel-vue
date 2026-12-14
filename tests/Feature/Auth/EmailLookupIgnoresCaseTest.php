@@ -195,7 +195,8 @@ class EmailLookupIgnoresCaseTest extends TestCase
             'email' => 'GRACE@example.com',
             'password' => self::PASSWORD,
             'password_confirmation' => self::PASSWORD,
-        ])->assertSessionHasErrors('email');
+            // Refused as a link that does not work (the answer is the same whether or not the address has an account).
+        ])->assertSessionHasErrors('token');
 
         $this->assertTrue(Hash::check('the-old-password-1', $ada->fresh()->password));
         $this->assertTrue(Hash::check('the-old-password-2', $grace->fresh()->password));

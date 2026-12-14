@@ -62,6 +62,14 @@ class NewPasswordController extends Controller
             return to_route('login')->with('status', __($status));
         }
 
+        // A link that was used already, that ran out, that was changed or that names nobody is one answer, under the token and not the
+        // address (which the page shows and cannot be edited), and it does not say whether an account has the address.
+        if (in_array($status, [Password::INVALID_TOKEN, Password::INVALID_USER], true)) {
+            throw ValidationException::withMessages([
+                'token' => [__('passwords.token')],
+            ]);
+        }
+
         throw ValidationException::withMessages([
             'email' => [__($status)],
         ]);

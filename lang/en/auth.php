@@ -70,6 +70,7 @@ return [
         'title' => 'Reset password',
         'description' => 'Please enter your new password below',
         'submit' => 'Reset password',
+        'ask_again' => 'Ask for a new link',
     ],
 
     'confirm_password' => [
