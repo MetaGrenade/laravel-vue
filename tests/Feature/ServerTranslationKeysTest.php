@@ -86,7 +86,8 @@ class ServerTranslationKeysTest extends TestCase
             $framework = require base_path("vendor/laravel/framework/src/Illuminate/Translation/lang/en/{$group}.php");
             $ours = require lang_path("en/{$group}.php");
 
-            $keys = array_filter(array_keys(Arr::dot($framework)), fn (string $key) => ! str_starts_with($key, 'custom.'));
+            // What `custom` and `attributes` hold is the app's to say (the framework's are an example and an empty list), so they are not copied.
+            $keys = array_filter(array_keys(Arr::dot($framework)), fn (string $key) => ! str_starts_with($key, 'custom.') && $key !== 'attributes');
 
             foreach (array_diff($keys, array_keys(Arr::dot($ours))) as $key) {
                 $missing[] = "{$group}.{$key}";
