@@ -21,6 +21,11 @@ return [
         '429' => 'Wait a moment, then try again.',
         '500' => 'Something went wrong on our side. Try again in a moment.',
         '503' => 'The site is briefly unavailable. Try again in a moment.',
+        // The statuses below are not in ErrorPages::STATUSES: only the standalone page (views/errors/status.blade.php) says them.
+        '400' => 'That request could not be understood. Go back and try again.',
+        '405' => 'This address cannot be opened this way.',
+        '410' => 'This link has expired or is no longer available.',
+        '413' => 'What was sent is too large. Send less and try again.',
         'default' => 'Go back and try again.',
     ],
     // What a notice says when something somebody did (a form, a button) was refused: they stay on the page they were on.

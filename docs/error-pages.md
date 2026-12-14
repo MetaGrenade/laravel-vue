@@ -15,7 +15,7 @@ The Inertia client cannot show the standalone page as a page: when a visit is an
 
 ## Which statuses
 
-`App\Support\Errors\ErrorPages::STATUSES`: 401, 402, 403, 404, 419, 429, 500 and 503. They are the ones that have words in `lang/en/errors.php`, and a test fails when a status is added to the list without them. Anything else (405, 418 and so on) is left as it was. A 413 is not in the list because it is answered before the site starts: [below](#a-request-that-was-too-large).
+`App\Support\Errors\ErrorPages::STATUSES`: 401, 402, 403, 404, 419, 429, 500 and 503. They are the ones that have words in `lang/en/errors.php`, and a test fails when a status is added to the list without them. Anything else (405, 418 and so on) is left as it was for a visit inside the app; a full page load of one has its own page, [below](#a-status-with-no-view-of-its-own). A 413 is not in the list because it is answered before the site starts: [below](#a-request-that-was-too-large).
 
 A 500 while `APP_DEBUG` is on is also left as it was: it is Laravel's own page with the exception on it, which is what a developer came for. With debugging off, the page says only that something went wrong. What went wrong is in the log, never on the page.
 
@@ -71,6 +71,16 @@ The `flash` prop is sent with every answer, a visit for a part of a page (`only`
 
 A form with mistakes is not an error: validation answers with a redirect and the errors, as before. And when there is no session (an action at an address no route has) there is nowhere to leave a notice, so the answer is left as it was.
 
+## A status with no view of its own
+
+Laravel has a view for 401, 402, 403, 404, 419, 429, 500 and 503. For any other status it falls back to `errors::4xx` or `errors::5xx`, and if there is none, to Symfony's last resort: an unstyled "Oops! An Error Occurred", with "Something is broken. Please let us know what you were doing when this error occurred", no way back to the site and a heading that blames it. A link in an email to a data export that has since expired (410), a bookmark of an address that only takes a form (405, `/logout` typed in the address bar) and a request the server cannot read (400) all got it.
+
+`resources/views/errors/4xx.blade.php` and `5xx.blade.php` are those fallbacks, and both are `status.blade.php`: the standalone page, with the status as its code, the status's own name as the `<title>` ("Gone", "Method Not Allowed"), the hint `errors.hints.<status>` as its heading, and the way home. `errors.hints.default` ("Go back and try again.") is the heading for a status that has no hint of its own; 400, 405, 410 and 413 have one.
+
+Under the heading goes the explanation the code that refused gave, `abort(410, 'This copy of your data has expired. Request a new one on the Privacy settings page.')`, and only that: a message that came from the framework (`The GET method is not supported for route logout. Supported methods: POST.`, `Invalid Host header`) is for a developer and is left out. The rule is that the exception is a plain `HttpException`, which is what `abort()` throws for a status that has no exception class of its own. The headers of the exception (`Allow` on a 405) are kept.
+
+A visit inside the app that gets one of these is still answered as before: the Inertia client puts the framework's page in a dialog, which is what [what is not covered](#what-is-not-covered) says. Every link to a download in the app is a plain link, so the person is on the standalone page.
+
 ## Adding a status, or changing the words
 
 1. Add the status to `ErrorPages::STATUSES`.
@@ -88,7 +98,7 @@ A file that is over `upload_max_filesize` but a request that is under `post_max_
 
 ## What is not covered
 
-- A request that no route matches and is not a GET (a POST to a wrong address, a 405) is left as it was, so the Inertia client shows its dialog. Nothing in the app sends one.
+- A request that no route matches and is not a GET (a POST to a wrong address, a 405), and a 410 or 400 for a visit inside the app, are left as they were, so the Inertia client shows its dialog. Nothing in the app sends one: the links that can be answered with a 410 (a data export, a purchased file) are plain links, and a full page load of any of them gets [the standalone page](#a-status-with-no-view-of-its-own).
 - Statuses that proxies and web servers produce (502, 504) never reach Laravel, so they are the server's own pages, and the Inertia client shows them in its dialog. A 413 is the exception, in the browser ([above](#a-request-that-was-too-large)).
 - The standalone page has the plate artwork; the `Error` page is the plain layout. If the two should match, restyle `Error.vue`.
 - The `<title>` of the standalone page ("Not Found") and the `abort()` explanation of a 403 are not in `lang/en/errors.php`: the first is Laravel's own sentence, looked up by its English text in `lang/<code>.json`, which `lang:check` does not read ([i18n.md](i18n.md#what-is-translated-today)), and the second is whatever the code that refused gave.
@@ -96,6 +106,8 @@ A file that is over `upload_max_filesize` but a request that is under `post_max_
 ## Tests
 
 The notice for a 413 is a browser test, because it is made in the browser: the smoke suite sends 3 MB to a site whose PHP takes 2 MB a request (`tests/e2e/serve.mjs` sets both limits, so it is the same on every machine) and looks for the notice, no dialog and the typed reply still in its box; a second test answers the same request with a 418 and looks for the dialog and no "too large" ([smoke suite](e2e-tests.md)).
+
+`tests/Feature/OtherStatusPagesTest.php`: the page for an expired data export (410, with what to do), for an address that only takes a form (405, with its `Allow` header and without the framework's sentence), for the words of an `abort()` against a framework message, for a status that has no words (418, 502), the status as the code of the page, and JSON staying JSON.
 
 `tests/Feature/ErrorPagesTest.php`: the Error page for each case above on routes that fail on purpose and on the real ones (a missing blog post, a refused ACP page), the notice for each method, the debug exception, the fallbacks and the reporting, the standalone page and JSON staying as they were, and maintenance mode. `tests/Feature/Audit/AuditLogTest.php` has the refusal that is recorded as denied.
 

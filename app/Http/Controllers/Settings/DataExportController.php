@@ -51,7 +51,8 @@ class DataExportController extends Controller
         if ($export->hasExpired()) {
             $export->purgeExpiredFile();
 
-            abort(410);
+            // A link in an email or a tab left open: it says what to do, the page behind it being the one that makes a new export.
+            abort(410, 'This copy of your data has expired. Request a new one on the Privacy settings page.');
         }
 
         if (! Storage::disk('local')->exists($export->file_path)) {
