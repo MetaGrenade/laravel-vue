@@ -6,6 +6,7 @@ use App\Models\SupportTicket;
 use App\Models\User;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
 use App\Support\Mail\MailText;
+use App\Support\Mail\SwitchableMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
@@ -75,7 +76,7 @@ class TicketStatusUpdated extends Notification implements ShouldQueue
             ->action(__('mail.support.view_conversation'), $this->conversationUrlFor($notifiable))
             ->line(__('mail.support.thanks'));
 
-        return $mailMessage;
+        return SwitchableMail::mark($mailMessage);
     }
 
     public function toArray(object $notifiable): array

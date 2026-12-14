@@ -6,6 +6,7 @@ use App\Models\Blog;
 use App\Models\BlogComment;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
 use App\Support\Mail\MailText;
+use App\Support\Mail\SwitchableMail;
 use App\Support\Notifications\RecordsForDigest;
 use App\Support\Text\PlainText;
 use Illuminate\Bus\Queueable;
@@ -55,13 +56,15 @@ class BlogCommentPosted extends Notification implements RecordsForDigest, Should
         $url = $this->commentUrl();
         $excerpt = $this->commentExcerpt(200);
 
-        return (new MailMessage)
+        $message = (new MailMessage)
             ->subject($this->notificationTitle())
             ->greeting(MailText::greeting($notifiable))
             ->line(__('mail.blog_comment.line', ['author' => MailText::inline($commentAuthor), 'title' => MailText::inline((string) $this->blog->title)]))
             ->line(MailText::inline($excerpt))
             ->action(__('mail.blog_comment.action'), $url)
             ->line(__('mail.blog_comment.reason'));
+
+        return SwitchableMail::mark($message);
     }
 
     public function toArray(object $notifiable): array

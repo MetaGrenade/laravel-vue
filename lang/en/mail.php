@@ -13,6 +13,9 @@ return [
     'greeting' => 'Hi :name!',
     'greeting_anonymous' => 'Hi there!',
 
+    // The last line of an email that the notification settings can switch off (App\Support\Mail\SwitchableMail).
+    'switch_off' => 'You can change which emails you get in your [notification settings](:url).',
+
     // A moderator's contact line, in the emails about a ban and about a warning.
     'moderation_contact' => 'If you think this was a mistake, contact :contact.',
 

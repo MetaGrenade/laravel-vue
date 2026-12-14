@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
 use App\Support\Forum\PostPages;
 use App\Support\Mail\MailText;
+use App\Support\Mail\SwitchableMail;
 use App\Support\Notifications\RecordsForDigest;
 use App\Support\Text\PlainText;
 use Illuminate\Bus\Queueable;
@@ -54,13 +55,15 @@ class ForumFollowedMemberPosted extends Notification implements RecordsForDigest
     {
         $name = (string) $this->author->nickname;
 
-        return (new MailMessage)
+        $message = (new MailMessage)
             ->subject(__('mail.forum.followed_member_posted.title', ['name' => $name, 'title' => $this->thread->title]))
             ->greeting(MailText::greeting($notifiable))
             ->line(__('mail.forum.followed_member_posted.line', ['name' => MailText::inline($name), 'title' => MailText::inline((string) $this->thread->title)]))
             ->line(MailText::inline(PlainText::excerpt($this->post->body, 200)))
             ->action(__('mail.forum.followed_member_posted.action'), $this->url())
             ->line(__('mail.forum.followed_member_posted.reason', ['name' => MailText::inline($name)]));
+
+        return SwitchableMail::mark($message);
     }
 
     public function toArray(object $notifiable): array
