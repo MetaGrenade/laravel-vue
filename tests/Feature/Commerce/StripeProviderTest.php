@@ -125,8 +125,17 @@ class StripeProviderTest extends TestCase
     {
         $order = $this->orderWithLine('10.00', 1, '10.00');
 
-        $this->provider()->startCheckout($order, $this->context());
-        $this->provider()->startCheckout($order, $this->context());
+        // A placed order holds the instant its checkout ends (orders.expires_at), so asking again brings the same one. It is built once
+        // here for that reason: a context made afresh with now()->addHour() is a different second whenever the clock ticks between two
+        // lines, and Stripe (the fake too) refuses a key that comes back with other parameters. That failed a slow CI run once.
+        $context = $this->context();
+
+        $this->provider()->startCheckout($order, $context);
+
+        // Time moves on before the repeat (a double click, a retry), and the request must not move with it.
+        $this->travel(40)->seconds();
+
+        $this->provider()->startCheckout($order, $context);
 
         $this->assertCount(1, $this->stripe->created, 'a repeated request returns the same session');
         $this->assertSame("order-{$order->public_id}-checkout", $this->stripe->created[0]['key']);
