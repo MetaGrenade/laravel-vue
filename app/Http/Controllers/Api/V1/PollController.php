@@ -24,7 +24,7 @@ class PollController extends Controller
 
         // The id settles polls made in the same second, so a poll is on one page and not on two (or none) as the pages are asked for.
         $polls = Poll::query()
-            ->whereIn('status', ['published', 'closed'])
+            ->whereIn('status', Poll::SHOWN_STATUSES)
             ->with(['options' => fn ($query) => $query->withCount('votes')])
             ->withCount('votes')
             ->orderByDesc('created_at')
@@ -41,7 +41,7 @@ class PollController extends Controller
 
     public function show(Request $request, Poll $poll): JsonResponse
     {
-        if (! in_array($poll->status, ['published', 'closed'], true)) {
+        if (! in_array($poll->status, Poll::SHOWN_STATUSES, true)) {
             abort(404);
         }
 

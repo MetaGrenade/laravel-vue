@@ -11,6 +11,9 @@ class Poll extends Model
 {
     use HasFactory;
 
+    /** The statuses a poll can be seen in by anybody; a draft is not there until it is published. */
+    public const SHOWN_STATUSES = ['published', 'closed'];
+
     protected $fillable = [
         'user_id',
         'title',

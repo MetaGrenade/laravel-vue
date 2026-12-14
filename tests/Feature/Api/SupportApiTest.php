@@ -92,6 +92,69 @@ class SupportApiTest extends TestCase
         Storage::disk('local')->assertExists($attachment->path);
     }
 
+    public function test_a_ticket_takes_five_files_and_not_six(): void
+    {
+        Storage::fake('local');
+
+        $headers = $this->tokenHeaders(User::factory()->create());
+        $files = fn (int $count) => array_map(fn (int $n) => UploadedFile::fake()->create("part-{$n}.txt", 1, 'text/plain'), range(1, $count));
+
+        $this->withHeaders($headers)
+            ->post('/api/v1/support/tickets', ['subject' => 'Six files', 'body' => 'Too many.', 'attachments' => $files(6)])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('attachments');
+
+        // The same size limit as on a reply: 10 MB, and one kilobyte more is refused.
+        $this->withHeaders($headers)
+            ->post('/api/v1/support/tickets', ['subject' => 'Big file', 'body' => 'Too big.', 'attachments' => [UploadedFile::fake()->create('bigger.log', 10241, 'text/plain')]])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('attachments.0');
+
+        $this->assertSame(0, SupportTicket::query()->count());
+
+        $this->withHeaders($headers)
+            ->post('/api/v1/support/tickets', ['subject' => 'Five files', 'body' => 'Just enough.', 'attachments' => $files(5)])
+            ->assertCreated()
+            ->assertJsonCount(5, 'messages.0.attachments');
+    }
+
+    public function test_a_reply_takes_five_files_and_not_six(): void
+    {
+        Storage::fake('local');
+
+        $user = User::factory()->create();
+        $headers = $this->tokenHeaders($user);
+        $ticket = SupportTicket::factory()->create(['user_id' => $user->id, 'status' => 'open']);
+        $files = fn (int $count) => array_map(fn (int $n) => UploadedFile::fake()->create("part-{$n}.txt", 1, 'text/plain'), range(1, $count));
+
+        $this->withHeaders($headers)
+            ->post('/api/v1/support/tickets/'.$ticket->id.'/messages', ['body' => 'Too many files.', 'attachments' => $files(6)])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('attachments');
+
+        $this->withHeaders($headers)
+            ->post('/api/v1/support/tickets/'.$ticket->id.'/messages', ['body' => 'Five files.', 'attachments' => $files(5)])
+            ->assertCreated();
+    }
+
+    public function test_a_file_of_ten_megabytes_is_taken_and_one_kilobyte_more_is_not(): void
+    {
+        Storage::fake('local');
+
+        $user = User::factory()->create();
+        $headers = $this->tokenHeaders($user);
+        $ticket = SupportTicket::factory()->create(['user_id' => $user->id, 'status' => 'open']);
+
+        $this->withHeaders($headers)
+            ->post('/api/v1/support/tickets/'.$ticket->id.'/messages', ['body' => 'The log.', 'attachments' => [UploadedFile::fake()->create('big.log', 10240, 'text/plain')]])
+            ->assertCreated();
+
+        $this->withHeaders($headers)
+            ->post('/api/v1/support/tickets/'.$ticket->id.'/messages', ['body' => 'A bigger log.', 'attachments' => [UploadedFile::fake()->create('bigger.log', 10241, 'text/plain')]])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('attachments.0');
+    }
+
     public function test_user_can_close_reopen_and_rate_ticket(): void
     {
         $user = User::factory()->create();

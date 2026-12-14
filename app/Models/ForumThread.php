@@ -59,6 +59,18 @@ class ForumThread extends Model
         return $this->held_at !== null;
     }
 
+    /**
+     * What the database fills in for a column that is not given. The API answers a thread it has just made with the model as it is in
+     * memory, so without these a new thread said `null` for what a read says `false` or `0`.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_locked' => false,
+        'is_pinned' => false,
+        'views' => 0,
+    ];
+
     protected $fillable = [
         'forum_board_id',
         'forum_prefix_id',

@@ -15,6 +15,12 @@ class PollVoteController extends Controller
 {
     public function store(Request $request, Poll $poll): JsonResponse
     {
+        // A draft is not there for anybody who asks to read it, so it is not there to vote in either: a refusal that says "not open" would
+        // tell a member that a poll of that name exists.
+        if (! in_array($poll->status, Poll::SHOWN_STATUSES, true)) {
+            abort(404);
+        }
+
         if (! $poll->isOpen()) {
             return response()->json([
                 'message' => 'This poll is not open for voting.',

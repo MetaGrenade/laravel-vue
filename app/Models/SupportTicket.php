@@ -11,6 +11,16 @@ class SupportTicket extends Model
 {
     use HasFactory;
 
+    /**
+     * What the database fills in for a column that is not given. The API answers a ticket it has just made with the model as it is in
+     * memory, so without this a new ticket said `"status": null` where a read says `pending`.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => 'pending',
+    ];
+
     protected $fillable = [
         'user_id',
         'subject',

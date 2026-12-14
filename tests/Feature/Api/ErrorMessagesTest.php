@@ -9,11 +9,13 @@ use App\Models\ForumCategory;
 use App\Models\ForumThread;
 use App\Models\User;
 use App\Support\Errors\JsonErrorMessage;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
 /**
@@ -60,6 +62,50 @@ class ErrorMessagesTest extends TestCase
         $this->getJson('/api/v1/forum/threads/'.$thread->slug)
             ->assertNotFound()
             ->assertJsonPath('message', __('errors.actions.404'));
+    }
+
+    #[Test]
+    public function a_record_that_is_not_there_is_not_named_by_its_class(): void
+    {
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+
+        // Every route that binds a record: Laravel's words were `No query results for model [App\Models\Blog] no-such-post`.
+        foreach ([
+            '/api/v1/blogs/no-such-post',
+            '/api/v1/polls/no-such-poll',
+            '/api/v1/forum/threads/no-such-thread',
+            '/api/v1/support/tickets/999999',
+            '/api/v1/support/attachments/999999',
+        ] as $address) {
+            $this->getJson($address)
+                ->assertNotFound()
+                ->assertJsonPath('message', __('errors.actions.404'));
+        }
+
+        $this->postJson('/api/v1/polls/no-such-poll/vote', ['option_id' => 1])
+            ->assertNotFound()
+            ->assertJsonPath('message', __('errors.actions.404'));
+    }
+
+    #[Test]
+    public function a_not_found_that_somebody_gave_words_to_keeps_them(): void
+    {
+        $words = new NotFoundHttpException('That page is gone for good.');
+
+        $this->assertSame('That page is gone for good.', JsonErrorMessage::given(new JsonResponse(['message' => $words->getMessage()], 404), $words)->getData(true)['message']);
+    }
+
+    #[Test]
+    public function only_a_record_that_is_missing_has_its_words_replaced(): void
+    {
+        $miss = new NotFoundHttpException('No query results for model [App\Models\Blog] x', new ModelNotFoundException);
+        $given = JsonErrorMessage::given(new JsonResponse(['message' => $miss->getMessage(), 'kept' => 1], 404), $miss);
+
+        $this->assertSame(['message' => __('errors.actions.404'), 'kept' => 1], $given->getData(true));
+
+        // The same words for a 404 that is not a missing record are somebody's, and stay.
+        $other = new NotFoundHttpException('No query results for model [App\Models\Blog] x');
+        $this->assertSame('No query results for model [App\Models\Blog] x', JsonErrorMessage::given(new JsonResponse(['message' => $other->getMessage()], 404), $other)->getData(true)['message']);
     }
 
     #[Test]
