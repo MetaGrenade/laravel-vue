@@ -249,6 +249,18 @@ The index for the bell is the one to build first on a site with a large `notific
 CREATE INDEX CONCURRENTLY notifications_unread_by_time ON notifications (notifiable_type, notifiable_id, read_at, created_at);
 ```
 
+## A row that a unique index keeps single
+
+A unique index on a pair (a member and a post, a member and an answer, a provider and its reference) is what makes "one row for this pair" true. It does not make *writing* that row safe: "look, and if it is not there make it" (`firstOrNew` then `save()`, `exists()` then `create()`) is two steps, and a second request for the same pair that lands between them (a double click, two tabs, a link opened twice) makes the row first. The first request's insert then fails on the index and the person gets an error page for something that worked. Three places did this and were found by reading for it (the checkout one sits behind a lock, so it is the least likely of the three):
+
+| Where | The pair | What a double click did |
+| --- | --- | --- |
+| `BlogController::recordUserBlogView()` | `blog_views`: member and post | The member's first view of a post failed with a 500 if they opened it twice at once |
+| `SupportCenterController::storeFaqFeedback()` | `faq_feedback`: member and answer | A double click on "helpful" failed with a 500 |
+| `CheckoutStarter`, the payment of a checkout session | `payments`: provider and reference | A request that got past the per-cart lock (the first defence against a double click: a cache store that does not share locks between processes, or a lock that ran out) failed with a 500 for a session that was fine. The comment there said a racing duplicate "lands on the payment the first request recorded", which `firstOrNew` did not do |
+
+The way to write such a row, which the rest of the app already uses, is one that survives losing the race: `firstOrCreate()` (it looks first, then creates, and if the create fails on the unique index it reads the row that is there; inside a transaction it takes a savepoint so that PostgreSQL's transaction is not left aborted), `updateOrCreate()`, `insertOrIgnore()` or an `upsert()`. A count that goes up is one `UPDATE ... SET n = n + 1` (`increment()`), not a read and a write, which also keeps two views at once from both counting from the same number. `tests/Feature/OneRowPerMemberRaceTest.php` makes the second request win on purpose, by writing its row from a query listener right after the code's own look, and expects the first to carry on with the row that is there.
+
 ## What is not covered
 
 - **The order of the other lists.** Four are done ([above](#the-order-of-the-lists)). The leaderboard, the top threads by views, the latest thread of each board, the blog list, the forum feed and the sitemap were measured and left, with the reason. A new list that sorts a table that grows wants its own index, shaped like its query and measured on its own: an index slows every write to the table.

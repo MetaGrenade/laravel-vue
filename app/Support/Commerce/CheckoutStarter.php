@@ -147,9 +147,11 @@ class CheckoutStarter
             throw new CheckoutException('We could not start the payment. Please try again in a moment.', previous: $exception);
         }
 
-        // Providers return the same session for a repeated request, so a racing
-        // duplicate lands on the payment the first request recorded.
-        $payment = Payment::query()->firstOrNew(
+        // Providers return the same session for a repeated request, so a racing duplicate lands on the payment the first request
+        // recorded: the row is made the way that survives the second request making it between our look and our write (the unique
+        // index on provider and reference would otherwise fail this one with an error page, for a payment that is fine). The owner is
+        // not mass assignable, so it goes in unguarded, from the order only.
+        $payment = Payment::unguarded(fn (): Payment => Payment::query()->firstOrCreate(
             ['provider' => $session->provider, 'provider_reference' => $session->reference],
             [
                 'order_id' => $order->id,
@@ -160,14 +162,10 @@ class CheckoutStarter
                 'checkout_url' => $session->redirectUrl,
                 'expires_at' => $session->expiresAt,
                 'raw' => $session->raw ?: null,
+                'owner_type' => $order->owner_type,
+                'owner_id' => $order->owner_id,
             ],
-        );
-
-        if (! $payment->exists) {
-            $payment->owner_type = $order->owner_type;
-            $payment->owner_id = $order->owner_id;
-            $payment->save();
-        }
+        ));
 
         // The stock is held for as long as the checkout can be paid. A provider that cannot take the window asked for says when its own
         // ends, and an order that has stopped waiting meanwhile is left as it is.
