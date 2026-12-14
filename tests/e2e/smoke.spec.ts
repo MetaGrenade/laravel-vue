@@ -1236,6 +1236,36 @@ test.describe('shop', () => {
     });
 });
 
+test.describe('an order page and its link', () => {
+    test('opened without its link a guest is asked to sign in, and a link that was cut short says it is the link', async ({ page }) => {
+        await page.goto('/shop/products/starter-guide');
+        await chooseNecessaryCookiesOnly(page);
+        await page.getByRole('button', { name: 'Add to cart' }).click();
+
+        await expect(page.getByRole('button', { name: 'Open cart' })).toBeVisible();
+        await page.goto('/checkout');
+        await page.getByLabel('Email address').fill(`buyer-${Date.now().toString(36)}@example.com`);
+        await page.getByRole('button', { name: 'Place your order' }).click();
+
+        await expect(page.getByRole('heading', { name: 'Thank you for your order' })).toBeVisible();
+        const link = page.url();
+        expect(link).toContain('signature=');
+
+        // The address with its signature taken off: nobody is signed in, so this may be the buyer's own page.
+        await page.goto(link.split('?')[0]);
+        await expect(page).toHaveURL(/\/login$/);
+
+        // The link as it might arrive after a message app cut its end off: it is the link that is wrong, not an account.
+        await page.goto(link.slice(0, -6));
+        await expect(page.getByText('This link has expired or has been changed.')).toBeVisible();
+        await expect(page.getByText('Your account cannot open this page.')).toHaveCount(0);
+
+        // And the link as it was sent still opens the order.
+        await page.goto(link);
+        await expect(page.getByRole('heading', { name: 'Thank you for your order' })).toBeVisible();
+    });
+});
+
 test.describe('staff', () => {
     test('an administrator opens the admin area and finds a member', async ({ page }) => {
         await signIn(page, admin.email);

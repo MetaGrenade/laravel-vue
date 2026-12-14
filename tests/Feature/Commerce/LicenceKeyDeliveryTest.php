@@ -204,8 +204,8 @@ class LicenceKeyDeliveryTest extends TestCase
         $product = $this->keyedProduct(1);
         $order = $this->buy($product);
 
-        // No signed link and not the owner.
-        $this->get(route('shop.checkout.complete', ['order' => $order->public_id]))->assertForbidden();
+        // No signed link and not the owner: asked to sign in when nobody is, refused for somebody else.
+        $this->get(route('shop.checkout.complete', ['order' => $order->public_id]))->assertRedirect(route('login'));
         $this->actingAs(User::factory()->create())->get(route('shop.checkout.complete', ['order' => $order->public_id]))->assertForbidden();
     }
 

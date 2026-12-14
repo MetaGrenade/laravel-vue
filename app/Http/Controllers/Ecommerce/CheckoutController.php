@@ -35,6 +35,7 @@ use App\Support\Commerce\ShippingCalculator;
 use App\Support\Seo\Seo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -162,7 +163,21 @@ class CheckoutController extends Controller
      */
     public function complete(Request $request, Order $order, PaymentManager $payments, DownloadDelivery $delivery, LicenceKeys $keys, ProviderSubscriptions $subscriptions): SymfonyResponse
     {
-        abort_unless($request->hasValidSignature() || Gate::allows('view', $order), 403);
+        if (! $request->hasValidSignature() && ! Gate::allows('view', $order)) {
+            // A link that came with a signature that no longer holds (cut short in a message, changed on its way): it is the link that is
+            // wrong, which the page says in its words for a broken link, and not the account (a guest has none).
+            if ($request->has('signature')) {
+                throw new InvalidSignatureException;
+            }
+
+            // No link, and nobody signed in: this may be the buyer's own page (a tab left open past the end of the session, the unsigned
+            // address from the order list), so they are asked to sign in and brought back here. Whoever else signs in is refused then.
+            if ($request->user() === null) {
+                return redirect()->guest(route('login'));
+            }
+
+            abort(403);
+        }
 
         // The webhook normally settles the order first. If it is late, ask the provider.
         if ($order->status === OrderStatus::Pending) {
