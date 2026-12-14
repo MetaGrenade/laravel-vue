@@ -291,24 +291,25 @@ class SupportCenterController extends Controller
 
         $isHelpful = $request->validated()['value'] === 'helpful';
 
-        $feedback = $faq->feedback()->firstOrNew([
-            'user_id' => $user->id,
-        ]);
+        // One row per member and answer, under a unique index. A double click sends two requests that can both find none, so the row is
+        // made the way that survives that: whichever request is second carries on with the row the first one made.
+        $feedback = $faq->feedback()->firstOrCreate(
+            ['user_id' => $user->id],
+            ['is_helpful' => $isHelpful],
+        );
 
-        if ($feedback->exists && $feedback->is_helpful === $isHelpful) {
+        if ($feedback->wasRecentlyCreated) {
+            return back()->with('success', 'Feedback submitted. Thanks for helping us improve our FAQs!');
+        }
+
+        if ($feedback->is_helpful === $isHelpful) {
             return back()->with('info', 'Thanks! You already told us how helpful this answer was.');
         }
 
         $feedback->is_helpful = $isHelpful;
-        $feedback->user()->associate($user);
-
         $feedback->save();
 
-        $message = $feedback->wasRecentlyCreated
-            ? 'Feedback submitted. Thanks for helping us improve our FAQs!'
-            : 'Feedback updated. Thanks for helping us improve our FAQs!';
-
-        return back()->with('success', $message);
+        return back()->with('success', 'Feedback updated. Thanks for helping us improve our FAQs!');
     }
 
     public function store(StorePublicSupportTicketRequest $request): RedirectResponse

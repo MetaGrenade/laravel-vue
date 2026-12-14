@@ -566,15 +566,15 @@ class BlogController extends Controller
             return;
         }
 
-        $view = BlogView::query()->firstOrNew([
-            'user_id' => $user->id,
-            'blog_id' => $blog->id,
-        ]);
+        // One row for the pair, under a unique index. A second request of the same member for the same post (two tabs, a link opened twice)
+        // can make it between our look and our write, so the row is made the way that survives that (and counted with one UPDATE, which
+        // also keeps two views at once from both counting from the same number).
+        $view = BlogView::query()->firstOrCreate(
+            ['user_id' => $user->id, 'blog_id' => $blog->id],
+            ['view_count' => 0, 'last_viewed_at' => Carbon::now()],
+        );
 
-        $view->view_count = ((int) $view->view_count) + 1;
-        $view->last_viewed_at = Carbon::now();
-
-        $view->save();
+        $view->increment('view_count', 1, ['last_viewed_at' => Carbon::now()]);
     }
 
     public function preview(Blog $blog, string $token): Response
