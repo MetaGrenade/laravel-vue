@@ -1,3 +1,4 @@
+import { useI18n } from '@/composables/useI18n';
 import { firstMessage } from '@/lib/formErrors';
 import { router } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
@@ -41,6 +42,18 @@ export function toastRefusal(errors: Record<string, unknown>, fallback?: string)
     if (message) toast.error(message);
 }
 
+/** The status of a request that PHP (`post_max_size`) or the web server (`client_max_body_size`) refused for its size. */
+export const TOO_LARGE = 413;
+
+/**
+ * Say in a notice that what a form sent was too large. The refusal comes before the site has started (no session, so nothing can be
+ * flashed) and is the framework's, or the web server's, own page, which Inertia would show in a dialog over the form. The notice replaces
+ * the dialog, and the form is left as it was.
+ */
+function sayTooLarge(): void {
+    toast.error(useI18n().t('ui.upload.too_large'));
+}
+
 /**
  * Show session flash messages (`redirect()->with('success', ...)`) as toasts.
  *
@@ -61,6 +74,15 @@ export function initializeFlashToast(initialFlash?: FlashMessages | null): void 
         const refused = (event.detail.errors as Record<string, string> | undefined)?.refused;
 
         if (refused) toast.error(refused);
+    });
+
+    // A page that is not the app's own (what an error looks like to a browser) is shown by Inertia in a dialog. For a request that was too
+    // large that is a page of the framework's, with nothing the person can do with it, so it is replaced by a notice.
+    router.on('httpException', (event) => {
+        if (event.detail.response.status !== TOO_LARGE) return;
+
+        event.preventDefault();
+        sayTooLarge();
     });
 
     // Wait for the <Toaster> in the layout to mount before showing anything

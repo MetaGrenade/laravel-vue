@@ -86,6 +86,12 @@ return [
         'recovery_prompt_action' => 'Make new codes',
     ],
 
+    // Said in a notice when the server refuses what a form sent for being too large: PHP's post_max_size or the web server's own limit,
+    // which answer before the site has started (docs/error-pages.md).
+    'upload' => [
+        'too_large' => 'That was too large for this server to take. Send a smaller file, or fewer files at once, and try again.',
+    ],
+
     // The "Get started" checklist on the dashboard (docs/onboarding.md). The steps are those of config/onboarding.php.
     'onboarding' => [
         'title' => 'Get started',

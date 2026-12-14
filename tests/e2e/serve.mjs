@@ -120,7 +120,14 @@ execFileSync(php, ['artisan', 'migrate:fresh', '--force', `--seeder=${seeder}`],
 const server = path.join(root, 'vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php');
 fs.mkdirSync(path.join(root, 'test-results'), { recursive: true });
 const log = fs.openSync(path.join(root, 'test-results', `server-${databaseName.replace(/\.sqlite$/, '')}.log`), 'w');
-const child = spawn(php, ['-S', `127.0.0.1:${port}`, server], { cwd: path.join(root, 'public'), stdio: ['ignore', log, log], env });
+// PHP's own limits on what a request may carry are set here, not left to whatever php.ini the machine has (Herd 2M and 2M, a default
+// install 2M and 8M, a server in production a good deal more): a test of what a page does with a refused upload has to refuse the same
+// size everywhere.
+const child = spawn(php, ['-d', 'upload_max_filesize=2M', '-d', 'post_max_size=2M', '-S', `127.0.0.1:${port}`, server], {
+    cwd: path.join(root, 'public'),
+    stdio: ['ignore', log, log],
+    env,
+});
 
 child.on('exit', (code) => {
     process.exit(code ?? 1);

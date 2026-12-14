@@ -15,7 +15,7 @@ The Inertia client cannot show the standalone page as a page: when a visit is an
 
 ## Which statuses
 
-`App\Support\Errors\ErrorPages::STATUSES`: 401, 402, 403, 404, 419, 429, 500 and 503. They are the ones that have words in `lang/en/errors.php`, and a test fails when a status is added to the list without them. Anything else (405, 413, 418 and so on) is left as it was.
+`App\Support\Errors\ErrorPages::STATUSES`: 401, 402, 403, 404, 419, 429, 500 and 503. They are the ones that have words in `lang/en/errors.php`, and a test fails when a status is added to the list without them. Anything else (405, 418 and so on) is left as it was. A 413 is not in the list because it is answered before the site starts: [below](#a-request-that-was-too-large).
 
 A 500 while `APP_DEBUG` is on is also left as it was: it is Laravel's own page with the exception on it, which is what a developer came for. With debugging off, the page says only that something went wrong. What went wrong is in the log, never on the page.
 
@@ -78,14 +78,24 @@ A form with mistakes is not an error: validation answers with a redirect and the
 
 The words are Laravel translations, not part of the front-end groups in `config/i18n.php`, so they are not sent with every page: the `Error` page is handed the strings it shows. The standalone page reads the same `errors.hints.*` and `errors.home`.
 
+## A request that was too large
+
+PHP refuses a request that is larger than `post_max_size` (and a web server one that is larger than its own limit, `client_max_body_size` in nginx) with a 413 before the site has started. There is no session yet, so no notice can be flashed, and the answer is a page of the framework's or the server's own, which the Inertia client would put in a dialog over the form: an unstyled "Oops! An Error Occurred", with nothing in it the person could use and no sign that it was a file that was too large.
+
+`resources/js/lib/flashToast.ts` listens for it in the browser (Inertia's `httpException` event, for the status 413 and no other), cancels the dialog and says, in a notice, what `ui.upload.too_large` says: "That was too large for this server to take. Send a smaller file, or fewer files at once, and try again." The form is left as it was, with what was typed in it, and can be sent again. The words are in the shared `ui` group because they have to be on the page already when the request fails. The same goes for a 413 that the web server itself sends.
+
+A file that is over `upload_max_filesize` but a request that is under `post_max_size` is a different case: PHP drops the file and the request reaches the site, whose own validation says so under the field (`The attachments.0 failed to upload.`). Both limits have to allow what the site accepts ([deployment](deployment.md), [the installer's check](install.md)).
+
 ## What is not covered
 
 - A request that no route matches and is not a GET (a POST to a wrong address, a 405) is left as it was, so the Inertia client shows its dialog. Nothing in the app sends one.
-- Statuses that proxies and web servers produce (502, 504, an nginx 413) never reach Laravel, so they are the server's own pages.
+- Statuses that proxies and web servers produce (502, 504) never reach Laravel, so they are the server's own pages, and the Inertia client shows them in its dialog. A 413 is the exception, in the browser ([above](#a-request-that-was-too-large)).
 - The standalone page has the plate artwork; the `Error` page is the plain layout. If the two should match, restyle `Error.vue`.
 - The `<title>` of the standalone page ("Not Found") and the `abort()` explanation of a 403 are not in `lang/en/errors.php`: the first is Laravel's own sentence, looked up by its English text in `lang/<code>.json`, which `lang:check` does not read ([i18n.md](i18n.md#what-is-translated-today)), and the second is whatever the code that refused gave.
 
 ## Tests
+
+The notice for a 413 is a browser test, because it is made in the browser: the smoke suite sends 3 MB to a site whose PHP takes 2 MB a request (`tests/e2e/serve.mjs` sets both limits, so it is the same on every machine) and looks for the notice, no dialog and the typed reply still in its box; a second test answers the same request with a 418 and looks for the dialog and no "too large" ([smoke suite](e2e-tests.md)).
 
 `tests/Feature/ErrorPagesTest.php`: the Error page for each case above on routes that fail on purpose and on the real ones (a missing blog post, a refused ACP page), the notice for each method, the debug exception, the fallbacks and the reporting, the standalone page and JSON staying as they were, and maintenance mode. `tests/Feature/Audit/AuditLogTest.php` has the refusal that is recorded as denied.
 

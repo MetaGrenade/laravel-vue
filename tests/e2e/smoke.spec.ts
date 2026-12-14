@@ -1015,6 +1015,47 @@ test.describe('members', () => {
         await other.context().close();
     });
 
+    test("a file larger than the server takes is refused with a notice, not with the framework's error page in a dialog", async ({ page }) => {
+        const subject = unique('Too large');
+
+        await signIn(page, member.email);
+        await openTicketPage(page, subject);
+        await page.getByLabel('Reply to support').fill('Here is the log you asked for.');
+
+        // The test site's PHP takes 2 MB a request (tests/e2e/serve.mjs sets it, so it is the same on every machine). PHP refuses a larger one
+        // with a 413 before the site has started, which the page showed as an unstyled page of the framework's in a dialog, with nothing to do.
+        const line = 'request handled in 12ms status=200 path=/api/v1/blogs\n';
+        const log = line.repeat(Math.ceil((3 * 1048576) / line.length)).slice(0, 3 * 1048576);
+        await page.getByLabel('Attachments').setInputFiles({ name: 'big.log', mimeType: 'text/plain', buffer: Buffer.from(log) });
+        await page.getByRole('button', { name: 'Send message' }).click();
+
+        const notice = page.locator('[data-sonner-toast]').filter({ hasText: 'too large for this server' });
+        await expect(notice).toBeVisible();
+        await drawn(page);
+        await expect(notice).toHaveCount(1);
+        // The dialog is an iframe holding the page that came back.
+        await expect(page.locator('iframe')).toHaveCount(0);
+        // Nothing was sent, and the form is as it was: the reply is still in its box and the button can be pressed again.
+        await expect(page.getByLabel('Reply to support')).toHaveValue('Here is the log you asked for.');
+        await expect(page.getByRole('button', { name: 'Send message' })).toBeEnabled();
+    });
+
+    test('an error page of some other status is shown as it was, and not called too large', async ({ page }) => {
+        await signIn(page, member.email);
+        await openTicketPage(page, unique('Teapot'));
+        await page.getByLabel('Reply to support').fill('One more question.');
+
+        // Only a request that was refused for its size is told so: a 413 is the one status whose page says nothing the person could use.
+        // Anything else that comes back as a page of its own (a 418 here) is shown as it always was.
+        await page.route(/\/support\/tickets\/\d+\/messages$/, (route) =>
+            route.fulfill({ status: 418, contentType: 'text/html', body: '<!doctype html><title>Teapot</title><p>I am a teapot.</p>' }),
+        );
+        await page.getByRole('button', { name: 'Send message' }).click();
+
+        await expect(page.locator('iframe')).toHaveCount(1);
+        await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'too large for this server' })).toHaveCount(0);
+    });
+
     test('a member turns on a Discord notification, saves, and the page shows it kept', async ({ page }) => {
         await signIn(page, member.email);
         await page.goto('/settings/discord-notifications');
