@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
+import TextLink from '@/components/TextLink.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useI18n } from '@/composables/useI18n';
@@ -36,6 +37,15 @@ const submit = () => {
 <template>
     <AuthLayout :title="t('auth.reset_password.title')" :description="t('auth.reset_password.description')">
         <Head :title="t('auth.reset_password.head')" />
+
+        <div
+            v-if="form.errors.token"
+            role="alert"
+            class="mb-6 grid gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-center text-sm font-medium text-destructive"
+        >
+            <p>{{ form.errors.token }}</p>
+            <TextLink :href="route('password.request')">{{ t('auth.reset_password.ask_again') }}</TextLink>
+        </div>
 
         <form @submit.prevent="submit">
             <div class="grid gap-6">
