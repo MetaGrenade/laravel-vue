@@ -63,6 +63,17 @@ Use `MailMessage` as the notifications here do: `greeting()`, `line()`, `action(
 
 A `Mailable` is not used anywhere. If one is added, put it through the same layout (`->markdown('...')` with the `mail` components) and add it to `tests/Feature/Mail/BrandedMailTest.php`, which now fails if `app/Mail` exists.
 
+## How to stop an email
+
+An email that the member can switch off in their [notification settings](notifications.md) says so, in two places:
+
+- **The mailbox's own "Unsubscribe"**, from a `List-Unsubscribe` header whose address is the settings page. A member who cannot find the way out of an email they once asked for presses "Report spam", which costs the site its name with the mail provider.
+- **A last line in the email**, in both of its copies: "You can change which emails you get in your notification settings", with the link (`mail.switch_off`). The digest has a button to the settings page already, so it is given the header only.
+
+Both come from one call, `SwitchableMail::mark($message)`, at the end of `toMail()`. Which emails are marked is what the settings can really switch off: the six that follow a setting (a message, a blog comment, a followed member, a mention, a thread update, the digest), the tickets (the *Support desk* setting) and the data export (*Privacy tools*). The security notices, a warning or a ban, and what was bought or billed are sent whatever the settings say, and do not say otherwise. `tests/Feature/Mail/EmailsSayHowToStopTest.php` lists every notification that has a `toMail()` and fails when a new one is on neither list, and when the ones that call `SwitchableMail` are not exactly the ones that can be switched off.
+
+The address is the settings page, which asks for a sign-in first. The one-click form of the header (RFC 8058, a `POST` that needs no sign-in, so a mailbox can switch mail off by itself) is not used: it needs a link that anybody holding the email can use, and that is a decision to make on its own.
+
 ## Looking at one
 
 Set `MAIL_MAILER=log` and the next email is written to `storage/logs/laravel.log`. To see one without sending it, in `php artisan tinker`:
@@ -76,11 +87,12 @@ and open `mail.html`. Mail apps differ more than browsers do: check one that is 
 
 ## Testing
 
-`tests/Feature/Mail/BrandedMailTest.php` renders messages (and the real notifications, and Laravel's own) through the layout and checks the header, the colour of the button, the badge and links, the logo, the footer, the plain-text version, the dark styles, that markup in the name or footer is shown as text and not run, that a colour or logo that is not one cannot get into the page, and that no notification picks a layout of its own. `tests/Feature/Mail/TypedTextInEmailsTest.php` and `MailTextTest.php` check that what somebody typed is shown as the words it is (see above). `tests/Feature/Mail/MailBrandTest.php` covers what the settings may be and the contrast. `tests/Feature/Mail/MadeUpAddressMailTest.php` sends to made-up and real addresses. `tests/Feature/Mail/MailServerFailureTest.php` takes the mail server away from the sign-ups, the changed address, the second verification email and the reset form.
+`tests/Feature/Mail/BrandedMailTest.php` renders messages (and the real notifications, and Laravel's own) through the layout and checks the header, the colour of the button, the badge and links, the logo, the footer, the plain-text version, the dark styles, that markup in the name or footer is shown as text and not run, that a colour or logo that is not one cannot get into the page, and that no notification picks a layout of its own. `tests/Feature/Mail/EmailsSayHowToStopTest.php` checks that the emails that can be switched off carry the header and the line, and the ones that cannot do not. `tests/Feature/Mail/TypedTextInEmailsTest.php` and `MailTextTest.php` check that what somebody typed is shown as the words it is (see above). `tests/Feature/Mail/MailBrandTest.php` covers what the settings may be and the contrast. `tests/Feature/Mail/MadeUpAddressMailTest.php` sends to made-up and real addresses. `tests/Feature/Mail/MailServerFailureTest.php` takes the mail server away from the sign-ups, the changed address, the second verification email and the reset form.
 
 ## Not built
 
-- **A different footer for each email**, such as a link to the recipient's notification settings or "you are receiving this because...". The footer is the same for all; some emails go to people with no account (a guest's order), and some ignore the settings (security notices).
+- **A different footer for each email.** The footer is the same for all; some emails go to people with no account (a guest's order), and some ignore the settings (security notices). The way to stop an email is a line of the email, not the footer ([above](#how-to-stop-an-email)).
+- **One-click unsubscribe** (RFC 8058): the header leads to the settings page, which asks for a sign-in.
 - **Setting the logo and colour in the admin area.** They are in `.env`.
 - **Other languages.** The notifications' words are in `lang/en/mail.php` and ready to translate; the site ships English only. Laravel's own sentences in an email ("Verify your email address", "Regards,", the layout's "All rights reserved.") are looked up by their English text in `lang/<code>.json` ([i18n.md](i18n.md#emails)). A guest's order is written in the site's language, because an order does not keep the language the buyer browsed in.
 - **A page that previews every email.**

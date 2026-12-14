@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Support\Mail\MailText;
+use App\Support\Mail\SwitchableMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -61,9 +62,12 @@ class DailyDigest extends Notification implements ShouldQueue
             }
         }
 
-        return $message
+        $message
             ->action(__('mail.digest.action'), route('settings.notifications.edit'))
             ->line(__('mail.digest.reason'));
+
+        // The button above is the sentence, so the digest is given the header only.
+        return SwitchableMail::mark($message, withSentence: false);
     }
 
     /**

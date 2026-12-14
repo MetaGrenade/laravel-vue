@@ -8,6 +8,7 @@ use App\Models\SupportTicketMessage;
 use App\Models\User;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
 use App\Support\Mail\MailText;
+use App\Support\Mail\SwitchableMail;
 use App\Support\Text\PlainText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -94,7 +95,7 @@ class TicketReplied extends Notification implements ShouldQueue
             ->action(__('mail.support.view_conversation'), $this->conversationUrlFor($notifiable))
             ->line(__('mail.support.thanks'));
 
-        return $mailMessage;
+        return SwitchableMail::mark($mailMessage);
     }
 
     public function toArray(object $notifiable): array

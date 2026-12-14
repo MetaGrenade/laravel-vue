@@ -6,6 +6,7 @@ use App\Models\DirectMessage;
 use App\Models\User;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
 use App\Support\Mail\MailText;
+use App\Support\Mail\SwitchableMail;
 use App\Support\Notifications\RecordsForDigest;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -51,13 +52,15 @@ class DirectMessageReceived extends Notification implements RecordsForDigest, Sh
         // What somebody typed is made safe for the lines, which are read as Markdown (docs/email.md); the subject is not.
         $shown = MailText::inline($name);
 
-        return (new MailMessage)
+        $message = (new MailMessage)
             ->subject(__('mail.direct_message.title', ['name' => $name]))
             ->greeting(MailText::greeting($notifiable))
             ->line(__('mail.direct_message.title', ['name' => $shown]))
             ->line(MailText::inline($this->excerpt()))
             ->action(__('mail.direct_message.action'), $this->url())
             ->line(__('mail.direct_message.reason', ['name' => $shown]));
+
+        return SwitchableMail::mark($message);
     }
 
     public function toArray(object $notifiable): array

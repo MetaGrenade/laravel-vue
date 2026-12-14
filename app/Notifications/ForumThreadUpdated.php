@@ -6,6 +6,7 @@ use App\Models\ForumPost;
 use App\Models\ForumThread;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
 use App\Support\Mail\MailText;
+use App\Support\Mail\SwitchableMail;
 use App\Support\Notifications\RecordsForDigest;
 use App\Support\Text\PlainText;
 use Illuminate\Bus\Queueable;
@@ -55,13 +56,15 @@ class ForumThreadUpdated extends Notification implements RecordsForDigest, Shoul
             'page' => null,
         ]);
 
-        return (new MailMessage)
+        $message = (new MailMessage)
             ->subject(__('mail.forum.thread_updated.title', ['title' => $this->thread->title]))
             ->greeting(MailText::greeting($notifiable))
             ->line(__('mail.forum.thread_updated.line', ['title' => MailText::inline((string) $this->thread->title)]))
             ->line(MailText::inline(PlainText::excerpt($this->post->body, 200)))
             ->action(__('mail.forum.thread_updated.action'), $url)
             ->line(__('mail.forum.thread_updated.reason'));
+
+        return SwitchableMail::mark($message);
     }
 
     public function toArray(object $notifiable): array

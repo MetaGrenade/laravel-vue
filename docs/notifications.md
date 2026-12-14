@@ -9,7 +9,7 @@ How a notification reaches a member, what the bell in the header does with it, a
 | Channel | What the member sees | Called in Settings |
 |---|---|---|
 | `database` | A line in the bell, stored until it is dismissed, or read and then [kept 30 days](#how-long-a-notice-is-kept) | In-app |
-| `mail` | An email, to a verified address only | Email |
+| `mail` | An email, to a verified address only; it says how to stop it ([email.md](email.md#how-to-stop-an-email)) | Email |
 | `broadcast` | The same line, pushed to an open browser so it appears without a reload | Browser alerts |
 
 Each category (blogs, forums, messages, support, privacy) has its own choice of channels in **Settings → Notifications**; `config/notification-preferences.php` lists them. `User::notifyThroughPreferences()` is what community notifications are sent with; it works out the channels from the member's choices.

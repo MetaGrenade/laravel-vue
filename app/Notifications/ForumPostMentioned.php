@@ -6,6 +6,7 @@ use App\Models\ForumPost;
 use App\Models\ForumThread;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
 use App\Support\Mail\MailText;
+use App\Support\Mail\SwitchableMail;
 use App\Support\Notifications\RecordsForDigest;
 use App\Support\Text\PlainText;
 use Illuminate\Bus\Queueable;
@@ -54,12 +55,14 @@ class ForumPostMentioned extends Notification implements RecordsForDigest, Shoul
             'thread' => $this->thread->slug,
         ]).'#post-'.$this->post->id;
 
-        return (new MailMessage)
+        $message = (new MailMessage)
             ->subject(__('mail.forum.post_mentioned.title', ['title' => $this->thread->title]))
             ->greeting(MailText::greeting($notifiable))
             ->line(__('mail.forum.post_mentioned.line'))
             ->line(MailText::inline(PlainText::excerpt($this->post->body, 200)))
             ->action(__('mail.forum.post_mentioned.action'), $url);
+
+        return SwitchableMail::mark($message);
     }
 
     public function toArray(object $notifiable): array

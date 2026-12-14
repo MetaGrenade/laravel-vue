@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\DataExport;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
 use App\Support\Mail\MailText;
+use App\Support\Mail\SwitchableMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
@@ -66,7 +67,7 @@ class UserDataExportReady extends Notification implements ShouldQueue
         $mailMessage->line(trans_choice('mail.data_export.expires', DataExport::DOWNLOAD_TTL_MINUTES))
             ->line(__('mail.data_export.if_not_you'));
 
-        return $mailMessage;
+        return SwitchableMail::mark($mailMessage);
     }
 
     public function toArray(object $notifiable): array
