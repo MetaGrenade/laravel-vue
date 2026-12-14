@@ -45,6 +45,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
@@ -192,5 +194,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         // A visit inside the app that is refused gets the Error page, or a notice on the page it was on (docs/error-pages.md).
         // A refusal for a client that asked for JSON never has an empty message (docs/api.md); only one callback can be registered.
+        // The emailed link that confirms an address, when it has expired, goes to the page that sends a new one.
+        $exceptions->render(fn (InvalidSignatureException $e, Request $request) => ErrorPages::expiredVerificationLink($request));
         $exceptions->respond(fn ($response, $e, $request) => ErrorPages::respond(JsonErrorMessage::given($response, $e), $e, $request));
     })->create();

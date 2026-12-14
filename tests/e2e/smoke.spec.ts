@@ -1,5 +1,8 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { root } from './server';
 
 /**
  * The paths a person takes through the site, driven in a browser (docs/e2e-tests.md): what the feature tests cannot show, that the pages
@@ -71,6 +74,31 @@ async function registerMember(page: Page, prefix: string): Promise<string> {
     await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
 
     return email;
+}
+
+/** The key that signs the links the site emails: set for the run, or in the `.env` the site reads it from. */
+function applicationKey(): string {
+    if (process.env.APP_KEY) {
+        return process.env.APP_KEY;
+    }
+
+    const line = readFileSync(path.join(root, '.env'), 'utf8')
+        .split(/\r?\n/)
+        .find((entry) => entry.startsWith('APP_KEY='));
+    const key = line?.slice('APP_KEY='.length).trim().replace(/^["']|["']$/g, '');
+
+    if (!key) {
+        throw new Error('There is no APP_KEY in the environment or in .env, so the test cannot sign a link the way the site does.');
+    }
+
+    return key;
+}
+
+/** The link in the email that confirms an address (a temporary signed route, good for an hour), signed as the site signs it and run out a minute ago. */
+function expiredVerificationLink(origin: string, email: string): string {
+    const unsigned = `${origin}/verify-email/1/${createHash('sha1').update(email).digest('hex')}?expires=${Math.floor(Date.now() / 1000) - 60}`;
+
+    return `${unsigned}&signature=${createHmac('sha256', applicationKey()).update(unsigned).digest('hex')}`;
 }
 
 /** A second browser: its own cookies and so its own session, signed in as the member and left on the security page. */
@@ -368,6 +396,19 @@ test.describe('accounts', () => {
         await signOut(page);
         await signIn(page, email);
         await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
+    });
+
+    test('a link to confirm an address that has run out lands on the page that sends a new one, and says why', async ({ page }) => {
+        const email = await registerMember(page, 'Lapsed');
+
+        // The signature is checked before whose link it is, so what the link names does not matter: it is the one in the email, an hour late.
+        await page.goto(expiredVerificationLink(new URL(page.url()).origin, email));
+
+        await expect(page).toHaveURL(/\/verify-email$/);
+        await expect(page.getByText('That link has expired or is not valid.')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Resend verification email' })).toBeVisible();
+        await expect(page.getByText('Your account cannot open this page.')).toHaveCount(0);
+        await expect(page.getByText('Invalid signature')).toHaveCount(0);
     });
 
     test('a member signs in, sees the dashboard and signs out', async ({ page }) => {
