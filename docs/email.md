@@ -46,7 +46,7 @@ No email goes to an address ending in `@oauth.local`, which the site makes up fo
 
 ## When an email cannot be sent
 
-The notifications of the site are queued: the worker sends them, and one that fails is tried again as often as its `--tries` allows, then kept as a failed job ([Deployment](deployment.md)).
+The notifications of the site are queued: the worker sends them, and one that fails is tried again as often as its `--tries` allows, then kept as a failed job ([Deployment](deployment.md)). The exception is an email about a post, a comment or a message that is gone by the time the worker gets to it (a moderator removed it): that is dropped, since there is nothing to tell ([notifications.md](notifications.md#telling-many-people)).
 
 Two emails are sent while the request waits: "verify your email" and the password reset link. If the mailer fails, **the request goes on** and the failure is written to the log. A sign-up is completed and a changed address stays changed. Asking for the verification email again, and changing the address in Settings → Profile (where verification is required), say that it was not sent, and the member can ask again. **The reset form answers as it always does**, so that it cannot be used to find out which addresses have accounts: the log is where you learn of it. A new reset link can be asked for after a minute.
 

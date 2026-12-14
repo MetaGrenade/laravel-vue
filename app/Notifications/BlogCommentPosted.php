@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Blog;
 use App\Models\BlogComment;
+use App\Notifications\Concerns\DroppedWhenItsSubjectIsGone;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
 use App\Support\Mail\MailText;
 use App\Support\Mail\SwitchableMail;
@@ -18,6 +19,7 @@ use Illuminate\Support\Str;
 
 class BlogCommentPosted extends Notification implements RecordsForDigest, ShouldQueue
 {
+    use DroppedWhenItsSubjectIsGone;
     use Queueable;
     use SendsBroadcastsSynchronously;
 

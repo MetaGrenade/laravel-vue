@@ -41,6 +41,13 @@ class NotifyMembers implements ShouldQueue
     public int $tries = 1;
 
     /**
+     * Dropped, not failed, when the post, comment or message it is about is gone by the time a worker picks it up (a moderator removed a
+     * spammer's post): there is nothing to tell the members about. It is dispatched after the request's transaction is committed, so a
+     * missing row is a deleted one. See DroppedWhenItsSubjectIsGone.
+     */
+    public bool $deleteWhenMissingModels = true;
+
+    /**
      * @param  list<int>  $recipientIds
      */
     public function __construct(

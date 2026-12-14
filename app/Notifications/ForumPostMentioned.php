@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\ForumPost;
 use App\Models\ForumThread;
+use App\Notifications\Concerns\DroppedWhenItsSubjectIsGone;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
 use App\Support\Mail\MailText;
 use App\Support\Mail\SwitchableMail;
@@ -17,6 +18,7 @@ use Illuminate\Notifications\Notification;
 
 class ForumPostMentioned extends Notification implements RecordsForDigest, ShouldQueue
 {
+    use DroppedWhenItsSubjectIsGone;
     use Queueable;
     use SendsBroadcastsSynchronously;
 
