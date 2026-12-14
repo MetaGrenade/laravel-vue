@@ -84,7 +84,7 @@ PHP refuses a request that is larger than `post_max_size` (and a web server one 
 
 `resources/js/lib/flashToast.ts` listens for it in the browser (Inertia's `httpException` event, for the status 413 and no other), cancels the dialog and says, in a notice, what `ui.upload.too_large` says: "That was too large for this server to take. Send a smaller file, or fewer files at once, and try again." The form is left as it was, with what was typed in it, and can be sent again. The words are in the shared `ui` group because they have to be on the page already when the request fails. The same goes for a 413 that the web server itself sends.
 
-A file that is over `upload_max_filesize` but a request that is under `post_max_size` is a different case: PHP drops the file and the request reaches the site, whose own validation says so under the field (`The attachments.0 failed to upload.`). Both limits have to allow what the site accepts ([deployment](deployment.md), [the installer's check](install.md)).
+A file that is over `upload_max_filesize` but a request that is under `post_max_size` is a different case: PHP drops the file and the request reaches the site, whose own validation says so under the field ("File 1 did not upload. It may be larger than this server takes: try a smaller file."). Both limits have to allow what the site accepts ([deployment](deployment.md), [the installer's check](install.md)).
 
 ## What is not covered
 

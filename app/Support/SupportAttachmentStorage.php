@@ -31,10 +31,15 @@ class SupportAttachmentStorage
 
     public const FAILED = 'failed';
 
+    /** The most files a message on a ticket takes, and the largest one in kilobytes: the numbers the pages and the API reference give. */
+    public const MAX_FILES = 5;
+
+    public const MAX_KILOBYTES = 10240;
+
     public function __construct(private readonly ImageProcessor $images) {}
 
     /**
-     * Media types that are safe to report back on download. Anything else is
+     * Media types that are safe to report back on download, and the ones a ticket takes. Anything else is
      * sent as an opaque binary so a stored (possibly legacy, client-supplied)
      * type can never make a browser render the file.
      *
@@ -54,6 +59,30 @@ class SupportAttachmentStorage
         'application/vnd.ms-excel',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ];
+
+    /**
+     * The rules of the `attachments` field of a request that opens a ticket or answers one. A ticket, a reply from the member and a reply
+     * from an agent take the same files, on the pages and in the API.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function rules(): array
+    {
+        return [
+            'attachments' => ['nullable', 'array', 'max:'.self::MAX_FILES],
+            'attachments.*' => ['file', 'max:'.self::MAX_KILOBYTES, 'mimetypes:'.implode(',', self::DOWNLOADABLE_TYPES)],
+        ];
+    }
+
+    /**
+     * What is said when one of those rules refuses a file.
+     *
+     * @return array<string, string>
+     */
+    public static function messages(): array
+    {
+        return AttachmentMessages::for(self::MAX_FILES, self::MAX_KILOBYTES, checksType: true);
+    }
 
     public function disk(): string
     {

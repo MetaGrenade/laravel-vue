@@ -707,7 +707,7 @@ class ForumController extends Controller
             'body' => ['required', 'string', 'max:5000'],
             'prefix' => ['nullable', 'string', 'max:255'],
             ...$attachments->rules(),
-        ]);
+        ], $attachments->messages());
 
         $prepared = $attachments->prepare($attachments->files($request->file('attachments')));
 
