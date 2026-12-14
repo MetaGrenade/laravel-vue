@@ -199,6 +199,32 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        // A field that is one of a list, or sits inside another, is shown as it is written in the rules unless it is named here
+        // (`social_links.0.url` would be said as "social_links.0.url", `settings.max_links` as "settings.max links"). A name has
+        // to be one that a rule has: tests/Feature/FieldNamesInMessagesTest.php. Say it as the page does, in lower case.
+
+        // The links on a profile: the member's own page, staff editing a member, and the author of a blog post.
+        'social_links.*.label' => 'link label',
+        'social_links.*.url' => 'link address',
+        'author.social_links.*.label' => 'link label',
+        'author.social_links.*.url' => 'link address',
+        'author.avatar_url' => 'author picture address',
+        'author.profile_bio' => 'author bio',
+
+        // The rules of the forum's automatic moderation (docs/automod.md).
+        'settings.phrases' => 'words and phrases',
+        'settings.phrases.*' => 'phrase',
+        'settings.max_links' => 'link limit',
+        'settings.blocked_domains' => 'blocked domains',
+        'settings.blocked_domains.*' => 'domain',
+        'settings.minutes' => 'minutes',
+        'settings.copies' => 'copies',
+        'settings.posts' => 'posts',
+
+        // What a product option offers, and the amounts that a package or a plan gives.
+        'values.*' => 'option value',
+        'entitlements.*.value' => 'amount',
+    ],
 
 ];
