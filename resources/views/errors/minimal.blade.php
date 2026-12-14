@@ -3,8 +3,8 @@
     $appearance = in_array($appearance, ['light', 'dark', 'system'], true) ? $appearance : 'system';
     $code = trim($__env->yieldContent('code'));
     $message = trim($__env->yieldContent('message'));
-    $hintKey = \Illuminate\Support\Facades\Lang::has("errors.hints.{$code}") ? "errors.hints.{$code}" : 'errors.hints.default';
-    $hint = __($hintKey);
+    $brokenLink = \App\Support\Errors\ErrorPages::isBrokenLink($exception ?? null);
+    $hint = __(\App\Support\Errors\ErrorPages::hintKey($code, $exception ?? null));
     $generic = [
         '401' => 'Unauthorized',
         '402' => 'Payment Required',
@@ -15,7 +15,7 @@
         '500' => 'Server Error',
         '503' => 'Service Unavailable',
     ];
-    $detail = $message !== '' && (! isset($generic[$code]) || strcasecmp($message, $generic[$code]) !== 0) ? $message : null;
+    $detail = $brokenLink ? __('errors.details.link') : ($message !== '' && (! isset($generic[$code]) || strcasecmp($message, $generic[$code]) !== 0) ? $message : null);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="{{ $appearance === 'dark' ? 'dark' : ($appearance === 'light' ? 'light' : '') }}">

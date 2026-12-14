@@ -234,7 +234,7 @@ HTTPS can end in two places.
 - **At the web server that runs PHP** (nginx or Apache with the certificate, PHP-FPM behind it, as in the steps above). PHP is told that the request was secure, and nothing in this section applies.
 - **In front of it.** A load balancer, Cloudflare, Traefik or Caddy in front of a container, an ingress: they take the HTTPS request and hand the application plain HTTP with an `X-Forwarded-Proto: https` header. Laravel believes those headers only from the proxies it has been told about, and until it is told, the site sees every visitor as plain `http://` and as coming from the proxy's address. That breaks four things, none of them loudly:
   - `Strict-Transport-Security` is never sent, because it is sent only on a request that looks secure.
-  - A **signed link** made as `https://` is refused with a 403 when it is opened, because its signature is checked against the `http://` address the request seems to have. That is the email verification link, the link in an order email, a purchased download, a data export and the Tebex return address.
+  - A **signed link** made as `https://` is refused with a 403 when it is opened ("This link has expired or has been changed."; the email verification link goes to the page that sends a new one, with a banner that says the link expired), because its signature is checked against the `http://` address the request seems to have. That is the email verification link, the link in an order email, a purchased download, a data export and the Tebex return address.
   - Every visitor comes from one address, so the limits kept for each address (at most 20 sign-in attempts a minute from one address, and the limits on two-factor codes, password confirmation, API sign-in and downloads) are shared by everybody on the site, and a few people typing wrong passwords lock out the rest.
   - The audit log and the API token log record the proxy as where everything came from.
 
@@ -289,7 +289,7 @@ HTTPS can end in two places.
 | The page has no styles, or looks for `localhost:5173` | `npm run build` was not run, or `public/hot` exists. Delete it. |
 | No email arrives | `MAIL_MAILER` is still `log`, or no worker is running (`sudo supervisorctl status`), or the job failed (`php artisan queue:failed`). |
 | Unpaid orders never expire; no digests | The cron line is missing or runs as the wrong user. |
-| A link in an email (verification, order, download) says **403 Invalid signature** | The proxy is not trusted: [Behind a proxy or a load balancer](#behind-a-proxy-or-a-load-balancer). Or `APP_URL` is not the address people use. |
+| A link in an email (verification, order, download) says **This link has expired or has been changed** straight after it was sent (the verification link lands on the page that sends a new one, with "That link has expired or is not valid") | The proxy is not trusted: [Behind a proxy or a load balancer](#behind-a-proxy-or-a-load-balancer). Or `APP_URL` is not the address people use. |
 | Everyone is locked out of signing in at once | The same: every visitor has the proxy's address. |
 | Signing in loops back to the form | `SESSION_SECURE_COOKIE=true` on a site that is served over plain HTTP, or `APP_URL` is not the address in the browser. |
 | Everyone was signed out | `APP_KEY` changed, or `SESSION_DRIVER` was switched. |

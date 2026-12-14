@@ -3,7 +3,10 @@
 namespace App\Support\Errors;
 
 use App\Http\Middleware\HandleInertiaRequests;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
+use Illuminate\Support\Facades\Lang;
 use Inertia\Inertia;
 use Inertia\Support\Header;
 use Symfony\Component\HttpFoundation\Response;
@@ -60,6 +63,43 @@ final class ErrorPages
         return $request->isMethod('GET')
             ? self::page($status, $response, $e, $request)
             : self::notice($status, $response, $e, $request);
+    }
+
+    /**
+     * A link that was signed for somebody (to confirm an email address, to a data export, to a download) and has expired or been changed.
+     * The framework answers it with a 403 and "Invalid signature.", which the page for a 403 puts under "Your account cannot open this page.":
+     * nothing is wrong with the account, and the person has to be told the link is what to replace.
+     */
+    public static function isBrokenLink(?Throwable $e): bool
+    {
+        return $e instanceof InvalidSignatureException;
+    }
+
+    /**
+     * The key of the words that head the page for a status: its own, the one for a link that no longer works, or the general one.
+     * Read by the Error page and by the standalone page (resources/views/errors/minimal.blade.php).
+     */
+    public static function hintKey(int|string $status, ?Throwable $e = null): string
+    {
+        if (self::isBrokenLink($e)) {
+            return 'errors.hints.link';
+        }
+
+        return Lang::has("errors.hints.{$status}") ? "errors.hints.{$status}" : 'errors.hints.default';
+    }
+
+    /**
+     * The emailed link that confirms an address, when it has expired or been changed: the page that sends a new one, with a line that says
+     * why the address was not confirmed. A member who is confirmed already has nothing to be told and is sent on from there. Registered with
+     * `$exceptions->render()` in bootstrap/app.php, for the one route; any other broken link gets the page for a 403.
+     */
+    public static function expiredVerificationLink(Request $request): ?RedirectResponse
+    {
+        if (! $request->routeIs('verification.verify') || ! $request->user() || $request->expectsJson()) {
+            return null;
+        }
+
+        return redirect()->route('verification.notice')->with('status', $request->user()->hasVerifiedEmail() ? null : 'verification-link-expired');
     }
 
     /**
@@ -136,7 +176,7 @@ final class ErrorPages
     {
         return [
             'status' => $status,
-            'hint' => __("errors.hints.{$status}"),
+            'hint' => __(self::hintKey($status, $e)),
             'detail' => self::detail($status, $response, $e),
             'retryable' => in_array($status, self::RETRYABLE, true),
             'labels' => [
@@ -160,6 +200,10 @@ final class ErrorPages
      */
     private static function detail(int $status, Response $response, Throwable $e): ?string
     {
+        if (self::isBrokenLink($e)) {
+            return __('errors.details.link');
+        }
+
         if (in_array($status, [429, 503], true)) {
             return self::retryIn((int) $response->headers->get('Retry-After'));
         }

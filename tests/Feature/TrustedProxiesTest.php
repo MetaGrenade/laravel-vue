@@ -96,7 +96,8 @@ class TrustedProxiesTest extends TestCase
         // The proxy opens it over https and hands PHP plain http.
         $arrives = preg_replace('#^https://#', 'http://', $link);
 
-        $this->actingAs($user)->get($arrives, ['X-Forwarded-Proto' => 'https'])->assertForbidden();
+        // The signature does not match the address PHP sees, which the page for the link says as an expired one: the address stays unconfirmed.
+        $this->actingAs($user)->get($arrives, ['X-Forwarded-Proto' => 'https'])->assertRedirect(route('verification.notice'));
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
 
         config(['trustedproxy.proxies' => '*']);

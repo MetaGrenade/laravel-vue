@@ -81,6 +81,13 @@ Under the heading goes the explanation the code that refused gave, `abort(410, '
 
 A visit inside the app that gets one of these is still answered as before: the Inertia client puts the framework's page in a dialog, which is what [what is not covered](#what-is-not-covered) says. Every link to a download in the app is a plain link, so the person is on the standalone page.
 
+## A link that has expired
+
+A link that was signed for somebody (`URL::temporarySignedRoute`) is checked by the `signed` middleware, which refuses one that has run out or been changed with a 403 and "Invalid signature.". The page for a 403 puts that under "Your account cannot open this page.", which is not what happened: the account is fine, the link is what has to be replaced. Three links in the app run out: the one in the email that confirms an address (an hour, the framework's own default: `auth.verification.expire` is not set in `config/auth.php`), the one to a data export (30 minutes, `DataExport::DOWNLOAD_TTL_MINUTES`) and the one to a purchased file that the order page makes each time it is opened (30 minutes, `commerce.downloads.link_minutes`).
+
+- **The link that confirms an address** goes to the page that sends a new one (`/verify-email`) with a banner above its button: "That link has expired or is not valid. Send yourself a new one below." (`ErrorPages::expiredVerificationLink()`, registered with `$exceptions->render()` in `bootstrap/app.php`, for the route `verification.verify` only; the banner is the `verification-link-expired` status of `VerifyEmail.vue`). A member who is confirmed already is sent on to the dashboard without a word, and a client that asks for JSON still gets its 403. The link of another member is a different refusal ("This action is unauthorized.") and is left as it was.
+- **Every other link** gets the page for a 403 with the heading `errors.hints.link` ("This link has expired or has been changed.") and the line `errors.details.link` ("Ask for a new link, or open the page it came from again.") in place of the status's words and the framework's. The status stays 403, so the audit log still records it as a refusal. `ErrorPages::isBrokenLink()` says which exception it is (`InvalidSignatureException`), and `ErrorPages::hintKey()` is read by the Error page and by the standalone page.
+
 ## Adding a status, or changing the words
 
 1. Add the status to `ErrorPages::STATUSES`.
@@ -108,6 +115,8 @@ A file that is over `upload_max_filesize` but a request that is under `post_max_
 The notice for a 413 is a browser test, because it is made in the browser: the smoke suite sends 3 MB to a site whose PHP takes 2 MB a request (`tests/e2e/serve.mjs` sets both limits, so it is the same on every machine) and looks for the notice, no dialog and the typed reply still in its box; a second test answers the same request with a 418 and looks for the dialog and no "too large" ([smoke suite](e2e-tests.md)).
 
 `tests/Feature/OtherStatusPagesTest.php`: the page for an expired data export (410, with what to do), for an address that only takes a form (405, with its `Allow` header and without the framework's sentence), for the words of an `abort()` against a framework message, for a status that has no words (418, 502), the status as the code of the page, and JSON staying JSON.
+
+`tests/Feature/ExpiredLinksTest.php`: the expired and the changed link that confirms an address (the redirect and the status it carries, a confirmed member told nothing, a good link still confirming, the link of another member, JSON), any other link on the standalone page and on the Error page (the data export link stands for them), and a refusal that is not a link keeping its words. The smoke suite has the whole path in a browser ([e2e-tests.md](e2e-tests.md)).
 
 `tests/Feature/ErrorPagesTest.php`: the Error page for each case above on routes that fail on purpose and on the real ones (a missing blog post, a refused ACP page), the notice for each method, the debug exception, the fallbacks and the reporting, the standalone page and JSON staying as they were, and maintenance mode. `tests/Feature/Audit/AuditLogTest.php` has the refusal that is recorded as denied.
 

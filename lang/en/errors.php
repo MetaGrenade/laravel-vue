@@ -26,7 +26,13 @@ return [
         '405' => 'This address cannot be opened this way.',
         '410' => 'This link has expired or is no longer available.',
         '413' => 'What was sent is too large. Send less and try again.',
+        // A link that was signed for somebody (the one to confirm an email address, to a data export, to a download) and has expired or
+        // been changed: the framework answers 403 "Invalid signature.", which is not about the account. See ErrorPages::isBrokenLink().
+        'link' => 'This link has expired or has been changed.',
         'default' => 'Go back and try again.',
+    ],
+    'details' => [
+        'link' => 'Ask for a new link, or open the page it came from again.',
     ],
     // What a notice says when something somebody did (a form, a button) was refused: they stay on the page they were on.
     'actions' => [
