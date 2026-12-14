@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\SupportTicket;
 use App\Rules\TextThatShows;
+use App\Support\SupportAttachmentStorage;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -21,13 +22,16 @@ class StorePublicSupportTicketMessageRequest extends FormRequest
     {
         return [
             'body' => ['required', 'string', 'min:3', 'max:5000', new TextThatShows],
-            'attachments' => ['nullable', 'array', 'max:5'],
-            'attachments.*' => [
-                'file',
-                'max:10240',
-                'mimetypes:image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,text/csv,application/zip,application/json,application/x-ndjson,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ],
+            ...SupportAttachmentStorage::rules(),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return SupportAttachmentStorage::messages();
     }
 
     /**

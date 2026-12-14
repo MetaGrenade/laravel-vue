@@ -164,6 +164,57 @@ class ForumAttachmentTest extends TestCase
         $this->assertDatabaseCount('forum_posts', 0);
     }
 
+    public function test_a_refused_file_is_named_by_its_place_and_sized_in_words(): void
+    {
+        config(['forum.attachments.max_kilobytes' => 1]);
+
+        $this->actingAs($this->author)->post(route('forum.posts.store', [$this->board, $this->thread]), [
+            'body' => '<p>Hello</p>',
+            'attachments' => [UploadedFile::fake()->createWithContent('short.txt', 'hi'), UploadedFile::fake()->createWithContent('long.txt', str_repeat('a', 2048))],
+        ])->assertSessionHasErrors(['attachments.1' => 'File 2 is larger than 1 KB. Choose a smaller file.']);
+
+        $tooMany = array_map(fn (int $n) => UploadedFile::fake()->createWithContent("note-{$n}.txt", 'hello'), range(1, 6));
+
+        $this->actingAs($this->author)->post(route('forum.posts.store', [$this->board, $this->thread]), [
+            'body' => '<p>Hello</p>',
+            'attachments' => $tooMany,
+        ])->assertSessionHasErrors(['attachments' => 'You can attach up to 5 files at a time.']);
+    }
+
+    public function test_a_file_that_did_not_upload_says_so_on_a_reply_and_on_a_new_thread(): void
+    {
+        $failed = fn () => new UploadedFile(sys_get_temp_dir().DIRECTORY_SEPARATOR.'missing-upload.pdf', 'huge.pdf', 'application/pdf', UPLOAD_ERR_INI_SIZE, true);
+        $words = 'File 1 did not upload. It may be larger than this server takes: try a smaller file.';
+
+        $this->actingAs($this->author)->post(route('forum.posts.store', [$this->board, $this->thread]), [
+            'body' => '<p>Hello</p>',
+            'attachments' => [$failed()],
+        ])->assertSessionHasErrors(['attachments.0' => $words]);
+
+        $this->actingAs($this->author)->post(route('forum.threads.store', $this->board), [
+            'title' => 'A thread with a file',
+            'body' => '<p>Hello</p>',
+            'attachments' => [$failed()],
+        ])->assertSessionHasErrors(['attachments.0' => $words]);
+    }
+
+    public function test_an_edit_says_the_same_about_a_file_that_is_too_large(): void
+    {
+        $this->actingAs($this->author)->post(route('forum.posts.store', [$this->board, $this->thread]), [
+            'body' => '<p>Original</p>',
+        ])->assertRedirect();
+
+        $post = ForumPost::query()->first();
+        $this->assertNotNull($post);
+
+        config(['forum.attachments.max_kilobytes' => 1]);
+
+        $this->actingAs($this->author)->put(route('forum.posts.update', [$this->board, $this->thread, $post]), [
+            'body' => '<p>Edited</p>',
+            'attachments' => [UploadedFile::fake()->createWithContent('long.txt', str_repeat('a', 2048))],
+        ])->assertSessionHasErrors(['attachments.0' => 'File 1 is larger than 1 KB. Choose a smaller file.']);
+    }
+
     public function test_a_held_reply_file_is_not_public_and_a_held_thread_file_is_only_for_a_moderator(): void
     {
         AutomodRule::factory()->words(['cheap watches'])->create();

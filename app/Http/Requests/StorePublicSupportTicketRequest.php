@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Rules\TextThatShows;
+use App\Support\SupportAttachmentStorage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StorePublicSupportTicketRequest extends FormRequest
@@ -41,12 +42,15 @@ class StorePublicSupportTicketRequest extends FormRequest
             'priority' => ['nullable', 'in:low,medium,high'],
             'support_ticket_category_id' => ['nullable', 'integer', 'exists:support_ticket_categories,id'],
             'user_id' => ['required', 'integer', 'exists:users,id'],
-            'attachments' => ['nullable', 'array', 'max:5'],
-            'attachments.*' => [
-                'file',
-                'max:10240',
-                'mimetypes:image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,text/csv,application/zip,application/json,application/x-ndjson,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ],
+            ...SupportAttachmentStorage::rules(),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return SupportAttachmentStorage::messages();
     }
 }

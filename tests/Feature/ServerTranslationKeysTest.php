@@ -20,8 +20,9 @@ class ServerTranslationKeysTest extends TestCase
     /**
      * What the validator puts into a message itself, from the rule and the field it failed on: the sentence for `min:20` may ask for
      * ":min" and the form's `messages()` does not give it.
+     * ":position" is the place of an item of a list (a file among the ones chosen), which the validator knows from the field's key.
      */
-    private const FILLED_BY_THE_VALIDATOR = ['attribute', 'input', 'min', 'max', 'size', 'other', 'value', 'values', 'date', 'format', 'digits', 'decimal'];
+    private const FILLED_BY_THE_VALIDATOR = ['attribute', 'input', 'min', 'max', 'size', 'other', 'value', 'values', 'date', 'format', 'digits', 'decimal', 'position'];
 
     #[Test]
     public function every_key_the_server_uses_is_in_the_language_files_and_is_given_the_values_it_asks_for(): void

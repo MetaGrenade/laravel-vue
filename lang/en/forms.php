@@ -114,6 +114,15 @@ return [
         'country_not_served' => "Sorry, we can't ship to that country.",
     ],
 
+    // A file that the rules of a request refused, on a ticket or a forum post (app/Support/AttachmentMessages.php). :position is the place of the
+    // file among the ones that were chosen (the second is "File 2"), :size how large a file may be, :max how many files.
+    'attachments' => [
+        'too_many' => 'You can attach up to :max file at a time.|You can attach up to :max files at a time.',
+        'too_large' => 'File :position is larger than :size. Choose a smaller file.',
+        'wrong_type' => 'File :position is not a kind of file that can be attached here. Use a picture, a PDF, a text, CSV or JSON file, a spreadsheet or a zip.',
+        'not_uploaded' => 'File :position did not upload. It may be larger than this server takes: try a smaller file.',
+    ],
+
     // A picture that was uploaded (forum attachments, support tickets).
     'images' => [
         'unreadable' => 'That file could not be read as a picture. It may be damaged.',

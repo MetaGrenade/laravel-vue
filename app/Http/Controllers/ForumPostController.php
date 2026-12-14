@@ -39,7 +39,7 @@ class ForumPostController extends Controller
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:5000'],
             ...$attachments->rules(),
-        ]);
+        ], $attachments->messages());
 
         $prepared = $attachments->prepare($attachments->files($request->file('attachments')));
 
@@ -98,7 +98,7 @@ class ForumPostController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
             ...$attachments->rules(),
             ...$attachments->removalRules(),
-        ]);
+        ], $attachments->messages());
 
         $prepared = $attachments->prepare($attachments->files($request->file('attachments')));
 

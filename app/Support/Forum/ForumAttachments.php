@@ -8,6 +8,7 @@ use App\Models\ForumCategory;
 use App\Models\ForumPost;
 use App\Models\ForumThread;
 use App\Models\User;
+use App\Support\AttachmentMessages;
 use App\Support\Commerce\Catalogue\ImageProcessor;
 use App\Support\Commerce\Catalogue\ImageRejected;
 use App\Support\Routing\ZiggyRouteGroup;
@@ -55,13 +56,30 @@ class ForumAttachments
      */
     public function rules(): array
     {
-        $max = max(1, (int) config('forum.attachments.max_files', 5));
-        $kilobytes = max(1, (int) config('forum.attachments.max_kilobytes', 4096));
-
         return [
-            'attachments' => ['nullable', 'array', 'max:'.$max],
-            'attachments.*' => ['file', 'max:'.$kilobytes],
+            'attachments' => ['nullable', 'array', 'max:'.$this->maxFiles()],
+            'attachments.*' => ['file', 'max:'.$this->maxKilobytes()],
         ];
+    }
+
+    /**
+     * What is said when one of those rules refuses a file: pass it to `validate()` beside the rules.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return AttachmentMessages::for($this->maxFiles(), $this->maxKilobytes());
+    }
+
+    private function maxFiles(): int
+    {
+        return max(1, (int) config('forum.attachments.max_files', 5));
+    }
+
+    private function maxKilobytes(): int
+    {
+        return max(1, (int) config('forum.attachments.max_kilobytes', 4096));
     }
 
     /**

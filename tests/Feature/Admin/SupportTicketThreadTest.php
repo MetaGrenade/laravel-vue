@@ -178,6 +178,25 @@ class SupportTicketThreadTest extends TestCase
         $this->assertGreaterThan(0, $attachment->size);
     }
 
+    public function test_an_agents_refused_file_is_named_by_its_place_and_sized_in_words(): void
+    {
+        Storage::fake('local');
+
+        $agent = $this->createSupportAgent(['support.acp.view', 'support.acp.reply']);
+        $ticket = SupportTicket::create([
+            'user_id' => User::factory()->create()->id,
+            'subject' => 'Words for a refused file',
+            'body' => 'Checking the words.',
+            'status' => 'open',
+            'priority' => 'medium',
+        ]);
+
+        $this->actingAs($agent)->post(route('acp.support.tickets.messages.store', $ticket), [
+            'body' => 'Please send the log.',
+            'attachments' => [UploadedFile::fake()->create('note.txt', 1, 'text/plain'), UploadedFile::fake()->create('big.log', 10241, 'text/plain')],
+        ])->assertSessionHasErrors(['attachments.1' => 'File 2 is larger than 10 MB. Choose a smaller file.']);
+    }
+
     public function test_support_agent_without_reply_permission_cannot_send_message(): void
     {
         $agent = $this->createSupportAgent(['support.acp.view']);
