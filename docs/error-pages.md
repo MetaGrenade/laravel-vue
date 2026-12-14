@@ -94,6 +94,18 @@ The link in the reset email is not a signed route (the token is checked against 
 
 `NewPasswordController` now answers all of them with one error under `token`, `passwords.token` ("This reset link has expired or has already been used. Ask for a new one."), and `ResetPassword.vue` shows it as an alert above the form with a link to the page that sends a new one ("Ask for a new link"). A password that is refused (too short, not confirmed) is still an error on its own field and does not spend the link.
 
+### The page of an order
+
+`/checkout/complete/{order}` opens for the signed link in the order's emails and on the way back from paying (a guest has nothing else; the link has no end time), and for the signed-in owner. It does not use the `signed` middleware, because the owner needs no signature, so `CheckoutController::complete()` checks both and tells three refusals apart, each with the words that fit it:
+
+| Who asks | Answer |
+| --- | --- |
+| A link that came with a signature that does not hold (cut short in a message, changed, the id of another order swapped in), whoever opens it | The page for a broken link above: 403, "This link has expired or has been changed." (the action throws `InvalidSignatureException`, as the `signed` middleware would) |
+| Nobody signed in, and no signature at all (a tab left open past the end of the session, the address from the order list, typed by hand) | A redirect to the sign-in page, which brings them back to the order afterwards. It may be the buyer's own page, and "Your account cannot open this page." is a strange thing to say to somebody who has no account in this browser |
+| Somebody signed in who does not own the order, with no valid signature | 403 "Your account cannot open this page.", which is true |
+
+An order that does not exist is a 404 for everybody, so the address says nothing about which orders there are. `tests/Feature/Commerce/OrderLinkThatNoLongerWorksTest.php` has each row (and signing in as the buyer, and as someone else); the smoke suite orders a free product as a guest and opens the page without its signature and with a cut-short one.
+
 ## Adding a status, or changing the words
 
 1. Add the status to `ErrorPages::STATUSES`.

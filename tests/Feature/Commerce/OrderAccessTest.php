@@ -55,7 +55,8 @@ class OrderAccessTest extends TestCase
     {
         [$order] = $this->placeOrder();
 
-        $this->get(route('shop.checkout.complete', ['order' => $order->public_id]))->assertForbidden();
+        // Nobody signed in and no link: asked to sign in (the buyer may be the one asking), and refused if it turns out not to be theirs.
+        $this->get(route('shop.checkout.complete', ['order' => $order->public_id]))->assertRedirect(route('login'));
         $this->get($this->signedUrl($order).'tampered')->assertForbidden();
         $this->get(str_replace($order->public_id, 'someone-elses-order', $this->signedUrl($order)))->assertNotFound();
     }
