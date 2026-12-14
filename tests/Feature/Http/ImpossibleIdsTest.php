@@ -7,7 +7,6 @@ use App\Models\Blog;
 use App\Models\ForumBoard;
 use App\Models\ForumCategory;
 use App\Models\Order;
-use App\Models\SupportTicket;
 use App\Models\UsageEvent;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -206,7 +205,8 @@ class ImpossibleIdsTest extends TestCase
             Str::replace('999999', 'abc', (string) $missing->json('message')),
             $impossible->json('message'),
         );
-        $this->assertStringContainsString(class_basename(SupportTicket::class), (string) $impossible->json('message'));
+        // The site's words, the same for a number nobody has and for one that cannot be a number (they used to name the model).
+        $this->assertSame(__('errors.actions.404'), $impossible->json('message'));
         $this->assertSame(2, (int) UsageEvent::query()->where('user_id', $user->id)->where('meter', 'api-calls')->sum('quantity'));
     }
 

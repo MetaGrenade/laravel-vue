@@ -192,5 +192,5 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         // A visit inside the app that is refused gets the Error page, or a notice on the page it was on (docs/error-pages.md).
         // A refusal for a client that asked for JSON never has an empty message (docs/api.md); only one callback can be registered.
-        $exceptions->respond(fn ($response, $e, $request) => ErrorPages::respond(JsonErrorMessage::given($response), $e, $request));
+        $exceptions->respond(fn ($response, $e, $request) => ErrorPages::respond(JsonErrorMessage::given($response, $e), $e, $request));
     })->create();
