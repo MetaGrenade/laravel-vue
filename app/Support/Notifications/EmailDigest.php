@@ -4,9 +4,12 @@ namespace App\Support\Notifications;
 
 use App\Models\EmailDigestItem;
 use App\Models\User;
+use App\Notifications\Contracts\AboutContentThatCanBeTakenDown;
 use App\Notifications\DailyDigest;
 use App\Support\Localization\Locales;
+use App\Support\Moderation\CanBeTakenDown;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -52,12 +55,18 @@ class EmailDigest
         $excerpt = $payload['excerpt'] ?? null;
         $excerpt = is_string($excerpt) ? trim($excerpt) : '';
 
+        // What it is about, so that the morning job can ask again whether a moderator took it down in the meantime: the line is kept for
+        // up to a day, and what it holds is the excerpt of a post.
+        $content = $notification instanceof AboutContentThatCanBeTakenDown ? $notification->contentThatCanBeTakenDown() : null;
+
         EmailDigestItem::query()->create([
             'user_id' => $user->id,
             'category' => $category,
             'title' => Str::limit(trim($title), 180),
             'excerpt' => $excerpt === '' ? null : Str::limit($excerpt, 180),
             'url' => $url,
+            'subject_type' => $content?->getMorphClass(),
+            'subject_id' => $content?->getKey(),
         ]);
 
         return true;
@@ -141,8 +150,17 @@ class EmailDigest
 
                 $lines = [];
                 $drop = [];
+                $takenDown = $this->takenDown($items);
 
                 foreach ($items as $item) {
+                    // Dropped for good, not kept for another morning: a moderator who puts the reply back does not make members want the
+                    // line about it days later.
+                    if (isset($takenDown[$item->id])) {
+                        $drop[] = $item->id;
+
+                        continue;
+                    }
+
                     $channels = $user->preferredNotificationChannelsFor($item->category, ['mail']);
 
                     if (! in_array('mail', $channels, true)) {
@@ -179,6 +197,40 @@ class EmailDigest
         } catch (EmailDigestClaimMissed) {
             return false;
         }
+    }
+
+    /**
+     * The lines about a reply or a comment that has been taken down, or deleted, since the line was kept: asked now, in the morning, one
+     * query for each kind (and one more for the threads of the replies), whatever the number of lines. A line without a subject (a
+     * message, or one kept before lines had one) and one whose kind this site no longer has are not in it: they are sent as they were kept.
+     *
+     * @param  Collection<int, EmailDigestItem>  $items
+     * @return array<int, true> Keyed by the id of the line.
+     */
+    private function takenDown(Collection $items): array
+    {
+        $takenDown = [];
+
+        foreach ($items->whereNotNull('subject_type')->whereNotNull('subject_id')->groupBy('subject_type') as $type => $group) {
+            $class = (string) $type;
+
+            if (! is_subclass_of($class, Model::class) || ! is_subclass_of($class, CanBeTakenDown::class)) {
+                continue;
+            }
+
+            /** @var class-string<Model&CanBeTakenDown> $class */
+            $found = $class::forTakenDownCheck()->whereKey($group->pluck('subject_id')->unique()->all())->get()->keyBy(fn (Model $model): mixed => $model->getKey());
+
+            foreach ($group as $item) {
+                $subject = $found->get($item->subject_id);
+
+                if (! $subject instanceof CanBeTakenDown || $subject->isTakenDown()) {
+                    $takenDown[$item->id] = true;
+                }
+            }
+        }
+
+        return $takenDown;
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\SanitizedHtml;
 use App\Support\Forum\ForumAttachments;
 use App\Support\Forum\ThreadSolutions;
+use App\Support\Moderation\CanBeTakenDown;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,7 +21,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * the moderators until one approves it. So that nothing that lists, counts or searches replies has to remember that, a global scope
  * leaves held replies out of every query; what needs them asks `withoutGlobalScope(ForumPost::VISIBLE)`.
  */
-class ForumPost extends Model
+class ForumPost extends Model implements CanBeTakenDown
 {
     use HasFactory;
     use SoftDeletes;
@@ -67,6 +68,17 @@ class ForumPost extends Model
     public function isTakenDown(): bool
     {
         return $this->trashed() || $this->held_at !== null || ! $this->thread->is_published;
+    }
+
+    /**
+     * With their threads, which {@see self::isTakenDown()} reads. A deleted reply and a held one are not found by it (the soft-delete
+     * scope and {@see self::VISIBLE} leave them out), which is the answer to the question too.
+     *
+     * @return Builder<static>
+     */
+    public static function forTakenDownCheck(): Builder
+    {
+        return static::query()->with('thread');
     }
 
     /**

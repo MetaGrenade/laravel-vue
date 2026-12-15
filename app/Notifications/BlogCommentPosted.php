@@ -13,6 +13,7 @@ use App\Support\Notifications\RecordsForDigest;
 use App\Support\Text\PlainText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -39,9 +40,9 @@ class BlogCommentPosted extends Notification implements AboutContentThatCanBeTak
     /**
      * A comment a moderator has rejected (a member's content cleared out, MemberContent::takeDown) is not told about, though its row is there.
      */
-    public function contentWasTakenDown(): bool
+    public function contentThatCanBeTakenDown(): ?Model
     {
-        return $this->comment->status !== BlogComment::STATUS_APPROVED;
+        return $this->comment;
     }
 
     public function via(object $notifiable): array
