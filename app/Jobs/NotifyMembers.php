@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\User;
+use App\Notifications\Contracts\AboutContentThatCanBeTakenDown;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -77,6 +78,12 @@ class NotifyMembers implements ShouldQueue
 
     public function handle(): void
     {
+        // Taken down since the request that made it (a spammer's reply, cleared out by a moderator): nobody is told, in the site or by email.
+        // The row is still there, so the queue restored it. Each send asks again, for the emails already queued (DroppedWhenItsSubjectIsGone).
+        if ($this->notification instanceof AboutContentThatCanBeTakenDown && $this->notification->contentWasTakenDown()) {
+            return;
+        }
+
         // One query for all of their notification settings, where each member's own would have been one query each.
         $recipients = User::query()
             ->with('notificationSettings')

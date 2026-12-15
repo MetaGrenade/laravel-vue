@@ -6,6 +6,7 @@ use App\Models\Blog;
 use App\Models\BlogComment;
 use App\Notifications\Concerns\DroppedWhenItsSubjectIsGone;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
+use App\Notifications\Contracts\AboutContentThatCanBeTakenDown;
 use App\Support\Mail\MailText;
 use App\Support\Mail\SwitchableMail;
 use App\Support\Notifications\RecordsForDigest;
@@ -17,7 +18,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
-class BlogCommentPosted extends Notification implements RecordsForDigest, ShouldQueue
+class BlogCommentPosted extends Notification implements AboutContentThatCanBeTakenDown, RecordsForDigest, ShouldQueue
 {
     use DroppedWhenItsSubjectIsGone;
     use Queueable;
@@ -33,6 +34,14 @@ class BlogCommentPosted extends Notification implements RecordsForDigest, Should
     ) {
         $this->comment->setRelation('blog', $this->blog);
         $this->comment->loadMissing('user:id,nickname');
+    }
+
+    /**
+     * A comment a moderator has rejected (a member's content cleared out, MemberContent::takeDown) is not told about, though its row is there.
+     */
+    public function contentWasTakenDown(): bool
+    {
+        return $this->comment->status !== BlogComment::STATUS_APPROVED;
     }
 
     public function via(object $notifiable): array
