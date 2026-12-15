@@ -2,6 +2,9 @@
 
 namespace App\Notifications\Concerns;
 
+use App\Support\Moderation\CanBeTakenDown;
+use Illuminate\Database\Eloquent\Model;
+
 /**
  * For a notification about a post, a comment or a message: when what it is about is gone by the time the queue gets to it, there is
  * nothing to tell anybody, and the send is dropped instead of failing.
@@ -28,10 +31,19 @@ trait DroppedWhenItsSubjectIsGone
 
     /**
      * Nothing to take down, unless the class says so: a direct message is not moderated, it goes when the sender's account does.
+     *
+     * @return (Model&CanBeTakenDown)|null
      */
+    public function contentThatCanBeTakenDown(): ?Model
+    {
+        return null;
+    }
+
     public function contentWasTakenDown(): bool
     {
-        return false;
+        $content = $this->contentThatCanBeTakenDown();
+
+        return $content instanceof CanBeTakenDown && $content->isTakenDown();
     }
 
     /**

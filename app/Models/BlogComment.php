@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\Moderation\CanBeTakenDown;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property-read int|null $pending_reports_count How many reports on it are waiting; only there when the query asked (`withCount`).
  */
-class BlogComment extends Model
+class BlogComment extends Model implements CanBeTakenDown
 {
     use HasFactory;
 
@@ -52,6 +54,23 @@ class BlogComment extends Model
         'like_count' => 'int',
         'dislike_count' => 'int',
     ];
+
+    /**
+     * A comment that is not approved is not shown: one a moderator rejected (a member's content cleared out, MemberContent::takeDown)
+     * keeps its row, and one that is still waiting for a moderator was never up.
+     */
+    public function isTakenDown(): bool
+    {
+        return $this->status !== self::STATUS_APPROVED;
+    }
+
+    /**
+     * @return Builder<static>
+     */
+    public static function forTakenDownCheck(): Builder
+    {
+        return static::query();
+    }
 
     /**
      * `updated_at` is when the words last changed, and not when anything about the comment last did: the page and the API say a comment was

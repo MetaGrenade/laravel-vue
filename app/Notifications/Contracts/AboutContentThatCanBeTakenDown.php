@@ -2,6 +2,9 @@
 
 namespace App\Notifications\Contracts;
 
+use App\Support\Moderation\CanBeTakenDown;
+use Illuminate\Database\Eloquent\Model;
+
 /**
  * A notification about something a member wrote, which a moderator can take down after it was made (and before the queue has told
  * everybody): a reply, a blog comment.
@@ -17,4 +20,12 @@ interface AboutContentThatCanBeTakenDown
      * Whether what this is about is, as of now, not to be shown to anybody.
      */
     public function contentWasTakenDown(): bool;
+
+    /**
+     * The reply or comment this is about, or null when it is about nothing a moderator can take down (a direct message). A line kept for
+     * the morning digest remembers it, and the morning job asks it again (EmailDigest).
+     *
+     * @return (Model&CanBeTakenDown)|null
+     */
+    public function contentThatCanBeTakenDown(): ?Model;
 }

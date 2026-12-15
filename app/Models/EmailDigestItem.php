@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $title
  * @property string|null $excerpt
  * @property string $url
+ * @property string|null $subject_type The reply or comment it is about (a model that can be taken down), if it is about one.
+ * @property int|null $subject_id
  */
 class EmailDigestItem extends Model
 {
@@ -22,6 +24,8 @@ class EmailDigestItem extends Model
         'title',
         'excerpt',
         'url',
+        'subject_type',
+        'subject_id',
     ];
 
     /**

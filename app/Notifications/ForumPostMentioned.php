@@ -13,6 +13,7 @@ use App\Support\Notifications\RecordsForDigest;
 use App\Support\Text\PlainText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -34,9 +35,9 @@ class ForumPostMentioned extends Notification implements AboutContentThatCanBeTa
         $this->thread->setRelation('latestPost', $this->post);
     }
 
-    public function contentWasTakenDown(): bool
+    public function contentThatCanBeTakenDown(): ?Model
     {
-        return $this->post->isTakenDown();
+        return $this->post;
     }
 
     public function via(object $notifiable): array
