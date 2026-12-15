@@ -7,6 +7,7 @@ use App\Models\Concerns\HasSearchDocument;
 use App\Support\Blog\BlogCovers;
 use App\Support\Search\SearchText;
 use App\Support\Text\PlainText;
+use App\Support\Text\UniqueSlug;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,12 +15,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
 
 class Blog extends Model
 {
     use HasFactory;
     use HasSearchDocument;
+
+    /**
+     * The address of a post whose title has nothing in it to make one from (a row of emoji, a few symbols).
+     */
+    public const FALLBACK_SLUG = 'post';
 
     protected $fillable = [
         'title',
@@ -59,7 +64,7 @@ class Blog extends Model
     {
         static::creating(function ($blog) {
             if (empty($blog->slug)) {
-                $blog->slug = Str::slug($blog->title);
+                $blog->slug = UniqueSlug::among(static::query(), (string) $blog->title, self::FALLBACK_SLUG);
             }
         });
 

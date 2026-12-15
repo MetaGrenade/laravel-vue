@@ -16,6 +16,7 @@ use App\Support\Http\RequestText;
 use App\Support\Localization\BrowserTime;
 use App\Support\Localization\DateFormatter;
 use App\Support\Search\LikePattern;
+use App\Support\Text\UniqueSlug;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -290,9 +291,9 @@ class BlogController extends Controller
             $publishedAt = now();
         }
 
-        $blog = Blog::create([
+        // The address is made by the model from the title, as the first free one, and again if another editor took it a moment ago.
+        $blog = UniqueSlug::writing(fn () => Blog::create([
             'title' => $validated['title'],
-            'slug' => Str::slug($validated['title']),
             'excerpt' => $excerpt,
             'cover_image' => $coverImagePath,
             'body' => $validated['body'],
@@ -301,7 +302,7 @@ class BlogController extends Controller
             'published_at' => $publishedAt,
             'scheduled_for' => $scheduledFor,
             'preview_token' => Str::uuid()->toString(),
-        ]);
+        ]));
 
         $blog->categories()->sync($validated['category_ids'] ?? []);
         $blog->tags()->sync($validated['tag_ids'] ?? []);
@@ -466,7 +467,6 @@ class BlogController extends Controller
 
         $updateData = [
             'title' => $validated['title'],
-            'slug' => Str::slug($validated['title']),
             'excerpt' => $excerpt,
             'body' => $validated['body'],
             'status' => $status,
@@ -490,8 +490,18 @@ class BlogController extends Controller
             }
         }
 
-        // Update the blog record
-        $blog->update($updateData);
+        // A new title is a new address, numbered when another post has it. The same title leaves the address alone, so that a save that
+        // changes the text does not move a post that was shared by its address (or that was numbered, or that somebody set by hand).
+        // Asked before the first try: a try that is refused has already put the new title on the model.
+        $titleChanged = $validated['title'] !== $blog->title;
+
+        UniqueSlug::writing(function () use ($blog, $updateData, $validated, $titleChanged) {
+            if ($titleChanged) {
+                $updateData['slug'] = UniqueSlug::among(Blog::query()->whereKeyNot($blog->getKey()), $validated['title'], Blog::FALLBACK_SLUG);
+            }
+
+            $blog->update($updateData);
+        });
 
         $blog->categories()->sync($validated['category_ids'] ?? []);
         $blog->tags()->sync($validated['tag_ids'] ?? []);
@@ -684,7 +694,6 @@ class BlogController extends Controller
 
         $blog->forceFill([
             'title' => $revision->title,
-            'slug' => $revision->slug,
             'excerpt' => $excerpt === '' ? null : $excerpt,
             'body' => $revision->body,
             'cover_image' => $revision->cover_image,
@@ -698,7 +707,12 @@ class BlogController extends Controller
             $blog->preview_token = $previewToken;
         }
 
-        $blog->save();
+        // The address the revision had, unless another post has taken it since.
+        UniqueSlug::writing(function () use ($blog, $revision) {
+            $blog->slug = UniqueSlug::among(Blog::query()->whereKeyNot($blog->getKey()), $revision->slug, Blog::FALLBACK_SLUG);
+
+            $blog->save();
+        });
 
         $blog->categories()->sync($revision->category_ids ?? []);
         $blog->tags()->sync($revision->tag_ids ?? []);
