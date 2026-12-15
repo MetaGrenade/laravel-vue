@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use App\Support\Text\UniqueSlug;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
 use Laravel\Cashier\Subscription;
 
 class SubscriptionPlan extends Model
@@ -36,7 +36,7 @@ class SubscriptionPlan extends Model
     {
         static::creating(function (self $plan) {
             if (! $plan->slug) {
-                $plan->slug = Str::slug($plan->name);
+                $plan->slug = UniqueSlug::among(static::query(), (string) $plan->name, 'plan');
             }
         });
     }
