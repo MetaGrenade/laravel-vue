@@ -51,6 +51,28 @@ final class UniqueSlug
     }
 
     /**
+     * An address a record has already had, exactly as it was stored: links to it may be out there, so it is not cut to `$limit`, not made over
+     * to lower case and dashes, and not numbered, as long as no other row holds it. Only a taken or an empty one is made over with `among()`.
+     *
+     * For putting an address back (restoring a revision). An address that is made from a title is `among()`'s.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $others  Every row the address must not match, as for `among()`.
+     * @param  string  $slug  The address the record had.
+     * @param  string  $fallback  The address to make one from when there is nothing in `$slug`.
+     * @param  int  $limit  Room that is left for the number, when one is needed.
+     */
+    public static function keeping(Builder $others, string $slug, string $fallback, int $limit = 240): string
+    {
+        if ($slug !== '' && ! (clone $others)->where('slug', $slug)->exists()) {
+            return $slug;
+        }
+
+        return self::among($others, $slug, $fallback, $limit);
+    }
+
+    /**
      * Runs a write that chooses its address with `among()`, and runs it again, choosing again, when the database says the address was taken in the
      * meantime. Anything else that goes wrong is not hidden, and neither is a third clash in a row.
      *

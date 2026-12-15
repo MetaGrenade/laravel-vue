@@ -205,4 +205,63 @@ class UniqueSlugTest extends TestCase
     {
         $this->assertSame('abcde', UniqueSlug::among(Blog::query(), 'abcdefghij', 'post', 5));
     }
+
+    #[Test]
+    public function an_address_nobody_else_has_is_kept_exactly_as_it_was(): void
+    {
+        $long = str_repeat('a', 254).'b';
+
+        // Longer than the room that is kept for a number, in capitals, with an underscore and a dot: `among()` would make all of them over.
+        $this->assertSame($long, UniqueSlug::keeping(Blog::query(), $long, 'post'));
+        $this->assertSame('Shared_in_2019.v2', UniqueSlug::keeping(Blog::query(), 'Shared_in_2019.v2', 'post'));
+        $this->assertSame('abcdefghij', UniqueSlug::keeping(Blog::query(), 'abcdefghij', 'post', 5));
+    }
+
+    #[Test]
+    public function an_address_another_row_has_is_made_over_and_numbered(): void
+    {
+        Blog::factory()->create(['slug' => 'Taken_Address']);
+        Blog::factory()->create(['slug' => 'taken-address']);
+
+        $this->assertSame('taken-address-1', UniqueSlug::keeping(Blog::query(), 'Taken_Address', 'post'));
+    }
+
+    #[Test]
+    public function a_long_address_another_row_has_is_cut_to_leave_room_for_the_number(): void
+    {
+        $long = str_repeat('a', 254).'b';
+        Blog::factory()->create(['slug' => $long]);
+
+        $made = UniqueSlug::keeping(Blog::query(), $long, 'post');
+
+        $this->assertSame(str_repeat('a', 240), $made);
+        $this->assertLessThanOrEqual(255, strlen($made));
+    }
+
+    #[Test]
+    public function the_row_that_has_the_address_does_not_count_as_taking_it_from_itself(): void
+    {
+        $mine = Blog::factory()->create(['slug' => 'Mine_As_It_Was']);
+
+        $this->assertSame('Mine_As_It_Was', UniqueSlug::keeping(Blog::query()->whereKeyNot($mine->getKey()), 'Mine_As_It_Was', 'post'));
+        $this->assertSame('mine-as-it-was', UniqueSlug::keeping(Blog::query(), 'Mine_As_It_Was', 'post'));
+    }
+
+    #[Test]
+    public function the_room_kept_for_the_number_can_be_asked_for_when_the_address_is_made_over(): void
+    {
+        Blog::factory()->create(['slug' => 'abcdefghij']);
+
+        $this->assertSame('abcde', UniqueSlug::keeping(Blog::query(), 'abcdefghij', 'post', 5));
+    }
+
+    #[Test]
+    public function an_empty_address_is_made_from_the_fallback(): void
+    {
+        $this->assertSame('elsewhere', UniqueSlug::keeping(Blog::query(), '', 'elsewhere'));
+
+        Blog::factory()->create(['slug' => 'elsewhere']);
+
+        $this->assertSame('elsewhere-1', UniqueSlug::keeping(Blog::query(), '', 'elsewhere'));
+    }
 }

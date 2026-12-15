@@ -239,6 +239,79 @@ class BlogPostSlugsTest extends TestCase
     }
 
     /**
+     * A post that has `$slug` as its address, a revision of it, and then a new title (so a new address), as the editor would have it.
+     *
+     * @return array{Blog, BlogRevision}
+     */
+    private function postRenamedAwayFrom(string $slug): array
+    {
+        $post = Blog::factory()->published()->create(['title' => 'Before the rename', 'slug' => $slug]);
+        BlogRevision::recordSnapshot($post->fresh(['categories:id', 'tags:id']), $this->admin);
+        $revision = BlogRevision::query()->where('blog_id', $post->id)->latest('id')->firstOrFail();
+        $this->assertSame($slug, $revision->slug);
+
+        $this->actingAs($this->admin)->put(route('acp.blogs.update', $post), $this->fields('After the rename'))->assertSessionHasNoErrors();
+        $this->assertSame('after-the-rename', $post->fresh()->slug);
+
+        return [$post, $revision];
+    }
+
+    private function restore(Blog $post, BlogRevision $revision): void
+    {
+        $this->actingAs($this->admin)
+            ->put(route('acp.blogs.revisions.restore', ['blog' => $post->id, 'revision' => $revision->id]))
+            ->assertRedirect(route('acp.blogs.revisions.index', ['blog' => $post->id]))
+            ->assertSessionHasNoErrors();
+    }
+
+    #[Test]
+    public function restoring_a_revision_puts_back_an_address_longer_than_the_room_kept_for_a_number(): void
+    {
+        // The editor takes a title of 255 characters, and that made an address of up to 255: links to it are out there.
+        $long = str_repeat('a', 254).'b';
+        [$post, $revision] = $this->postRenamedAwayFrom($long);
+
+        $this->restore($post, $revision);
+
+        $this->assertSame($long, $post->fresh()->slug);
+        $this->get(route('blogs.view', $long))->assertOk();
+    }
+
+    #[Test]
+    public function restoring_a_revision_puts_back_an_address_that_was_not_made_from_a_title(): void
+    {
+        [$post, $revision] = $this->postRenamedAwayFrom('Shared_in_2019.v2');
+
+        $this->restore($post, $revision);
+
+        $this->assertSame('Shared_in_2019.v2', $post->fresh()->slug);
+    }
+
+    #[Test]
+    public function restoring_a_revision_whose_long_address_has_since_been_taken_makes_one_that_fits(): void
+    {
+        $long = str_repeat('a', 254).'b';
+        [$post, $revision] = $this->postRenamedAwayFrom($long);
+        $other = Blog::factory()->published()->create(['title' => 'Took it', 'slug' => $long]);
+
+        $this->restore($post, $revision);
+
+        $this->assertSame($long, $other->fresh()->slug);
+        $this->assertSame(str_repeat('a', 240), $post->fresh()->slug);
+    }
+
+    #[Test]
+    public function restoring_a_revision_with_no_address_in_it_makes_one(): void
+    {
+        [$post, $revision] = $this->postRenamedAwayFrom('before-the-rename');
+        $revision->forceFill(['slug' => ''])->save();
+
+        $this->restore($post, $revision);
+
+        $this->assertSame('post', $post->fresh()->slug);
+    }
+
+    /**
      * Another editor saves a post with `$slug` between this request looking for a free address and writing the row.
      */
     private function anotherEditorTakes(string $slug): void

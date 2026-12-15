@@ -707,9 +707,9 @@ class BlogController extends Controller
             $blog->preview_token = $previewToken;
         }
 
-        // The address the revision had, unless another post has taken it since.
+        // The address the revision had, exactly as it was (links to it may be out there), unless another post has taken it since.
         UniqueSlug::writing(function () use ($blog, $revision) {
-            $blog->slug = UniqueSlug::among(Blog::query()->whereKeyNot($blog->getKey()), $revision->slug, Blog::FALLBACK_SLUG);
+            $blog->slug = UniqueSlug::keeping(Blog::query()->whereKeyNot($blog->getKey()), (string) $revision->slug, Blog::FALLBACK_SLUG);
 
             $blog->save();
         });
