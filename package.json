@@ -24,7 +24,7 @@
     },
     "dependencies": {
         "@inertiajs/vue3": "^3.11.0",
-        "@lucide/vue": "^1.52.0",
+        "@lucide/vue": "^1.91.0",
         "@tebexio/tebex.js": "^1.11.1",
         "@tiptap/core": "^3.35.2",
         "@tiptap/extension-mention": "^3.35.2",
