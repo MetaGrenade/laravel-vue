@@ -8,6 +8,7 @@ use App\Models\Poll;
 use App\Models\PollOption;
 use App\Support\Localization\BrowserTime;
 use App\Support\Localization\DateFormatter;
+use App\Support\Text\UniqueSlug;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -193,7 +194,7 @@ class PollController extends Controller
         }
 
         while ($query->exists()) {
-            $candidate = $original.'-'.$suffix++;
+            $candidate = UniqueSlug::numbered($original, $suffix++);
 
             $query = Poll::query()->where('slug', $candidate);
 

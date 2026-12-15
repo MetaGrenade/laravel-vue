@@ -51,6 +51,18 @@ final class UniqueSlug
     }
 
     /**
+     * `$base` followed by `-$number`, for a page that numbers a clash itself: the base is cut short, only when it has to be, so that the two
+     * still fit the column. A name of 255 characters makes an address of 255, and the second one with that name would be 257, which the
+     * database refuses (MariaDB and PostgreSQL; SQLite does not look at the width) and the editor sees as an error page.
+     */
+    public static function numbered(string $base, int $number, int $column = 255): string
+    {
+        $suffix = '-'.$number;
+
+        return rtrim(Str::limit($base, $column - strlen($suffix), ''), '-').$suffix;
+    }
+
+    /**
      * An address a record has already had, exactly as it was stored: links to it may be out there, so it is not cut to `$limit`, not made over
      * to lower case and dashes, and not numbered, as long as no other row holds it. Only a taken or an empty one is made over with `among()`.
      *

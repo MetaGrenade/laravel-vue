@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\Catalogue\TaxonomyRequest;
 use App\Models\Brand;
 use App\Models\ProductCategory;
 use App\Models\ProductTag;
+use App\Support\Text\UniqueSlug;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -107,7 +108,7 @@ class TaxonomyController extends Controller
         $suffix = 1;
 
         while ($model::query()->where('slug', $slug)->exists()) {
-            $slug = $base.'-'.(++$suffix);
+            $slug = UniqueSlug::numbered($base, ++$suffix);
         }
 
         return $slug;

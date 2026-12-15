@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin\Concerns;
 
 use App\Models\ForumBoard;
 use App\Models\ForumCategory;
+use App\Support\Text\UniqueSlug;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -32,7 +33,7 @@ trait ManagesForumStructure
         }
 
         while ($query->exists()) {
-            $candidate = $original.'-'.$suffix++;
+            $candidate = UniqueSlug::numbered($original, $suffix++);
 
             $query = $modelClass::query()->where('slug', $candidate);
 

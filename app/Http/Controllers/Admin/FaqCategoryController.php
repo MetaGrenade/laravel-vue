@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\FaqCategoryRequest;
 use App\Models\FaqCategory;
 use App\Support\Localization\DateFormatter;
+use App\Support\Text\UniqueSlug;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -129,7 +130,7 @@ class FaqCategoryController extends Controller
         }
 
         while ($query->exists()) {
-            $candidate = $original.'-'.$suffix++;
+            $candidate = UniqueSlug::numbered($original, $suffix++);
 
             $query = FaqCategory::query()->where('slug', $candidate);
 
