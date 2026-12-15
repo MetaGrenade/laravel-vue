@@ -58,6 +58,18 @@ class ForumPost extends Model
     }
 
     /**
+     * Whether this reply is, as of now, not to be shown to anybody: deleted, held for review, or in a thread that is not published (which
+     * includes a held thread: publishing one clears it). A moderator clearing out a member's content (MemberContent::takeDown)
+     * soft-deletes their replies and unpublishes their threads, so the row is there; the queue restores it for a notification all the
+     * same, and this is how the notification knows to say nothing. A thread that is deleted takes its replies with it (the foreign key
+     * cascades), so a reply that exists has a thread.
+     */
+    public function isTakenDown(): bool
+    {
+        return $this->trashed() || $this->held_at !== null || ! $this->thread->is_published;
+    }
+
+    /**
      * @return BelongsTo<ForumThread, $this>
      */
     public function thread(): BelongsTo

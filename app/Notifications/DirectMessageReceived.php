@@ -6,6 +6,7 @@ use App\Models\DirectMessage;
 use App\Models\User;
 use App\Notifications\Concerns\DroppedWhenItsSubjectIsGone;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
+use App\Notifications\Contracts\AboutContentThatCanBeTakenDown;
 use App\Support\Mail\MailText;
 use App\Support\Mail\SwitchableMail;
 use App\Support\Notifications\RecordsForDigest;
@@ -16,7 +17,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
-class DirectMessageReceived extends Notification implements RecordsForDigest, ShouldQueue
+class DirectMessageReceived extends Notification implements AboutContentThatCanBeTakenDown, RecordsForDigest, ShouldQueue
 {
     use DroppedWhenItsSubjectIsGone;
     use Queueable;

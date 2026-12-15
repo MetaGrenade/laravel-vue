@@ -7,6 +7,7 @@ use App\Models\ForumThread;
 use App\Models\User;
 use App\Notifications\Concerns\DroppedWhenItsSubjectIsGone;
 use App\Notifications\Concerns\SendsBroadcastsSynchronously;
+use App\Notifications\Contracts\AboutContentThatCanBeTakenDown;
 use App\Support\Forum\PostPages;
 use App\Support\Mail\MailText;
 use App\Support\Mail\SwitchableMail;
@@ -18,7 +19,7 @@ use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class ForumFollowedMemberPosted extends Notification implements RecordsForDigest, ShouldQueue
+class ForumFollowedMemberPosted extends Notification implements AboutContentThatCanBeTakenDown, RecordsForDigest, ShouldQueue
 {
     use DroppedWhenItsSubjectIsGone;
     use Queueable;
@@ -34,6 +35,11 @@ class ForumFollowedMemberPosted extends Notification implements RecordsForDigest
         protected array $channels = ['mail', 'database', 'push'],
     ) {
         $this->thread->setRelation('latestPost', $this->post);
+    }
+
+    public function contentWasTakenDown(): bool
+    {
+        return $this->post->isTakenDown();
     }
 
     public function via(object $notifiable): array
