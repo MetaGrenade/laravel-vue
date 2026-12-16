@@ -5,7 +5,10 @@ namespace Tests\Feature\Mail;
 use App\Models\User;
 use App\Notifications\AccountBanned;
 use App\Notifications\BanLifted;
+use App\Notifications\WarningIssued;
 use App\Support\Mail\MailText;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\Messages\MailMessage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -48,14 +51,15 @@ class MailTextTest extends TestCase
     #[DataProvider('awkwardText')]
     public function text_in_a_quotation_comes_out_as_the_words_it_is(string $text): void
     {
-        $line = $this->lineOf(MailText::quoted($text));
+        $quote = $this->quoteOf(MailText::quoted($text));
 
-        // Nothing it held became a link, an image, a tag or any other element.
-        $this->assertSame(0, $line->getElementsByTagName('*')->length, "an element came of: $text");
+        // Nothing it held became a link, an image, a tag or any other element: a quotation has its paragraphs and the breaks between lines.
+        foreach ($quote->getElementsByTagName('*') as $element) {
+            $this->assertContains($element->nodeName, ['p', 'br'], "an element came of: $text");
+        }
 
-        // And what is left is what was typed, a line at a time, each with the mark of a quotation in front of it.
-        $quoted = implode(' ', array_map(fn (string $row) => '> '.$row, preg_split('/\R/', trim($text))));
-        $this->assertSame($this->words($quoted), $this->words($line->textContent));
+        // And what is left is what was typed, with no mark of its own in front of a line.
+        $this->assertSame($this->words($text), $this->words($quote->textContent));
     }
 
     #[Test]
@@ -112,16 +116,64 @@ class MailTextTest extends TestCase
     #[Test]
     public function a_quotation_keeps_its_lines_and_an_inline_one_is_a_single_line(): void
     {
-        $this->assertSame("> one\n> two\n> three", MailText::quoted("one\r\ntwo\rthree"));
+        // Two spaces at the end of a line keep the next one on a line of its own.
+        $this->assertSame("> one  \n> two  \n> three  ", (string) MailText::quoted("one\r\ntwo\rthree"));
         $this->assertSame('one two three', MailText::inline("one\n  two\t\tthree "));
-        $this->assertSame('> hello', MailText::quoted("  hello  \n"));
+        $this->assertSame('> hello  ', (string) MailText::quoted("\n\n  hello  \n"));
+    }
+
+    #[Test]
+    public function a_quotation_is_set_apart_from_the_email_with_the_lines_that_were_typed(): void
+    {
+        $quote = $this->quoteOf(MailText::quoted("You posted the same link five times.\nPlease stop.\n\nA second warning means a suspension."));
+
+        // Two paragraphs (the blank line), one break (between the two lines of the first), and no `>` among the words.
+        $this->assertSame(2, $quote->getElementsByTagName('p')->length);
+        $this->assertSame(1, $quote->getElementsByTagName('br')->length);
+        $this->assertSame('You posted the same link five times. Please stop. A second warning means a suspension.', $this->words($quote->textContent));
+    }
+
+    #[Test]
+    public function a_line_that_was_indented_is_not_shown_as_code(): void
+    {
+        $quote = $this->quoteOf(MailText::quoted("Look:\n\n    rm -rf *\n\n\tand again_here"));
+
+        $this->assertSame(0, $quote->getElementsByTagName('code')->length);
+        $this->assertSame('Look: rm -rf * and again_here', $this->words($quote->textContent));
+    }
+
+    #[Test]
+    public function the_moderator_emails_quote_the_reason_line_by_line_in_both_copies(): void
+    {
+        $member = new User(['nickname' => 'Ada', 'timezone' => 'UTC']);
+        $reason = "You posted the same link five times.\nI <3 this & \"that\" too.\n\nA second one means a suspension.";
+
+        foreach ([new WarningIssued($reason), new AccountBanned($reason, now()->addDay()), new BanLifted(false, $reason)] as $notice) {
+            $mail = $notice->toMail($member);
+
+            $page = new \DOMDocument;
+            libxml_use_internal_errors(true);
+            $page->loadHTML('<?xml encoding="utf-8" ?>'.$mail->render());
+            $this->assertSame(1, $page->getElementsByTagName('blockquote')->length, $notice::class);
+
+            // The copy for readers without HTML: each line marked as quoted, as plain text is, with no backslash and no entity.
+            $plain = (string) app(Markdown::class)->renderText($mail->markdown, $mail->data());
+            $plain = (string) preg_replace('/ +$/m', '', $plain);
+
+            $this->assertStringContainsString(
+                "> You posted the same link five times.\n> I <3 this & \"that\" too.\n> \n> A second one means a suspension.",
+                (string) preg_replace('/^>$/m', '> ', $plain),
+                $notice::class,
+            );
+        }
     }
 
     #[Test]
     public function every_character_markdown_could_read_is_put_after_a_backslash(): void
     {
         // Some are not needed by the Markdown Laravel reads emails with, and are here for a site that adds to it (`mail.markdown.extensions`).
-        $this->assertSame('> \\\\\\`\\*\\_\\{\\}\\[\\]\\(\\)\\#\\+\\-\\.\\!\\|<>\\~&\\:\\@\\=', MailText::quoted('\\`*_{}[]()#+-.!|<>~&:@='));
+        // `<`, `>` and `&` are entities here: the template does not make them for a quotation, which is given to it as HTML.
+        $this->assertSame('> \\\\\\`\\*\\_\\{\\}\\[\\]\\(\\)\\#\\+\\-\\.\\!\\|&lt;&gt;\\~&amp;\\:\\@\\=  ', (string) MailText::quoted('\\`*_{}[]()#+-.!|<>~&:@='));
     }
 
     #[Test]
@@ -168,6 +220,21 @@ class MailTextTest extends TestCase
 
         // The first paragraph of the page is the line: the greeting is a heading, and the closing words come after it.
         return $page->getElementsByTagName('p')->item(0);
+    }
+
+    /**
+     * The quotation that quoted text becomes in a real email, as a browser reads it.
+     */
+    private function quoteOf(Htmlable $quoted): \DOMElement
+    {
+        libxml_use_internal_errors(true);
+        $page = new \DOMDocument;
+        $page->loadHTML('<?xml encoding="utf-8" ?>'.(new MailMessage)->greeting('Hello')->line($quoted)->render());
+
+        $quote = $page->getElementsByTagName('blockquote')->item(0);
+        $this->assertNotNull($quote, 'the email has no quotation');
+
+        return $quote;
     }
 
     /**

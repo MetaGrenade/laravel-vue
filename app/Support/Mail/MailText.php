@@ -3,13 +3,15 @@
 namespace App\Support\Mail;
 
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\HtmlString;
 
 /**
  * Text somebody typed, put in an email (docs/email.md). The lines of a notification are read as Markdown, so a `[link](https://...)`
  * or a `*` in what a moderator wrote would become a link or emphasis in the email.
  *
  * `&`, `<` and `>` are not given a backslash: the template turns them into entities (`&amp;`, `&lt;`, `&gt;`) before the Markdown is
- * read, which is all they need, and a backslash in front of one makes the reader see the entity itself.
+ * read, which is all they need, and a backslash in front of one makes the reader see the entity itself. (quoted() is not turned by
+ * the template, and makes them itself.)
  *
  * And the few words that every notification needs in the same form, in the language of the person it is sent to (docs/i18n.md).
  */
@@ -35,13 +37,22 @@ final class MailText
     }
 
     /**
-     * The text as a quotation, every line of it shown as the words it is.
+     * The text as a quotation: a block of its own, each line where it was typed, each shown as the words it is. For a line of its own,
+     * `->line(MailText::quoted($reason))`.
+     *
+     * An `Htmlable`, not a string: `MailMessage::line()` joins the lines of a string into one, and the template turns `>` into `&gt;`,
+     * so the marks of a quotation arrived as characters in the middle of a paragraph. The template leaves an `Htmlable` as it is, so
+     * `&`, `<` and `>` are made into entities here. A line's leading blanks are dropped (four of them would make it a piece of code),
+     * and two spaces at its end keep the next line on a line of its own.
      */
-    public static function quoted(string $text): string
+    public static function quoted(string $text): HtmlString
     {
-        $text = trim(str_replace(["\r\n", "\r"], "\n", $text));
+        $lines = explode("\n", trim(str_replace(["\r\n", "\r"], "\n", $text)));
 
-        return implode("\n", array_map(fn (string $line) => '> '.self::escape($line), explode("\n", $text)));
+        return new HtmlString(implode("\n", array_map(
+            fn (string $line) => '> '.htmlspecialchars(self::escape(trim($line)), ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8').'  ',
+            $lines,
+        )));
     }
 
     /**
