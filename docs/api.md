@@ -51,6 +51,7 @@ curl -X POST https://your-site/api/v1/blogs/a-first-post/comments \
 - A person makes a key in **Settings → API keys**: a name, the scopes, when it expires, and optionally a limit on its calls. It is shown once.
 - `POST /api/v1/auth/token` makes one from an email address and password. Without `abilities` the key gets only `profile:read` and lasts 90 days (`API_SIGN_IN_SCOPES`, `API_SIGN_IN_EXPIRY_DAYS`). It counts toward the limit of ten keys a person may have (`API_KEYS_MAX`), is rate limited, needs a verified address where the site asks for one, and the owner is emailed. It asks for no second factor ([api-keys.md](api-keys.md#keys-made-over-the-api)).
 - `DELETE /api/v1/auth/token` revokes the key that makes the call, whatever scopes it holds. A revoked or expired key is answered with `401`.
+- **Where the site asks for a verified address**, a key whose owner has none yet (they have a new address, or the site started to ask) still reads, and still works with support tickets, but posting, editing, commenting, reacting, reporting a comment and voting answer `403` with `Your email address is not verified.`
 - **A scope narrows; it never adds.** A key can do no more than its owner can. The scopes are `profile:read`, `blog:write`, `polls:vote`, `forum:write`, `forum:moderate`, `support:read` and `support:write` ([the table](api-keys.md#scopes)). A request for something the key has no scope for is refused with a `403` that names the scope, before the record it asked for is looked up, so a key cannot find out what exists.
 
 ## Every endpoint
@@ -157,6 +158,7 @@ Errors are JSON, with `Accept: application/json`, and always have a `message`. M
 | `401` | No key, or one that is wrong, expired or revoked | `{"message":"Unauthenticated."}` |
 | `403` | The key lacks the scope | `{"message":"This API key does not have the \"polls:vote\" scope.","scope":"polls:vote"}` |
 | `403` | The key's owner may not do it (a policy, or the staff role the moderation calls need) | `message` |
+| `403` | The site asks for a verified address, the owner has none, and the call puts something in front of other members | `{"message":"Your email address is not verified."}` |
 | `409` | The call cannot be done in the state the record is in; a vote in a poll you have already voted in | `{"message":"You have already voted in this poll."}` |
 | `404` | No such record or address, or the section is switched off | `{"message":"That is no longer there. It may have been removed."}` for a record, `{"message":"The route api/v1/nothing-here could not be found."}` for an address |
 | `405` | Wrong method | `{"message":"The DELETE method is not supported for route api/v1/blogs. Supported methods: GET, HEAD."}` |

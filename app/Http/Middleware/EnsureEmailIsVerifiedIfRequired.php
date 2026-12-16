@@ -17,6 +17,12 @@ class EnsureEmailIsVerifiedIfRequired extends BaseMiddleware
             return $next($request);
         }
 
+        // An API client is answered in words whether or not it asked for JSON: the page the base class sends a browser to means nothing
+        // to it.
+        if ($request->is('api/*') && EmailVerification::blocks($request->user())) {
+            return response(['message' => 'Your email address is not verified.'], 403);
+        }
+
         return parent::handle($request, $next, $redirectToRoute);
     }
 }

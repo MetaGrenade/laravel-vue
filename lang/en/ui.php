@@ -84,6 +84,9 @@ return [
     'security' => [
         'recovery_prompt' => 'Your recovery codes are no longer a full set. Make a new set and store it somewhere safe.',
         'recovery_prompt_action' => 'Make new codes',
+        // Shown where the site asks for a verified address and the member's is not one yet (docs/configuration.md).
+        'verify_prompt' => 'Verify your email address to post, comment, vote, follow and send messages.',
+        'verify_prompt_action' => 'Verify address',
     ],
 
     // Said in a notice when the server refuses what a form sent for being too large: PHP's post_max_size or the web server's own limit,

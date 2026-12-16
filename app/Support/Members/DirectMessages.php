@@ -6,6 +6,7 @@ use App\Models\DirectConversation;
 use App\Models\DirectMessage;
 use App\Models\User;
 use App\Notifications\DirectMessageReceived;
+use App\Support\EmailVerification;
 use App\Support\Forum\IgnoredMembers;
 use App\Support\Localization\DateFormatter;
 use App\Support\Text\PlainText;
@@ -28,7 +29,7 @@ class DirectMessages
     /**
      * Why a message cannot be sent, or null when it can.
      *
-     * `ignoring` is the sender's own choice. `unavailable` covers a ban and an ignore
+     * `ignoring` is the sender's own choice, and `unverified` their own address. `unavailable` covers a ban and an ignore
      * that belongs to the other person, which is not told apart.
      */
     public function block(User $from, User $to): ?string
@@ -39,6 +40,10 @@ class DirectMessages
 
         if ($from->is_banned || $to->is_banned) {
             return 'unavailable';
+        }
+
+        if (EmailVerification::blocks($from)) {
+            return 'unverified';
         }
 
         if ($this->ignored->ignoring($from, $to)) {
@@ -115,6 +120,12 @@ class DirectMessages
         if ($block === 'self') {
             throw ValidationException::withMessages([
                 'user' => __('forms.direct_messages.to_self'),
+            ]);
+        }
+
+        if ($block === 'unverified') {
+            throw ValidationException::withMessages([
+                'user' => __('forms.direct_messages.unverified'),
             ]);
         }
 

@@ -57,19 +57,22 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
             Route::middleware(['auth:sanctum', 'token.throttle', 'token.activity', 'throttle:api-blog', 'usage:api-calls', 'scope:blog:write'])->group(function () {
                 Route::post('/', [ApiBlogCommentController::class, 'store'])
-                    ->middleware('throttle:blog-comments')
+                    ->middleware(['verified', 'throttle:blog-comments'])
                     ->name('blogs.comments.store');
                 Route::patch('/{comment}', [ApiBlogCommentController::class, 'update'])
                     ->whereNumber('comment')
+                    ->middleware('verified')
                     ->name('blogs.comments.update');
                 Route::delete('/{comment}', [ApiBlogCommentController::class, 'destroy'])
                     ->whereNumber('comment')
                     ->name('blogs.comments.destroy');
                 Route::post('/{comment}/report', [ApiBlogCommentController::class, 'report'])
                     ->whereNumber('comment')
+                    ->middleware('verified')
                     ->name('blogs.comments.report');
                 Route::post('/{comment}/react', [ApiBlogCommentController::class, 'react'])
                     ->whereNumber('comment')
+                    ->middleware('verified')
                     ->name('blogs.comments.react');
 
                 Route::post('/subscriptions', [ApiBlogCommentSubscriptionController::class, 'store'])
@@ -84,7 +87,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('/polls/{poll:slug}', [PollController::class, 'show'])->name('polls.show');
 
     Route::middleware(['auth:sanctum', 'token.throttle', 'token.activity', 'throttle:api-polls', 'usage:api-calls', 'scope:polls:vote'])->group(function () {
-        Route::post('/polls/{poll:slug}/vote', [PollVoteController::class, 'store'])->name('polls.vote');
+        Route::post('/polls/{poll:slug}/vote', [PollVoteController::class, 'store'])->middleware('verified')->name('polls.vote');
     });
 
     Route::middleware('section.enabled:forum')->group(function () {
@@ -95,11 +98,14 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         Route::middleware(['auth:sanctum', 'token.throttle', 'token.activity', 'throttle:api-forum-write', 'usage:api-calls', 'scope:forum:write'])->group(function () {
             Route::post('/forum/boards/{board:slug}/threads', [ForumThreadCommandController::class, 'store'])
+                ->middleware('verified')
                 ->name('forum.threads.store');
 
             Route::post('/forum/boards/{board:slug}/threads/{thread:slug}/posts', [ForumPostCommandController::class, 'store'])
+                ->middleware('verified')
                 ->name('forum.posts.store');
             Route::patch('/forum/boards/{board:slug}/threads/{thread:slug}/posts/{post}', [ForumPostCommandController::class, 'update'])
+                ->middleware('verified')
                 ->name('forum.posts.update');
 
             Route::post('/forum/boards/{board:slug}/threads/{thread:slug}/subscriptions', [ForumThreadSubscriptionController::class, 'store'])
@@ -108,8 +114,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 ->name('forum.threads.unsubscribe');
 
             Route::patch('/forum/boards/{board:slug}/threads/{thread:slug}', [ForumThreadCommandController::class, 'update'])
+                ->middleware('verified')
                 ->name('forum.threads.update');
             Route::put('/forum/boards/{board:slug}/threads/{thread:slug}/solution', [ForumThreadCommandController::class, 'solution'])
+                ->middleware('verified')
                 ->name('forum.threads.solution');
         });
 

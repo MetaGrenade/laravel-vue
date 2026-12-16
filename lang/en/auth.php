@@ -89,6 +89,9 @@ return [
         'link_not_sent' => 'The verification email could not be sent. Please try again later.',
         'link_expired' => 'That link has expired or is not valid. Send yourself a new one below.',
         'resend' => 'Resend verification email',
+        'change_address' => 'Use a different email address',
+        'description_no_address' => 'Your account has no email address that mail can reach. Add one in your profile, and we will email you a link to confirm it.',
+        'add_address' => 'Add an email address',
         'log_out' => 'Log out',
     ],
 

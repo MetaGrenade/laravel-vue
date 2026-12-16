@@ -157,7 +157,7 @@ All three of the cache, the sessions and the queue can use it ([redis.md](redis.
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `AUTH_MUST_VERIFY_EMAIL` | `false` | Whether a member must confirm their email address before they can use the site. This is only the starting value: once an administrator saves **Email verification** under **System settings**, that choice is used instead. |
+| `AUTH_MUST_VERIFY_EMAIL` | `false` | Whether a member must confirm their email address before they can take part. Until they do, they cannot start or reply to a forum thread, edit what they wrote, comment or react on the blog, send a message, follow a member, vote in a poll, review a product they did not buy, open the dashboard or make an API key, on the site or with a key. Reading, their own account, support tickets and buying stay open. This is only the starting value: once an administrator saves **Email verification** under **System settings**, that choice is used instead. |
 | `AUTH_GUARD` | `web` | The guard a request is signed in with. Do not change it. |
 | `AUTH_PASSWORD_BROKER` | `users` | The password reset settings used. Do not change it. |
 | `AUTH_MODEL` | the model `App\Models\User` | The model of a member. Do not change it. |

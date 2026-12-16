@@ -102,7 +102,10 @@ const saveSettings = () => {
                     <!-- Email Verification -->
                     <div class="rounded-xl border bg-card p-4 shadow-sm dark:shadow-none">
                         <h2 class="mb-2 text-lg font-semibold">Email Verification</h2>
-                        <p class="mb-4 text-sm text-muted-foreground">Require users to verify their email address upon registration.</p>
+                        <p class="mb-4 text-sm text-muted-foreground">
+                            Members must verify their email address before they can post, comment, message, follow or vote. Reading, their account,
+                            support and the shop stay open.
+                        </p>
                         <div class="flex items-center">
                             <Switch
                                 v-model="form.email_verification_required"
