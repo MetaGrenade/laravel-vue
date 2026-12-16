@@ -125,7 +125,7 @@ class ProfileUpdateRequest extends FormRequest
         // A new address is where "Forgot your password?" writes to, so it is asked for with the password (docs/two-factor.md). Only then:
         // a save that leaves the address as it is asks for nothing, and neither does a member whose address the site made up.
         if (EmailChange::needsPassword($this->user(), $this->input('email'))) {
-            $rules['current_password'] = ['required', 'string', 'current_password'];
+            $rules['current_password'] = ['bail', 'required', 'string', 'current_password'];
         }
 
         return $rules;

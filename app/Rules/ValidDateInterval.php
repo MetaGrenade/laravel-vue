@@ -14,11 +14,12 @@ class ValidDateInterval implements ValidationRule
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if ($value === null || $value === '') {
+        // Whether it is a string at all is for the `string` rule to say; this one still runs after that has failed.
+        if (! is_string($value) || $value === '') {
             return;
         }
 
-        if (self::parse((string) $value) === null) {
+        if (self::parse($value) === null) {
             $fail('The :attribute must be a valid relative time expression.');
         }
     }

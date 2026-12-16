@@ -41,7 +41,7 @@ class SecuritySessionController extends Controller
     public function destroyOthers(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'password' => ['required', 'string', 'current_password'],
+            'password' => ['bail', 'required', 'string', 'current_password'],
         ]);
 
         Auth::logoutOtherDevices($validated['password']);

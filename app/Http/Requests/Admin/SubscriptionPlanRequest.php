@@ -82,15 +82,17 @@ class SubscriptionPlanRequest extends FormRequest
         $description = $this->input('description');
         $currency = $this->input('currency');
 
+        // A list where one value is expected (`price[]=x`) is left as it was sent, for the rules to refuse: reading it as text is an
+        // error, and as a price it would be 0.
         $this->merge([
-            'slug' => $this->normalizeSlug($slug, $name),
-            'description' => $description !== null && trim((string) $description) !== '' ? trim((string) $description) : null,
-            'currency' => $currency ? strtoupper((string) $currency) : strtoupper((string) config('billing.currency', 'USD')),
+            'slug' => is_array($slug) ? $slug : $this->normalizeSlug($slug, $name),
+            'description' => is_array($description) ? $description : (trim((string) $description) !== '' ? trim((string) $description) : null),
+            'currency' => is_array($currency) ? $currency : strtoupper((string) ($currency ?: config('billing.currency', 'USD'))),
             'features' => $features,
             'is_active' => $this->boolean('is_active'),
         ]);
 
-        if ($this->has('price')) {
+        if ($this->has('price') && ! is_array($this->input('price'))) {
             $this->merge([
                 'price' => $this->normalizePrice($this->input('price')),
             ]);
