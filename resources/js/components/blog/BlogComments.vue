@@ -88,6 +88,7 @@ type PageProps = {
             nickname?: string | null;
             roles?: Array<{ name: string }>;
         } | null;
+        verifyEmail?: boolean;
     };
 };
 
@@ -105,6 +106,7 @@ const props = defineProps<{
 
 const page = usePage<PageProps>();
 const authUser = computed(() => page.props.auth?.user ?? null);
+const mustVerifyEmail = computed(() => page.props.auth?.verifyEmail === true);
 const roleNames = computed(() => authUser.value?.roles?.map((role) => role.name) ?? []);
 const canModerate = computed(() => roleNames.value.some((role) => ['admin', 'editor', 'moderator'].includes(role)));
 
@@ -816,6 +818,15 @@ const submitReport = async () => {
 
         <div v-if="!commentsEnabled" class="mb-8 rounded-lg border border-dashed border-border bg-card p-4 text-sm text-muted-foreground">
             <p>Comments are disabled for this post.</p>
+        </div>
+        <div
+            v-else-if="authUser && mustVerifyEmail"
+            class="mb-8 rounded-lg border border-dashed border-border bg-card p-4 text-sm text-muted-foreground"
+        >
+            <p>
+                <a :href="route('verification.notice')" class="font-medium text-primary hover:underline">Verify your email address</a>
+                to join the discussion.
+            </p>
         </div>
         <div v-else-if="authUser" class="mb-8 space-y-3 rounded-lg border border-border bg-card p-4">
             <h3 class="text-lg font-semibold">Join the conversation</h3>

@@ -3,11 +3,13 @@ import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/composables/useI18n';
 import AuthLayout from '@/layouts/AuthLayout.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { LoaderCircle } from '@lucide/vue';
 
 defineProps<{
     status?: string;
+    /** The address is one the site made up (a provider gave none), so no link can reach it. */
+    madeUpAddress: boolean;
 }>();
 
 const { t } = useI18n();
@@ -20,7 +22,10 @@ const submit = () => {
 </script>
 
 <template>
-    <AuthLayout :title="t('auth.verify_email.title')" :description="t('auth.verify_email.description')">
+    <AuthLayout
+        :title="t('auth.verify_email.title')"
+        :description="madeUpAddress ? t('auth.verify_email.description_no_address') : t('auth.verify_email.description')"
+    >
         <Head :title="t('auth.verify_email.head')" />
 
         <div
@@ -45,10 +50,17 @@ const submit = () => {
         </div>
 
         <form @submit.prevent="submit" class="space-y-6 text-center">
-            <Button :disabled="form.processing" variant="secondary">
-                <LoaderCircle v-if="form.processing" class="h-4 w-4 animate-spin" />
-                {{ t('auth.verify_email.resend') }}
+            <Button v-if="madeUpAddress" as-child variant="secondary">
+                <Link :href="route('profile.edit')">{{ t('auth.verify_email.add_address') }}</Link>
             </Button>
+            <template v-else>
+                <Button :disabled="form.processing" variant="secondary">
+                    <LoaderCircle v-if="form.processing" class="h-4 w-4 animate-spin" />
+                    {{ t('auth.verify_email.resend') }}
+                </Button>
+
+                <TextLink :href="route('profile.edit')" class="mx-auto block text-sm">{{ t('auth.verify_email.change_address') }}</TextLink>
+            </template>
 
             <TextLink :href="route('logout')" method="post" as="button" class="mx-auto block text-sm">{{ t('auth.verify_email.log_out') }}</TextLink>
         </form>

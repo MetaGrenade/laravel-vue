@@ -37,7 +37,7 @@ interface MessagePage {
 const props = defineProps<{
     member: ConversationMember;
     messages: MessagePage;
-    blocked: 'ignoring' | 'unavailable' | null;
+    blocked: 'ignoring' | 'unavailable' | 'unverified' | null;
 }>();
 
 const { t } = useI18n();
@@ -52,6 +52,10 @@ const blockedText = computed(() => {
 
     if (props.blocked === 'unavailable') {
         return t('members.messages.blocked_unavailable');
+    }
+
+    if (props.blocked === 'unverified') {
+        return t('members.messages.blocked_unverified');
     }
 
     return null;

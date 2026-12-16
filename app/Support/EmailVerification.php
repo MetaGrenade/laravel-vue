@@ -3,9 +3,20 @@
 namespace App\Support;
 
 use App\Models\SystemSetting;
+use App\Models\User;
 
 class EmailVerification
 {
+    /**
+     * Whether this member is held back: the site asks for a verified address and theirs is not one yet. Until it is, they cannot put
+     * anything in front of other members (docs/configuration.md). Reading, their own account, support and the shop stay open.
+     */
+    public static function blocks(?User $user): bool
+    {
+        // The address first: nearly everybody's is verified, and then the setting need not be read.
+        return $user !== null && ! $user->hasVerifiedEmail() && static::isRequired();
+    }
+
     /**
      * Determine if email verification is required for user access.
      */

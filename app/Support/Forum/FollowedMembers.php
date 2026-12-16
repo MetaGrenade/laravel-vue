@@ -7,6 +7,7 @@ use App\Models\ForumPost;
 use App\Models\ForumThread;
 use App\Models\MemberFollow;
 use App\Models\User;
+use App\Support\EmailVerification;
 use App\Support\Localization\DateFormatter;
 use App\Support\Text\PlainText;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,7 +46,7 @@ class FollowedMembers
 
     public function canFollow(User $viewer, User $member): bool
     {
-        return $viewer->id !== $member->id && ! $member->is_banned;
+        return $viewer->id !== $member->id && ! $member->is_banned && ! EmailVerification::blocks($viewer);
     }
 
     /**

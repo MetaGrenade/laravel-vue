@@ -67,6 +67,7 @@ return [
         'to_self' => 'You cannot message yourself.',
         'ignoring' => 'You are ignoring :name.',
         'unavailable' => 'That member cannot be messaged.',
+        'unverified' => 'Verify your email address to send messages.',
         'empty' => 'A message cannot be empty.',
     ],
 

@@ -191,10 +191,10 @@ Route::middleware('section.enabled:blog')->group(function () {
 
         Route::middleware('auth')->group(function () {
             Route::post('/', [BlogCommentController::class, 'store'])
-                ->middleware('throttle:blog-comments')
+                ->middleware(['verified', 'throttle:blog-comments'])
                 ->name('blogs.comments.store');
             Route::put('/{comment}', [BlogCommentController::class, 'update'])
-                ->middleware('throttle:content')
+                ->middleware(['verified', 'throttle:content'])
                 ->whereNumber('comment')
                 ->name('blogs.comments.update');
             Route::delete('/{comment}', [BlogCommentController::class, 'destroy'])
@@ -205,7 +205,7 @@ Route::middleware('section.enabled:blog')->group(function () {
                 ->middleware(['verified', 'throttle:interactions'])
                 ->name('blogs.comments.report');
             Route::post('/{comment}/react', [BlogCommentController::class, 'react'])
-                ->middleware('throttle:interactions')
+                ->middleware(['verified', 'throttle:interactions'])
                 ->whereNumber('comment')
                 ->name('blogs.comments.react');
             Route::post('/subscriptions', [BlogCommentSubscriptionController::class, 'store'])
@@ -223,7 +223,7 @@ Route::middleware('auth')->group(function () {
         ->name('messages.show');
     Route::post('messages/{user}', [DirectMessageController::class, 'store'])
         ->whereNumber('user')
-        ->middleware('throttle:content')
+        ->middleware(['verified', 'throttle:content'])
         ->name('messages.store');
     Route::post('notifications/read-all', [UserNotificationController::class, 'markAllAsRead'])
         ->name('notifications.read-all');
@@ -257,14 +257,16 @@ Route::middleware('section.enabled:forum')->group(function () {
             ->name('forum.ignores.destroy');
         Route::put('forum/follows/{user}', [MemberFollowController::class, 'store'])
             ->whereNumber('user')
+            ->middleware('verified')
             ->name('forum.follows.store');
         Route::delete('forum/follows/{user}', [MemberFollowController::class, 'destroy'])
             ->whereNumber('user')
             ->name('forum.follows.destroy');
         Route::get('forum/{board:slug}/threads/create', [ForumController::class, 'createThread'])
+            ->middleware('verified')
             ->name('forum.threads.create');
         Route::post('forum/{board:slug}/threads', [ForumController::class, 'storeThread'])
-            ->middleware('throttle:content')
+            ->middleware(['verified', 'throttle:content'])
             ->name('forum.threads.store');
         Route::post('forum/{board:slug}/{thread:slug}/report', [ForumThreadActionController::class, 'report'])
             ->middleware('throttle:interactions')
@@ -278,15 +280,17 @@ Route::middleware('section.enabled:forum')->group(function () {
         Route::delete('forum/{board:slug}/{thread:slug}/unsubscribe', [ForumThreadActionController::class, 'unsubscribe'])
             ->name('forum.threads.unsubscribe');
         Route::put('forum/{board:slug}/{thread:slug}', [ForumThreadModerationController::class, 'update'])
+            ->middleware('verified')
             ->name('forum.threads.update');
         Route::put('forum/{board:slug}/{thread:slug}/solution', [ForumThreadSolutionController::class, 'update'])
+            ->middleware('verified')
             ->name('forum.threads.solution');
 
         Route::post('forum/{board:slug}/{thread:slug}/posts', [ForumPostController::class, 'store'])
-            ->middleware('throttle:content')
+            ->middleware(['verified', 'throttle:content'])
             ->name('forum.posts.store');
         Route::put('forum/{board:slug}/{thread:slug}/posts/{post}', [ForumPostController::class, 'update'])
-            ->middleware('throttle:content')
+            ->middleware(['verified', 'throttle:content'])
             ->name('forum.posts.update');
         Route::delete('forum/{board:slug}/{thread:slug}/posts/{post}', [ForumPostController::class, 'destroy'])
             ->name('forum.posts.destroy');
@@ -296,6 +300,7 @@ Route::middleware('section.enabled:forum')->group(function () {
         Route::get('forum/{board:slug}/{thread:slug}/posts/{post}/history', [ForumPostRevisionController::class, 'index'])
             ->name('forum.posts.history');
         Route::put('forum/{board:slug}/{thread:slug}/posts/{post}/history/{revision}', [ForumPostRevisionController::class, 'restore'])
+            ->middleware('verified')
             ->name('forum.posts.history.restore');
     });
 

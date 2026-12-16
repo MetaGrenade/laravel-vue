@@ -14,6 +14,8 @@ export interface Auth {
     entitlements: Entitlements;
     /** True when two-factor recovery codes are not a full set, so the member should make new ones. */
     replaceRecoveryCodes: boolean;
+    /** True when the site asks for a verified email address and theirs is not one yet, so what they post would be refused. */
+    verifyEmail: boolean;
 }
 
 export interface BreadcrumbItem {

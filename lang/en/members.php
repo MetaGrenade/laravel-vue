@@ -94,6 +94,7 @@ return [
         'you' => 'You',
         'blocked_ignoring' => 'You are ignoring :name.',
         'blocked_unavailable' => 'That member cannot be messaged.',
+        'blocked_unverified' => 'Verify your email address to send messages.',
         'previous' => 'Previous page',
         'next' => 'Next page',
         'page' => 'Page :current of :last',

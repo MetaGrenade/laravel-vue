@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\Commerce\CartManager;
+use App\Support\EmailVerification;
 use App\Support\Entitlements\Entitlements;
 use App\Support\Impersonation\Impersonation;
 use App\Support\Legal\CookieConsent;
@@ -108,6 +109,9 @@ class HandleInertiaRequests extends Middleware
                 'entitlements' => fn () => $user
                     ? app(Entitlements::class)->forUser($user)->toArray()
                     : ['features' => [], 'limits' => []],
+                // The site asks for a verified address and this member's is not one yet, so what they post would be refused. Hidden
+                // while viewing as a customer: the link it offers is closed there.
+                'verifyEmail' => fn (): bool => ! Impersonation::isActive($request) && EmailVerification::blocks($user),
                 // A full set has been used down, so the signed-in member should make a new one (docs/two-factor.md).
                 // Hidden while viewing as a customer: that view cannot change the codes, and it does not reveal them.
                 'replaceRecoveryCodes' => function () use ($request, $user): bool {

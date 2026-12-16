@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\ForumPost;
 use App\Models\ForumThread;
 use App\Models\User;
+use App\Support\EmailVerification;
 
 class ForumPostPolicy
 {
@@ -25,6 +26,10 @@ class ForumPostPolicy
      */
     public function restoreRevision(User $user, ForumPost $post): bool
     {
+        if (EmailVerification::blocks($user)) {
+            return false;
+        }
+
         if ($user->hasAnyRole(['admin', 'editor', 'moderator'])) {
             return true;
         }

@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\BlogComment;
 use App\Models\User;
+use App\Support\EmailVerification;
 
 class BlogCommentPolicy
 {
@@ -23,7 +24,7 @@ class BlogCommentPolicy
             return true;
         }
 
-        return $user->id === $comment->user_id;
+        return $user->id === $comment->user_id && ! EmailVerification::blocks($user);
     }
 
     public function delete(User $user, BlogComment $comment): bool
@@ -37,6 +38,6 @@ class BlogCommentPolicy
 
     public function report(User $user, BlogComment $comment): bool
     {
-        return ! $user->is_banned && $user->id !== $comment->user_id;
+        return ! $user->is_banned && $user->id !== $comment->user_id && ! EmailVerification::blocks($user);
     }
 }

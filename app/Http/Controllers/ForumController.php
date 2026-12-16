@@ -12,6 +12,7 @@ use App\Models\ForumThread;
 use App\Models\ForumThreadRead;
 use App\Models\User;
 use App\Rules\TextThatShows;
+use App\Support\EmailVerification;
 use App\Support\Forum\ForumAttachments;
 use App\Support\Forum\ForumIndexCache;
 use App\Support\Forum\ForumSubmissions;
@@ -436,8 +437,10 @@ class ForumController extends Controller
 
         $ignoredIds = $ignoredMembers->ids($user);
         $ignoredLookup = array_flip($ignoredIds);
+        // A member who has yet to verify their address is offered nothing that writes: the routes refuse them (EmailVerification).
+        $heldBack = EmailVerification::blocks($user);
 
-        $postItems = $posts->getCollection()->map(function (ForumPost $post, int $index) use ($posts, $user, $isModerator, $thread, $formatter, $ignoredLookup, $attachments) {
+        $postItems = $posts->getCollection()->map(function (ForumPost $post, int $index) use ($posts, $user, $isModerator, $thread, $formatter, $ignoredLookup, $attachments, $heldBack) {
             $author = $post->author;
 
             // A held reply can be neither edited, deleted, reported nor looked up in the history until it is out: those routes do not find it
@@ -494,7 +497,7 @@ class ForumController extends Controller
                 ],
                 'permissions' => [
                     'canReport' => ! $held && $user !== null && $user->id !== $post->user_id,
-                    'canEdit' => $canEdit,
+                    'canEdit' => $canEdit && ! $heldBack,
                     'canDelete' => ! $held && $user !== null && ($user->id === $post->user_id || $canModerate),
                     'canModerate' => $canModerate,
                     'canIgnore' => $canIgnore,
@@ -613,10 +616,10 @@ class ForumController extends Controller
                 'subscribers_count' => $thread->subscriptions_count,
                 'permissions' => [
                     'canModerate' => $canModerateThread,
-                    'canEdit' => $canEditThread,
+                    'canEdit' => $canEditThread && ! $heldBack,
                     'canReport' => $user !== null && $user->id !== $thread->user_id,
-                    'canReply' => $user !== null && $thread->is_published && ! $thread->is_locked,
-                    'canMarkSolution' => $canMarkSolution,
+                    'canReply' => $user !== null && $thread->is_published && ! $thread->is_locked && ! $heldBack,
+                    'canMarkSolution' => $canMarkSolution && ! $heldBack,
                 ],
             ],
             'posts' => array_merge([
