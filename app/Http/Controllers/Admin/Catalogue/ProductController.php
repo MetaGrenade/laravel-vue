@@ -26,6 +26,7 @@ use App\Support\Commerce\Money;
 use App\Support\Commerce\PriceResolver;
 use App\Support\Http\RequestText;
 use App\Support\Search\LikePattern;
+use App\Support\Text\UniqueSlug;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -304,7 +305,7 @@ class ProductController extends Controller
         $suffix = 1;
 
         while (Product::query()->where('slug', $slug)->exists()) {
-            $slug = $base.'-'.(++$suffix);
+            $slug = UniqueSlug::numbered($base, ++$suffix);
         }
 
         return $slug;

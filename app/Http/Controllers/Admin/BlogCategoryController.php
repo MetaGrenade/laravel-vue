@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BlogCategoryRequest;
 use App\Models\BlogCategory;
 use App\Support\Localization\DateFormatter;
+use App\Support\Text\UniqueSlug;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -120,7 +121,7 @@ class BlogCategoryController extends Controller
         }
 
         while ($query->exists()) {
-            $candidate = $original.'-'.$suffix++;
+            $candidate = UniqueSlug::numbered($original, $suffix++);
 
             $query = BlogCategory::query()->where('slug', $candidate);
 
