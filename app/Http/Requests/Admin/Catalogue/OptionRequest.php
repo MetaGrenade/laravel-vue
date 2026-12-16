@@ -26,17 +26,19 @@ class OptionRequest extends FormRequest
         }
 
         if (is_array($values)) {
-            $values = array_values(array_unique(array_filter(
-                array_map(fn ($value) => is_string($value) ? trim($value) : $value, $values),
-                fn ($value) => $value !== '' && $value !== null,
-            )));
+            $values = array_map(fn ($value) => is_string($value) ? trim($value) : $value, $values);
+
+            // A list inside the list is left as it was sent, for the rules to refuse: removing repeats compares values as text.
+            if (array_filter($values, 'is_array') === []) {
+                $values = array_values(array_unique(array_filter($values, fn ($value) => $value !== '' && $value !== null)));
+            }
 
             $this->merge(['values' => $values]);
         }
 
         $name = $this->input('name');
 
-        if (is_string($name) && trim($this->input('display_name', '')) === '') {
+        if (is_string($name) && blank($this->input('display_name'))) {
             $this->merge(['display_name' => trim($name)]);
         }
     }

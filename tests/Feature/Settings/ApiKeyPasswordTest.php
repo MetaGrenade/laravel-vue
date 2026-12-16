@@ -254,7 +254,7 @@ class ApiKeyPasswordTest extends TestCase
         $this->assertFalse(ApiKeys::asksForPassword($this->madeUpAddress()));
         $this->assertFalse(ApiKeys::asksForPassword(null));
         $this->assertSame([], ApiKeys::passwordRules(null));
-        $this->assertSame(['current_password' => ['required', 'string', 'current_password']], ApiKeys::passwordRules(User::factory()->make()));
+        $this->assertSame(['current_password' => ['bail', 'required', 'string', 'current_password']], ApiKeys::passwordRules(User::factory()->make()));
     }
 
     #[Test]

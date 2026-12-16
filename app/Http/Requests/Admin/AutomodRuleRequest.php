@@ -125,6 +125,7 @@ class AutomodRuleRequest extends FormRequest
      */
     private function lines(array $values): array
     {
-        return array_values(array_unique(array_filter(array_map(fn ($value) => trim((string) $value), $values), fn (string $value) => $value !== '')));
+        // A list inside the list is not a line: the `string` rule on each entry says so, and reading it as text is an error.
+        return array_values(array_unique(array_filter(array_map(fn ($value) => is_array($value) ? '' : trim((string) $value), $values), fn (string $value) => $value !== '')));
     }
 }

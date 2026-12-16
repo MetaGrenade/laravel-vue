@@ -13,13 +13,14 @@ final class AddressRules
      * Rules for the address fields under a prefix ("shipping_address" gives
      * "shipping_address.line1" and so on; an empty prefix gives top-level fields).
      *
-     * @param  string|null  $country  The country being submitted; a postal code is only required where the country uses them.
+     * @param  mixed  $country  The country as it was sent, not yet validated; a postal code is only required where the country uses them.
      * @return array<string, list<mixed>>
      */
-    public static function for(string $prefix = '', ?string $country = null): array
+    public static function for(string $prefix = '', mixed $country = null): array
     {
         $key = fn (string $field) => $prefix === '' ? $field : "{$prefix}.{$field}";
-        $country = strtoupper(trim((string) $country));
+        // The rules are built before they run, so this can be anything, a list included.
+        $country = is_string($country) ? strtoupper(trim($country)) : '';
 
         $rules = [
             $key('name') => ['required', 'string', 'max:120'],

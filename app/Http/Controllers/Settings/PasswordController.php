@@ -31,7 +31,8 @@ class PasswordController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'current_password' => ['required', 'current_password'],
+            // `bail`, so that `current_password` never hashes what is not text (`current_password[]=x`).
+            'current_password' => ['bail', 'required', 'string', 'current_password'],
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 

@@ -69,7 +69,7 @@ class ApiKeys
      */
     public static function passwordRules(mixed $user): array
     {
-        return self::asksForPassword($user) ? ['current_password' => ['required', 'string', 'current_password']] : [];
+        return self::asksForPassword($user) ? ['current_password' => ['bail', 'required', 'string', 'current_password']] : [];
     }
 
     /**

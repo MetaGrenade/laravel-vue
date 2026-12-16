@@ -43,7 +43,9 @@ abstract class EntitlementListRequest extends FormRequest
                 ->keyBy('id');
 
             foreach ($rows as $index => $row) {
-                $entitlement = $entitlements->get($row['id'] ?? 0);
+                // Checked after the rules have run, so what they refused is still here: a list cannot be used as a key.
+                $id = $row['id'] ?? null;
+                $entitlement = is_numeric($id) ? $entitlements->get((int) $id) : null;
 
                 if ($entitlement?->isLimit() && blank($row['value'] ?? null)) {
                     $validator->errors()->add("entitlements.{$index}.value", $this->missingAmount($entitlement));

@@ -25,22 +25,14 @@ class UpdateSupportSlaRequest extends FormRequest
         $input = $this->all();
 
         foreach (SupportSlaConfiguration::PRIORITIES as $priority) {
-            $after = data_get($input, "priority_escalations.$priority.after");
-            if ($after !== null) {
-                $after = trim((string) $after);
-                data_set($input, "priority_escalations.$priority.after", $after === '' ? null : $after);
-            }
+            foreach (["priority_escalations.$priority.after", "priority_escalations.$priority.to", "reassign_after.$priority"] as $field) {
+                $value = data_get($input, $field);
 
-            $to = data_get($input, "priority_escalations.$priority.to");
-            if ($to !== null) {
-                $to = trim((string) $to);
-                data_set($input, "priority_escalations.$priority.to", $to === '' ? null : $to);
-            }
-
-            $threshold = data_get($input, "reassign_after.$priority");
-            if ($threshold !== null) {
-                $threshold = trim((string) $threshold);
-                data_set($input, "reassign_after.$priority", $threshold === '' ? null : $threshold);
+                // A list is left as it was sent, for the rules to refuse.
+                if ($value !== null && ! is_array($value)) {
+                    $value = trim((string) $value);
+                    data_set($input, $field, $value === '' ? null : $value);
+                }
             }
         }
 
