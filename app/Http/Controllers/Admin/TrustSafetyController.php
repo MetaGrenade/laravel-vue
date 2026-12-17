@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\InteractsWithInertiaPagination;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateDataErasureRequest;
 use App\Http\Requests\Admin\UpdateDataExportRequest;
@@ -20,6 +21,8 @@ use Inertia\Response;
 
 class TrustSafetyController extends Controller
 {
+    use InteractsWithInertiaPagination;
+
     public function index(Request $request): Response
     {
         abort_unless($request->user()?->can('trust_safety.acp.view'), 403);
@@ -152,8 +155,14 @@ class TrustSafetyController extends Controller
             ->all();
 
         return Inertia::render('acp/TrustSafety', [
-            'exports' => $exports,
-            'erasureRequests' => $erasureRequests,
+            'exports' => [
+                'data' => $exports->items(),
+                ...$this->inertiaPagination($exports),
+            ],
+            'erasureRequests' => [
+                'data' => $erasureRequests->items(),
+                ...$this->inertiaPagination($erasureRequests),
+            ],
             'filters' => [
                 'search' => $search,
                 'export_status' => $exportStatus,
