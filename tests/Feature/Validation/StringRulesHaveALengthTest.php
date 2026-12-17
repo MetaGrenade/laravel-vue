@@ -28,7 +28,6 @@ class StringRulesHaveALengthTest extends TestCase
         'Controllers/Admin/BlogCommentController.php::reason_category' => 'a filter on a list: compared, never saved',
         'Controllers/Auth/TwoFactorChallengeController.php::code' => 'checked against the authenticator, never saved',
         'Controllers/Auth/TwoFactorChallengeController.php::recovery_code' => 'checked against the stored codes, never saved',
-        'Controllers/BlogCommentController.php::captcha_token' => 'handed to the captcha provider, never saved',
         'Requests/Api/V1/Blog/StoreBlogCommentRequest.php::captcha_token' => 'handed to the captcha provider, never saved',
         'Controllers/PricingController.php::payment_method' => 'an id handed to Stripe, never saved',
         'Controllers/Settings/SubscriptionController.php::payment_method' => 'an id handed to Stripe, never saved',

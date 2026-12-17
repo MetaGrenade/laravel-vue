@@ -241,12 +241,14 @@ class BlogCommentController extends Controller
         ], 201);
     }
 
+    /**
+     * The words of a comment, new or changed. The captcha token and the honeypot are not asked for here: `store` has had CommentGuard check
+     * them before this, and a change sends only the words, as over the API.
+     */
     private function validatedBody(Request $request): string
     {
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:2000', new TextThatShows],
-            'captcha_token' => ['required', 'string'],
-            'honeypot' => ['nullable', 'string', 'max:0'],
         ]);
 
         $body = trim($validated['body']);
