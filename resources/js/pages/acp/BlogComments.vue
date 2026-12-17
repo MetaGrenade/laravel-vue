@@ -3,7 +3,7 @@ import type { QueryParams } from '@/types';
 import { computed, reactive, ref, watch } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AdminLayout from '@/layouts/acp/AdminLayout.vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useInertiaPagination, type PaginationMeta } from '@/composables/useInertiaPagination';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import Input from '@/components/ui/input/Input.vue';
@@ -24,7 +24,6 @@ import {
 } from '@/components/ui/pagination';
 import { useDebounceFn } from '@vueuse/core';
 import { Filter, ShieldCheck, ShieldAlert, CheckCircle, XCircle, Trash2, Pencil, Flag } from '@lucide/vue';
-import { usePermissions } from '@/composables/usePermissions';
 
 interface ReportComment {
     id: number;
@@ -37,12 +36,6 @@ interface ReportComment {
         review: boolean;
         delete: boolean;
     };
-    user?: {
-        id: number;
-        nickname: string;
-        email: string;
-        is_banned: boolean;
-    } | null;
 }
 
 interface LatestReportMeta {
@@ -67,6 +60,8 @@ interface ReportItem {
     comment?: ReportComment | null;
     blog?: { id: number; title: string; slug: string; status: string } | null;
     author?: { id: number; nickname: string; email: string; is_banned: boolean } | null;
+    /** The page where a moderator warns or bans the author, with this comment attached; null when you may not, or it is your own. */
+    moderate_url?: string | null;
 }
 
 interface ReportReasonOption {
@@ -91,9 +86,6 @@ const props = defineProps<{
     reportReasons: ReportReasonOption[];
     commentStatuses: string[];
 }>();
-
-const { hasPermission } = usePermissions();
-const canBanUsers = computed(() => hasPermission('users.acp.ban'));
 
 const filterState = reactive({
     search: props.filters.search ?? '',
@@ -265,12 +257,6 @@ const performDelete = () => {
             confirmOpen.value = false;
         },
     });
-};
-
-const blockUser = (comment: ReportComment | null | undefined) => {
-    if (!comment?.user || !canBanUsers.value || comment.user.is_banned) return;
-
-    router.put(route('acp.users.ban', comment.user.id), {}, { preserveScroll: true });
 };
 
 const reportReasonLabel = (value: string) => props.reportReasons.find((reason) => reason.value === value)?.label ?? value;
@@ -560,15 +546,11 @@ const hasReports = computed(() => (props.reports.data?.length ?? 0) > 0);
                                             <Trash2 class="h-4 w-4" />
                                             Delete
                                         </Button>
-                                        <Button
-                                            v-if="report.comment?.user && canBanUsers && !report.comment.user.is_banned"
-                                            variant="ghost"
-                                            size="sm"
-                                            class="gap-1 text-destructive"
-                                            @click="blockUser(report.comment)"
-                                        >
-                                            <ShieldAlert class="h-4 w-4" />
-                                            Block user
+                                        <Button v-if="report.moderate_url" variant="ghost" size="sm" class="gap-1 text-destructive" as-child>
+                                            <Link :href="report.moderate_url">
+                                                <ShieldAlert class="h-4 w-4" />
+                                                Warn or ban the author
+                                            </Link>
                                         </Button>
                                     </div>
                                 </TableCell>

@@ -2,11 +2,11 @@
 
 A moderator can **warn** a member, **ban** them (for good, or until a date), **lift** a ban, and **take down what they posted**, all from the admin area. Every one of them is kept in the member's history. The member is told of a warning or a ban, and can read what they were told in their account; they are not told that their posts were taken down.
 
-> **Status:** built: warnings, bans with a reason and an optional end date, lifting a ban, taking down everything a member posted (alone, with a ban, and for several members at once), the history, telling the member (email and an account page), the page for a moderator, a link from forum reports, and banning several at once. **Not built:** see [below](#not-built). Automatic rules and the review queue are in [automod.md](automod.md).
+> **Status:** built: warnings, bans with a reason and an optional end date, lifting a ban, taking down everything a member posted (alone, with a ban, and for several members at once), the history, telling the member (email and an account page), the page for a moderator, a link from forum reports and from blog comment reports, and banning several at once. **Not built:** see [below](#not-built). Automatic rules and the review queue are in [automod.md](automod.md).
 
 ## Using it
 
-**Admin → Users → ⋯ → Moderate**, or, on **Admin → Forums → Reports**, **⋯ → Warn or ban the author** (which also attaches what was reported, so the history says what it was about). The page shows where the member stands, everything that has been done to them (newest first, with the staff note and who did it), and the buttons:
+**Admin → Users → ⋯ → Moderate**, or, on **Admin → Forums → Reports**, **⋯ → Warn or ban the author**, or, on **Admin → Blog comments**, the **Warn or ban the author** button on a report (which also attach what was reported, so the history says what it was about). It is offered to somebody who may open a member's page and may warn or ban, and not for their own comment. The page shows where the member stands, everything that has been done to them (newest first, with the staff note and who did it), and the buttons:
 
 | | What it does |
 |---|---|

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BlogComment;
 use App\Models\BlogCommentReport;
 use App\Support\Localization\DateFormatter;
+use App\Support\Moderation\ModerationSubject;
 use App\Support\Search\LikePattern;
 use App\Support\Text\PlainText;
 use Illuminate\Http\RedirectResponse;
@@ -94,8 +95,13 @@ class BlogCommentController extends Controller
 
         $formatter = DateFormatter::for($request->user());
 
+        // Whether to offer the page where a moderator warns or bans the author of a reported comment (docs/moderation.md): to somebody who
+        // may open it and may do one of the two. Nobody is offered it for their own comment.
+        $staff = $request->user();
+        $canModerate = $staff->can('users.acp.view') && ($staff->can('users.acp.warn') || $staff->can('users.acp.ban'));
+
         $items = $comments->getCollection()
-            ->map(function (BlogComment $comment) use ($request, $formatter) {
+            ->map(function (BlogComment $comment) use ($request, $formatter, $canModerate, $staff) {
                 $blog = $comment->blog;
                 $reports = $comment->reports;
                 $latestReport = $reports->first();
@@ -161,6 +167,10 @@ class BlogCommentController extends Controller
                         'email' => $comment->user->email,
                         'is_banned' => (bool) $comment->user->is_banned,
                     ] : null,
+                    // The history on that page then says which comment it was about.
+                    'moderate_url' => $canModerate && $comment->user !== null && $comment->user->id !== $staff->id
+                        ? route('acp.users.moderation.show', ['user' => $comment->user->id, 'subject' => ModerationSubject::BLOG_COMMENT.':'.$comment->id])
+                        : null,
                 ];
             })
             ->values()
