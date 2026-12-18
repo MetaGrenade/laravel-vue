@@ -63,6 +63,8 @@ const { t } = useI18n();
 const replaceRecoveryCodes = computed(() => page.props.auth.replaceRecoveryCodes === true);
 
 const props = defineProps<Props>();
+// What turning two-factor off and the recovery codes ask for first: the password, or, from a member who has none to give, a code.
+const asksFor = computed(() => (props.twoFactorSetupAsksForPassword ? 'your password' : 'an authentication or recovery code'));
 const {
     sessions,
     canListSessions,
@@ -193,7 +195,7 @@ const statusDetails = computed(() => {
         case 'two-factor-already-on':
             return {
                 title: 'Multi-factor authentication is already on',
-                description: 'To set it up again, disable it first (that asks for your password), then enable it.',
+                description: `To set it up again, disable it first (that asks for ${asksFor.value}), then enable it.`,
                 variant: 'warning' as const,
             };
         default:
@@ -543,7 +545,7 @@ const providerAccount = (provider: string) => linkedAccounts.value.find((account
                                         <Button type="button" variant="destructive" :disabled="disableForm.processing" @click="disableTwoFactor">
                                             Disable multi-factor authentication
                                         </Button>
-                                        <p class="text-xs text-muted-foreground">You will be asked for your password first.</p>
+                                        <p class="text-xs text-muted-foreground">You will be asked for {{ asksFor }} first.</p>
                                     </div>
                                 </CardContent>
                             </Card>
@@ -582,7 +584,7 @@ const providerAccount = (provider: string) => linkedAccounts.value.find((account
                                     <div v-if="hasRecoveryCodes" class="space-y-3">
                                         <p class="text-sm text-muted-foreground">
                                             Each recovery code can be used once. Print or store them securely now: they are shown only this once, and
-                                            loading the page again hides them. To see them again you will be asked for your password.
+                                            loading the page again hides them. To see them again you will be asked for {{ asksFor }}.
                                         </p>
                                         <ul class="grid gap-2 sm:grid-cols-2">
                                             <li
@@ -611,7 +613,7 @@ const providerAccount = (provider: string) => linkedAccounts.value.find((account
                                         data-testid="recovery-codes-left"
                                     >
                                         {{ recoveryCodesLeft === 1 ? '1 recovery code is left.' : `${recoveryCodesLeft} recovery codes are left.` }}
-                                        They are kept off this page until you ask for them, and showing them asks for your password.
+                                        They are kept off this page until you ask for them, and showing them asks for {{ asksFor }}.
                                     </p>
                                     <p v-else-if="twoFactorConfirmed" class="text-sm text-muted-foreground">
                                         No recovery codes are left. Generate a new set below.
@@ -629,7 +631,7 @@ const providerAccount = (provider: string) => linkedAccounts.value.find((account
                                     >
                                         Generate new recovery codes
                                     </Button>
-                                    <p class="text-xs text-muted-foreground">Asks for your password first. The codes you have now stop working.</p>
+                                    <p class="text-xs text-muted-foreground">Asks for {{ asksFor }} first. The codes you have now stop working.</p>
                                     <InputError :message="recoveryForm.errors.recovery" />
                                 </CardFooter>
                             </Card>

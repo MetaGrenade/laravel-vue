@@ -79,6 +79,11 @@ return [
         'description' => 'This is a secure area of the application. Please confirm your password before continuing.',
         'submit' => 'Confirm password',
         'no_password' => 'Signed up with Google, Discord or Steam and never chose a password? Sign out and use "Forgot your password?" on the sign-in page to set one. That works when your account has a verified email address.',
+        // For a member who has no password to give: their second factor stands in for it.
+        'code_title' => 'Confirm it is you',
+        'code_description' => 'This is a secure area of the application. Please enter a code from your authenticator app, or a recovery code, before continuing.',
+        'code_label' => 'Authentication or recovery code',
+        'code_submit' => 'Confirm',
     ],
 
     'verify_email' => [
