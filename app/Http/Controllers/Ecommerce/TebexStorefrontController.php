@@ -49,7 +49,7 @@ class TebexStorefrontController extends Controller
                 $query->where(function ($query) use ($search) {
                     $like = LikePattern::contains($search);
 
-                    $query->whereRaw(LikePattern::clause('name'), [$like])->orWhereRaw(LikePattern::clause('description'), [$like]);
+                    $query->whereRaw(LikePattern::clause('name'), [$like])->orWhereRaw(LikePattern::clause('description_text'), [$like]);
                 });
             })
             ->when($filters['category'] ?? null, fn ($query, int $category) => $query->where('tebex_category_id', $category))
