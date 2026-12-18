@@ -32,7 +32,9 @@ class ForumReviewController extends Controller
         $type = $request->query('type') === 'threads' ? 'threads' : 'replies';
         $formatter = DateFormatter::for($request->user());
 
-        $canModerate = (bool) ($request->user()?->can('users.acp.warn') || $request->user()?->can('users.acp.ban'));
+        // The member's moderation page asks to be opened before it lets anybody warn or ban.
+        $canModerate = $request->user()?->can('users.acp.view')
+            && ($request->user()->can('users.acp.warn') || $request->user()->can('users.acp.ban'));
 
         // Oldest first: the one that has waited longest is the next to be looked at.
         $paginator = $type === 'replies'

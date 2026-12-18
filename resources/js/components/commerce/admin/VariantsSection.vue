@@ -171,7 +171,7 @@ const selectClass =
                         <TableHead>Price</TableHead>
                         <TableHead>Stock</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead v-if="can.edit || can.delete" class="text-right">Actions</TableHead>
+                        <TableHead v-if="can.create || can.edit || can.delete" class="text-right">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -209,7 +209,7 @@ const selectClass =
                         <TableCell>
                             <Badge :variant="variant.is_active ? 'default' : 'secondary'">{{ variant.is_active ? 'On sale' : 'Off' }}</Badge>
                         </TableCell>
-                        <TableCell v-if="can.edit || can.delete" class="text-right">
+                        <TableCell v-if="can.create || can.edit || can.delete" class="text-right">
                             <div class="flex justify-end gap-1">
                                 <Button variant="ghost" size="icon" :aria-label="`Price of ${variant.name}`" @click="priceFor = variant.id"
                                     ><Tag class="size-4"
