@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Payments\Tebex\TebexCatalogue;
 use App\Support\Commerce\Money;
+use App\Support\Text\PlainText;
 use Database\Factories\TebexPackageFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -50,6 +51,11 @@ class TebexPackage extends Model
         'removed_at',
     ];
 
+    /**
+     * `description_text` is for the search to read; no page or API response needs it, and it is as long as the description.
+     */
+    protected $hidden = ['description_text'];
+
     protected $casts = [
         'tebex_id' => 'integer',
         'tebex_category_id' => 'integer',
@@ -68,6 +74,17 @@ class TebexPackage extends Model
         'variables' => 'array',
         'removed_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        // The description is HTML as the Tebex panel sends it (`Don&#39;t`, `caf&eacute;`); the search of the package list reads
+        // the words of it, which are made here, when the description is written.
+        static::saving(function (TebexPackage $package): void {
+            if ($package->isDirty('description')) {
+                $package->setAttribute('description_text', PlainText::of($package->description));
+            }
+        });
+    }
 
     /**
      * @return BelongsTo<TebexCategory, $this>
