@@ -25,7 +25,10 @@ interface BadgeSummary {
     updated_at: string | null;
 }
 
-const props = defineProps<{ badges: BadgeSummary[] }>();
+const props = defineProps<{
+    badges: BadgeSummary[];
+    can: { create: boolean; edit: boolean; delete: boolean };
+}>();
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Admin', href: route('acp.dashboard') },
@@ -100,7 +103,7 @@ const confirmDeleteBadge = () => {
                             </CardTitle>
                             <CardDescription> Celebrate contributors by defining milestones that award badges automatically. </CardDescription>
                         </div>
-                        <Button variant="secondary" as-child>
+                        <Button v-if="props.can.create" variant="secondary" as-child>
                             <Link :href="route('acp.reputation.badges.create')">
                                 <PlusCircle class="h-4 w-4" />
                                 Create badge
@@ -113,7 +116,8 @@ const confirmDeleteBadge = () => {
                         v-if="!hasBadges"
                         class="rounded-lg border border-dashed border-muted-foreground/40 p-6 text-center text-sm text-muted-foreground"
                     >
-                        No badges yet. Create one to start rewarding community members for their contributions.
+                        No badges yet.
+                        <span v-if="props.can.create">Create one to start rewarding community members for their contributions.</span>
                     </div>
 
                     <div v-else class="overflow-x-auto">
@@ -126,7 +130,7 @@ const confirmDeleteBadge = () => {
                                     <TableHead class="text-center">Points</TableHead>
                                     <TableHead class="text-center">Awarded</TableHead>
                                     <TableHead class="text-right">Updated</TableHead>
-                                    <TableHead class="text-right">Actions</TableHead>
+                                    <TableHead v-if="props.can.edit || props.can.delete" class="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -155,14 +159,20 @@ const confirmDeleteBadge = () => {
                                     <TableCell class="text-right text-sm text-muted-foreground">
                                         {{ badge.updated_at ? formatDate(badge.updated_at, 'MMM D, YYYY h:mm A') : '—' }}
                                     </TableCell>
-                                    <TableCell class="flex justify-end gap-2">
-                                        <Button variant="outline" size="sm" as-child>
+                                    <TableCell v-if="props.can.edit || props.can.delete" class="flex justify-end gap-2">
+                                        <Button v-if="props.can.edit" variant="outline" size="sm" as-child>
                                             <Link :href="route('acp.reputation.badges.edit', { badge: badge.id })">
                                                 <Pencil class="h-4 w-4" />
                                                 Edit
                                             </Link>
                                         </Button>
-                                        <Button variant="destructive" size="sm" :disabled="deletingBadgeId === badge.id" @click="deleteBadge(badge)">
+                                        <Button
+                                            v-if="props.can.delete"
+                                            variant="destructive"
+                                            size="sm"
+                                            :disabled="deletingBadgeId === badge.id"
+                                            @click="deleteBadge(badge)"
+                                        >
                                             <Trash2 class="h-4 w-4" />
                                             Delete
                                         </Button>

@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BadgeRequest;
 use App\Models\Badge;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class BadgeController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $badges = Badge::query()
             ->withCount('users')
@@ -35,6 +36,11 @@ class BadgeController extends Controller
 
         return Inertia::render('acp/Badges', [
             'badges' => $badges,
+            'can' => [
+                'create' => $request->user()->can('reputation.acp.create'),
+                'edit' => $request->user()->can('reputation.acp.edit'),
+                'delete' => $request->user()->can('reputation.acp.delete'),
+            ],
         ]);
     }
 

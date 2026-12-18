@@ -87,6 +87,7 @@ const props = defineProps<{
     messages: TicketMessage[];
     audits: TicketAudit[];
     canReply: boolean;
+    can: { assign: boolean; priority: boolean; status: boolean };
     assignableAgents: TicketParticipant[];
     templates: SupportTemplateMeta[];
     agentTeamIds: number[];
@@ -632,13 +633,13 @@ const auditContextEntries = (audit: TicketAudit) => {
                             </Card>
 
                             <div class="flex flex-col gap-6">
-                                <Card v-if="!isClosed">
+                                <Card v-if="!isClosed && (props.can.assign || props.can.priority || props.can.status)">
                                     <CardHeader>
                                         <CardTitle>Ticket actions</CardTitle>
                                         <CardDescription>Assign, triage, or progress the ticket.</CardDescription>
                                     </CardHeader>
                                     <CardContent class="space-y-4 text-sm">
-                                        <form class="grid gap-2" @submit.prevent="updateAssignment">
+                                        <form v-if="props.can.assign" class="grid gap-2" @submit.prevent="updateAssignment">
                                             <label for="assigned_to" class="text-xs font-semibold text-muted-foreground uppercase">
                                                 Assigned agent
                                             </label>
@@ -659,7 +660,7 @@ const auditContextEntries = (audit: TicketAudit) => {
                                             </div>
                                         </form>
 
-                                        <form class="grid gap-2" @submit.prevent="updatePriority">
+                                        <form v-if="props.can.priority" class="grid gap-2" @submit.prevent="updatePriority">
                                             <label for="priority" class="text-xs font-semibold text-muted-foreground uppercase"> Priority </label>
                                             <select
                                                 id="priority"
@@ -677,7 +678,7 @@ const auditContextEntries = (audit: TicketAudit) => {
                                             </div>
                                         </form>
 
-                                        <form class="grid gap-2" @submit.prevent="updateStatus">
+                                        <form v-if="props.can.status" class="grid gap-2" @submit.prevent="updateStatus">
                                             <label for="status" class="text-xs font-semibold text-muted-foreground uppercase"> Status </label>
                                             <select
                                                 id="status"

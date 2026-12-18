@@ -81,6 +81,7 @@ class UserModerationController extends Controller
                 'warn' => $moderator->can('users.acp.warn'),
                 'ban' => $moderator->can('users.acp.ban'),
                 'cleanup' => $moderator->can('users.acp.cleanup'),
+                'edit' => $moderator->can('users.acp.edit'),
             ],
             // Why this moderator may not do each, when they may not (oneself, staff, an administrator).
             'refusal' => [

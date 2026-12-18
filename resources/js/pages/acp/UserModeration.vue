@@ -26,7 +26,7 @@ const props = defineProps<{
     standing: ModerationStanding;
     history: ModerationAction[];
     subject: ModerationSubject | null;
-    can: { warn: boolean; ban: boolean; cleanup: boolean };
+    can: { warn: boolean; ban: boolean; cleanup: boolean; edit: boolean };
     refusal: { warn: string | null; ban: string | null; unban: string | null; cleanup: string | null };
     contact: boolean;
 }>();
@@ -150,7 +150,7 @@ const typeVariant = (action: ModerationAction) => (action.type === 'ban' ? 'dest
                         <p class="text-sm text-muted-foreground">Where they stand, what has been done, and what you can do.</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <Button variant="outline" as-child>
+                        <Button v-if="can.edit" variant="outline" as-child>
                             <Link :href="route('acp.users.edit', { user: member.id })">Edit account</Link>
                         </Button>
                         <Button variant="outline" as-child>

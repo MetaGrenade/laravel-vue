@@ -85,6 +85,7 @@ const props = defineProps<{
     statuses: string[];
     reportReasons: ReportReasonOption[];
     commentStatuses: string[];
+    can: { edit: boolean };
 }>();
 
 const filterState = reactive({
@@ -382,7 +383,7 @@ const hasReports = computed(() => (props.reports.data?.length ?? 0) > 0);
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2" v-if="hasSelection">
+                <div class="flex flex-wrap items-center gap-2" v-if="props.can.edit && hasSelection">
                     <span class="text-sm text-muted-foreground">Bulk actions:</span>
                     <Button variant="outline" size="sm" :disabled="bulkForm.processing" class="gap-1" @click="submitBulkStatus('reviewed')">
                         <CheckCircle class="h-4 w-4" /> Review
@@ -399,7 +400,7 @@ const hasReports = computed(() => (props.reports.data?.length ?? 0) > 0);
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead class="w-12 text-center">
+                                <TableHead v-if="props.can.edit" class="w-12 text-center">
                                     <Checkbox
                                         aria-label="Select all comments on this page"
                                         :model-value="selectedCommentIds.length === props.reports.data.length && props.reports.data.length > 0"
@@ -416,7 +417,7 @@ const hasReports = computed(() => (props.reports.data?.length ?? 0) > 0);
                         </TableHeader>
                         <TableBody>
                             <TableRow v-for="report in props.reports.data" :key="report.id">
-                                <TableCell class="text-center">
+                                <TableCell v-if="props.can.edit" class="text-center">
                                     <Checkbox
                                         :aria-label="`Select comment ${report.id}`"
                                         :model-value="selectedCommentIds.includes(report.id)"
@@ -493,7 +494,7 @@ const hasReports = computed(() => (props.reports.data?.length ?? 0) > 0);
                                     </div>
                                 </TableCell>
                                 <TableCell class="space-y-2 text-right">
-                                    <div class="flex justify-end gap-2">
+                                    <div v-if="props.can.edit" class="flex justify-end gap-2">
                                         <Button
                                             variant="outline"
                                             size="sm"
@@ -556,7 +557,9 @@ const hasReports = computed(() => (props.reports.data?.length ?? 0) > 0);
                                 </TableCell>
                             </TableRow>
                             <TableRow v-if="!hasReports">
-                                <TableCell colspan="6" class="text-center text-sm text-muted-foreground">No reports found.</TableCell>
+                                <TableCell :colspan="props.can.edit ? 6 : 5" class="text-center text-sm text-muted-foreground">
+                                    No reports found.
+                                </TableCell>
                             </TableRow>
                         </TableBody>
                     </Table>

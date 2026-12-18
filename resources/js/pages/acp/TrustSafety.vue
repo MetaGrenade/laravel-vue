@@ -79,6 +79,7 @@ const props = defineProps<{
         exports: Record<string, number>;
         erasure: Record<string, number>;
     };
+    can: { edit: boolean; editMembers: boolean };
     statusOptions: {
         exports: string[];
         erasure: string[];
@@ -582,12 +583,12 @@ const submitErasureForm = () => {
                                         <TableHead class="min-w-[160px]">Requested</TableHead>
                                         <TableHead class="min-w-[160px]">Processed</TableHead>
                                         <TableHead class="min-w-[200px]">Notes</TableHead>
-                                        <TableHead class="min-w-[100px] text-right">Actions</TableHead>
+                                        <TableHead v-if="props.can.edit" class="min-w-[100px] text-right">Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     <TableRow v-if="props.erasureRequests.data.length === 0">
-                                        <TableCell colspan="6" class="py-6 text-center text-sm text-muted-foreground">
+                                        <TableCell :colspan="props.can.edit ? 6 : 5" class="py-6 text-center text-sm text-muted-foreground">
                                             No erasure requests found.
                                         </TableCell>
                                     </TableRow>
@@ -596,13 +597,13 @@ const submitErasureForm = () => {
                                             <div class="flex flex-col">
                                                 <span class="text-sm font-medium text-foreground">
                                                     <Link
-                                                        v-if="item.user"
+                                                        v-if="item.user && props.can.editMembers"
                                                         :href="route('acp.users.edit', { user: item.user.id })"
                                                         class="hover:underline"
                                                     >
                                                         {{ item.user.nickname }}
                                                     </Link>
-                                                    <span v-else>Unknown user</span>
+                                                    <span v-else>{{ item.user?.nickname ?? 'Unknown user' }}</span>
                                                 </span>
                                                 <span class="text-xs text-muted-foreground">
                                                     {{ item.user?.email ?? '—' }}
@@ -627,7 +628,7 @@ const submitErasureForm = () => {
                                         <TableCell>
                                             <p class="text-xs text-muted-foreground">Last updated {{ formatDateTime(item.updated_at) }}</p>
                                         </TableCell>
-                                        <TableCell class="text-right">
+                                        <TableCell v-if="props.can.edit" class="text-right">
                                             <Button size="sm" variant="outline" @click="openErasureDialog(item)"> Manage </Button>
                                         </TableCell>
                                     </TableRow>
@@ -680,12 +681,12 @@ const submitErasureForm = () => {
                                         <TableHead class="min-w-[160px]">Requested</TableHead>
                                         <TableHead class="min-w-[160px]">Completed</TableHead>
                                         <TableHead class="min-w-[200px]">File path / Failure reason</TableHead>
-                                        <TableHead class="min-w-[100px] text-right">Actions</TableHead>
+                                        <TableHead v-if="props.can.edit" class="min-w-[100px] text-right">Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     <TableRow v-if="props.exports.data.length === 0">
-                                        <TableCell colspan="6" class="py-6 text-center text-sm text-muted-foreground">
+                                        <TableCell :colspan="props.can.edit ? 6 : 5" class="py-6 text-center text-sm text-muted-foreground">
                                             No data export requests found.
                                         </TableCell>
                                     </TableRow>
@@ -694,13 +695,13 @@ const submitErasureForm = () => {
                                             <div class="flex flex-col">
                                                 <span class="text-sm font-medium text-foreground">
                                                     <Link
-                                                        v-if="item.user"
+                                                        v-if="item.user && props.can.editMembers"
                                                         :href="route('acp.users.edit', { user: item.user.id })"
                                                         class="hover:underline"
                                                     >
                                                         {{ item.user.nickname }}
                                                     </Link>
-                                                    <span v-else>Unknown user</span>
+                                                    <span v-else>{{ item.user?.nickname ?? 'Unknown user' }}</span>
                                                 </span>
                                                 <span class="text-xs text-muted-foreground">
                                                     {{ item.user?.email ?? '—' }}
@@ -729,7 +730,7 @@ const submitErasureForm = () => {
                                                 <p v-if="!item.file_path && !item.failure_reason" class="italic">No additional details</p>
                                             </div>
                                         </TableCell>
-                                        <TableCell class="text-right">
+                                        <TableCell v-if="props.can.edit" class="text-right">
                                             <Button size="sm" variant="outline" @click="openExportDialog(item)"> Manage </Button>
                                         </TableCell>
                                     </TableRow>

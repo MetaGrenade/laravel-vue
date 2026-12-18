@@ -155,6 +155,10 @@ class TrustSafetyController extends Controller
             ->all();
 
         return Inertia::render('acp/TrustSafety', [
+            'can' => [
+                'edit' => $request->user()->can('trust_safety.acp.edit'),
+                'editMembers' => $request->user()->can('users.acp.edit'),
+            ],
             'exports' => [
                 'data' => $exports->items(),
                 ...$this->inertiaPagination($exports),

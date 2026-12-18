@@ -40,6 +40,11 @@ class BlogCategoryController extends Controller
 
         return inertia('acp/BlogCategories', [
             'categories' => $categories,
+            'can' => [
+                'create' => $request->user()->can('blogs.acp.create'),
+                'edit' => $request->user()->can('blogs.acp.edit'),
+                'delete' => $request->user()->can('blogs.acp.delete'),
+            ],
         ]);
     }
 
