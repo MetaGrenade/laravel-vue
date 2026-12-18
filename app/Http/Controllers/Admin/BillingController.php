@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\InteractsWithInertiaPagination;
 use App\Http\Controllers\Controller;
 use App\Models\BillingInvoice;
 use App\Support\Database\TimestampRange;
@@ -13,6 +14,8 @@ use Inertia\Response;
 
 class BillingController extends Controller
 {
+    use InteractsWithInertiaPagination;
+
     public function invoices(Request $request): Response
     {
         abort_unless($request->user()->can('billing.acp.view'), 403);
@@ -26,6 +29,7 @@ class BillingController extends Controller
 
         $invoices = $query
             ->paginate($perPage)
+            ->withQueryString()
             ->through(function (BillingInvoice $invoice) {
                 return [
                     'id' => $invoice->id,
@@ -50,7 +54,11 @@ class BillingController extends Controller
             });
 
         return Inertia::render('acp/BillingInvoices', [
-            'invoices' => $invoices,
+            // `meta` and `links` as every other list sends them: the page reads its pager from `meta`.
+            'invoices' => [
+                'data' => $invoices->items(),
+                ...$this->inertiaPagination($invoices),
+            ],
             'filters' => $filters,
             'statusOptions' => $this->statusOptions(),
         ]);

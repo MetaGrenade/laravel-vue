@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\InteractsWithInertiaPagination;
 use App\Http\Controllers\Controller;
 use App\Models\BillingWebhookCall;
 use App\Payments\Providers\TebexProvider;
@@ -17,6 +18,8 @@ use Throwable;
 
 class BillingWebhookCallController extends Controller
 {
+    use InteractsWithInertiaPagination;
+
     public function __construct(
         private readonly BillingWebhookProcessor $processor,
     ) {}
@@ -97,7 +100,10 @@ class BillingWebhookCallController extends Controller
         }
 
         return Inertia::render('acp/BillingWebhookCalls', [
-            'calls' => $calls,
+            'calls' => [
+                'data' => $calls->items(),
+                ...$this->inertiaPagination($calls),
+            ],
             'filters' => [
                 'search' => $search,
                 'type' => $typeFilter,
