@@ -44,6 +44,7 @@ use App\Support\Search\SearchHealth;
 use App\Support\Search\SearchTasks;
 use App\Support\Security\EmailChange;
 use App\Support\Security\HtmlSanitizer;
+use App\Support\Security\SignInMethods;
 use App\Support\Seo\Seo;
 use App\Support\Settings\SettingsSnapshot;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -262,8 +263,8 @@ class AppServiceProvider extends ServiceProvider
         // Routes that check the CURRENT password of someone who is already signed in (changing it, signing the other browsers out,
         // changing the email address, deleting the account, making or rotating an API key): a session that was stolen must not be a place
         // to guess it from. One count for all of them, so using another of them is not another five guesses, and one of its own, so they
-        // do not use up the confirm page's. A save of the profile that leaves the email address alone, and a key made by a member whose
-        // address the site made up, ask for no password, so they are not guesses and are not counted.
+        // do not use up the confirm page's. A save of the profile that leaves the email address alone, and a key made or an account
+        // deleted by a member whose address the site made up, ask for no password, so they are not guesses and are not counted.
         RateLimiter::for('current-password', function (Request $request) use ($byUserOrIp) {
             $user = $request->user();
 
@@ -272,6 +273,10 @@ class AppServiceProvider extends ServiceProvider
             }
 
             if ($request->routeIs('settings.api-keys.store', 'settings.api-keys.rotate') && ! ApiKeys::asksForPassword($user)) {
+                return Limit::none();
+            }
+
+            if ($request->routeIs('profile.destroy') && $user instanceof User && ! SignInMethods::canBeAskedForPassword($user)) {
                 return Limit::none();
             }
 

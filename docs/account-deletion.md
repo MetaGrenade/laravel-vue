@@ -6,12 +6,23 @@ What happens to a member's data when their account is deleted, what the site kee
 
 | Who | Where | What it asks |
 | --- | --- | --- |
-| The member | Settings → Profile → Delete account | Their password |
+| The member | Settings → Profile → Delete account | Their password. If the site made up their address, a code (two-factor on) or the word `DELETE` ([below](#members-who-have-no-password)) |
 | Staff | Admin → Users → Delete (one account, or the **Delete** bulk action) | The `users.acp.delete` permission |
 
 Both end the member's Stripe subscriptions first. If Stripe cannot be reached nothing is deleted and the member (or staff) is told to try again: an account that is gone but still being charged is worse than one that is still there. Then the account is deleted in the same request. Nothing is queued, so no worker is needed for it.
 
 **An erasure request is not this.** The starting privacy text ([legal-pages.md](legal-pages.md)) tells members to ask on the privacy settings page, that a person handles the request and that it is answered within 30 days. That request is a status note a member of staff reads; deleting the account is still something staff do from Admin → Users. Nothing erases an account by itself.
+
+## Members who have no password
+
+An account made through a provider has a long random password that nobody has seen, and one whose provider gave no address (Steam never does) has a made-up `…@oauth.local` address that receives nothing ([Social login](social-login.md#what-happens-when-somebody-presses-a-button)).
+
+- **A made-up address:** there is no password to give and no reset email that could make one. Asking for it left these members unable to delete their own account at all. Instead:
+  - with [two-factor authentication](two-factor.md) on, they give the code their authenticator app shows, or a recovery code. A code is used once, and wrong ones count towards [the same limit as at sign-in](two-factor.md#guessing);
+  - without it, they type `DELETE`, in capital letters.
+- **A real address** (Discord and Google give one) is asked for the password like anyone else. A member who never chose one signs out, uses **Forgot your password?** and comes back; the dialog says so. The site cannot tell whether they chose one ([Unlinking and the last way in](social-login.md#unlinking-and-the-last-way-in)).
+
+**What a stolen session gains.** Without two-factor, nothing: such a session could already give the account a real address without a password, reset the password from there and sign in. With two-factor on it could not sign in after that reset without a code, which is why the code is asked for.
 
 ## What goes with the account
 
@@ -75,4 +86,4 @@ Decide what happens to it when the account goes, and write the decision down:
 
 ## Testing
 
-`tests/Feature/Privacy/DeletedMemberTest.php` and `ForgetDeletedMembersLeftoversTest.php`. They run on SQLite, and CI runs them on MySQL 8 and PostgreSQL 16 as well. The orphan queries are written to be the same on each: they take ids first and delete by id, because a delete with a limit and a subquery on the same table is written differently by every database.
+`tests/Feature/Privacy/DeletedMemberTest.php` and `ForgetDeletedMembersLeftoversTest.php`; who is asked for what is `tests/Feature/Settings/DeleteAccountWithoutAPasswordTest.php`. They run on SQLite, and CI runs them on MySQL 8 and PostgreSQL 16 as well. The orphan queries are written to be the same on each: they take ids first and delete by id, because a delete with a limit and a subquery on the same table is written differently by every database.

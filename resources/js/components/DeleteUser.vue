@@ -19,10 +19,23 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+defineProps<{
+    /** A member whose address the site made up has no password to give (docs/account-deletion.md). */
+    confirmedWith: 'password' | 'code' | 'word';
+}>();
+
+const instructions = {
+    password: 'Please enter your password to confirm you would like to permanently delete your account.',
+    code: 'Your account has no password, so enter a code from your authenticator app, or a recovery code, to confirm you would like to permanently delete it.',
+    word: 'Your account has no password, so type DELETE to confirm you would like to permanently delete it.',
+};
+
 const passwordInput = ref<HTMLInputElement | null>(null);
 
 const form = useForm({
     password: '',
+    code: '',
+    confirmation: '',
 });
 
 const deleteUser = (e: Event) => {
@@ -59,15 +72,31 @@ const closeModal = () => {
                         <DialogHeader class="space-y-3">
                             <DialogTitle>Are you sure you want to delete your account?</DialogTitle>
                             <DialogDescription>
-                                Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your
-                                password to confirm you would like to permanently delete your account.
+                                Once your account is deleted, all of its resources and data will also be permanently deleted.
+                                {{ instructions[confirmedWith] }}
                             </DialogDescription>
                         </DialogHeader>
 
-                        <div class="grid gap-2">
+                        <div v-if="confirmedWith === 'password'" class="grid gap-2">
                             <Label for="password" class="sr-only">Password</Label>
                             <Input id="password" type="password" name="password" ref="passwordInput" v-model="form.password" placeholder="Password" />
                             <InputError :message="form.errors.password" />
+                            <p class="text-xs text-muted-foreground">
+                                Signed up with Google, Discord or Steam and never chose one? Sign out, use "Forgot your password?" on the sign-in page
+                                to set one, then come back.
+                            </p>
+                        </div>
+
+                        <div v-else-if="confirmedWith === 'code'" class="grid gap-2">
+                            <Label for="delete-code">Authentication or recovery code</Label>
+                            <Input id="delete-code" name="code" v-model="form.code" autocomplete="one-time-code" />
+                            <InputError :message="form.errors.code" />
+                        </div>
+
+                        <div v-else class="grid gap-2">
+                            <Label for="delete-confirmation">Type DELETE to confirm</Label>
+                            <Input id="delete-confirmation" name="confirmation" v-model="form.confirmation" autocomplete="off" />
+                            <InputError :message="form.errors.confirmation" />
                         </div>
 
                         <DialogFooter class="gap-2">

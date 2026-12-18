@@ -22,6 +22,7 @@ interface PreferenceOption {
 interface Props {
     mustVerifyEmail: boolean;
     emailChangeAsksForPassword: boolean;
+    deletionConfirmedWith: 'password' | 'code' | 'word';
     status?: string;
     timezoneOptions: PreferenceOption[];
     localeOptions: PreferenceOption[];
@@ -310,7 +311,7 @@ const removeSocialLink = (index: number) => {
                 </form>
             </div>
 
-            <DeleteUser />
+            <DeleteUser :confirmed-with="deletionConfirmedWith" />
         </SettingsLayout>
     </AppLayout>
 </template>

@@ -20,12 +20,6 @@ use Inertia\Response;
 class TwoFactorChallengeController extends Controller
 {
     /**
-     * Wrong codes, of either kind, that one account may send in an hour. The limit on the route (five a minute) would by itself let
-     * somebody who has the password try 7,200 six-digit codes a day, with three in a million right at any moment.
-     */
-    private const WRONG_CODES_AN_HOUR = 20;
-
-    /**
      * Display the multi-factor authentication challenge screen.
      */
     public function create(Request $request): Response|RedirectResponse
@@ -63,11 +57,10 @@ class TwoFactorChallengeController extends Controller
             ]);
         }
 
-        // Counted by account, so that a new session or another address brings no new tries.
-        $wrongCodes = 'two-factor-wrong:'.$user->getKey();
+        $wrongCodes = TwoFactorAuthenticator::wrongCodesKey($user);
 
         // Before the code is looked at: once the tries are used up, being right is no way in either.
-        if (RateLimiter::tooManyAttempts($wrongCodes, self::WRONG_CODES_AN_HOUR)) {
+        if (RateLimiter::tooManyAttempts($wrongCodes, TwoFactorAuthenticator::WRONG_CODES_AN_HOUR)) {
             $minutes = max(1, (int) ceil(RateLimiter::availableIn($wrongCodes) / 60));
 
             throw ValidationException::withMessages([

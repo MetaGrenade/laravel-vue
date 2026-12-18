@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\User;
 use App\Notifications\EmailAddressChanged;
+use App\Rules\SecondFactorCode;
 use App\Support\Billing\SubscriptionCancellationFailed;
 use App\Support\Billing\SubscriptionManager;
 use App\Support\EmailVerification;
@@ -16,6 +17,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
@@ -30,6 +32,7 @@ class ProfileController extends Controller
         return Inertia::render('settings/Profile', [
             'mustVerifyEmail' => EmailVerification::isRequired(),
             'emailChangeAsksForPassword' => EmailChange::asksForPassword($request->user()),
+            'deletionConfirmedWith' => SignInMethods::confirmsDeletionWith($request->user()),
             'status' => $request->session()->get('status'),
             'timezoneOptions' => PreferenceOptions::timezoneOptions(),
             'localeOptions' => PreferenceOptions::localeOptions(),
@@ -90,11 +93,19 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request, SubscriptionManager $subscriptions): RedirectResponse
     {
-        $request->validate([
-            'password' => ['bail', 'required', 'string', 'current_password'],
-        ]);
-
         $user = $request->user();
+
+        // A member whose address the site made up has no password to give, and none can be sent to them (docs/account-deletion.md).
+        $request->validate(match (SignInMethods::confirmsDeletionWith($user)) {
+            'password' => ['password' => ['bail', 'required', 'string', 'current_password']],
+            'code' => ['code' => ['bail', 'required', 'string', new SecondFactorCode($user)]],
+            'word' => ['confirmation' => ['bail', 'required', 'string', Rule::in(['DELETE'])]],
+        }, [
+            'code.required' => __('auth.two_factor_code_required'),
+            'confirmation.required' => __('forms.account.delete_confirmation'),
+            'confirmation.string' => __('forms.account.delete_confirmation'),
+            'confirmation.in' => __('forms.account.delete_confirmation'),
+        ]);
 
         // The person is signed out only once the subscriptions are ended, so that when Stripe cannot be reached the
         // account is left as it was, still signed in.
