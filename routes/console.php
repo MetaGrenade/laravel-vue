@@ -48,8 +48,8 @@ Artisan::command('content:sanitize {--dry-run : Report how many records would ch
                     $changed++;
 
                     if (! $this->option('dry-run')) {
-                        // A blog keeps the words of its body for the search (Blog::booted); this writes around the model, so it does it too.
-                        $columns = $table === 'blogs' ? ['body' => $clean, 'body_text' => PlainText::of($clean)] : ['body' => $clean];
+                        // Blog posts and replies keep the words of their body for the search (the models do); this writes around them, so it does it too.
+                        $columns = in_array($table, ['blogs', 'forum_posts'], true) ? ['body' => $clean, 'body_text' => PlainText::of($clean)] : ['body' => $clean];
 
                         DB::table($table)->where('id', $row->id)->update($columns);
                     }

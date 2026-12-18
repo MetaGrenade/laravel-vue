@@ -6,6 +6,7 @@ use App\Casts\SanitizedHtml;
 use App\Support\Forum\ForumAttachments;
 use App\Support\Forum\ThreadSolutions;
 use App\Support\Moderation\CanBeTakenDown;
+use App\Support\Text\PlainText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +37,11 @@ class ForumPost extends Model implements CanBeTakenDown
         'edited_at',
     ];
 
+    /**
+     * `body_text` is for the search to read; no page or API response needs it, and it is as long as the body.
+     */
+    protected $hidden = ['body_text'];
+
     protected $casts = [
         'body' => SanitizedHtml::class.':forum',
         'edited_at' => 'datetime',
@@ -45,6 +51,14 @@ class ForumPost extends Model implements CanBeTakenDown
     protected static function booted(): void
     {
         static::addGlobalScope(self::VISIBLE, fn (Builder $query) => $query->whereNull($query->getModel()->qualifyColumn('held_at')));
+
+        // The body is HTML as the sanitiser stores it (`don&#039;t`, `</p><p>`); the search of a board reads the words of it, which are
+        // made here, when the body is written.
+        static::saving(function (ForumPost $post): void {
+            if ($post->isDirty('body')) {
+                $post->setAttribute('body_text', PlainText::of($post->body));
+            }
+        });
 
         // A soft delete does not clear the thread's foreign key. A query delete skips this and has to call forget() itself.
         static::deleting(function (ForumPost $post): void {

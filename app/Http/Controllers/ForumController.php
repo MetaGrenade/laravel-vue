@@ -228,7 +228,7 @@ class ForumController extends Controller
                             ->whereColumn('forum_posts.forum_thread_id', 'forum_threads.id')
                             ->whereNull('forum_posts.deleted_at')
                             ->whereNull('forum_posts.held_at')
-                            ->whereRaw(LikePattern::clause('forum_posts.body'), [$likeTerm]);
+                            ->whereRaw(LikePattern::clause('forum_posts.body_text'), [$likeTerm]);
                     });
             });
         }
