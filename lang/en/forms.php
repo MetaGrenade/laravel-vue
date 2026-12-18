@@ -31,6 +31,11 @@ return [
         'password_required' => 'Enter your password to make or replace a key.',
     ],
 
+    // Settings → Profile → Delete account, for a member who has no password to give.
+    'account' => [
+        'delete_confirmation' => 'Type DELETE, in capital letters, to delete your account.',
+    ],
+
     // A promotion code on a subscription (Settings → Billing, Pricing).
     'promotion_code' => [
         'not_valid' => "That code isn't valid, or it has expired.",

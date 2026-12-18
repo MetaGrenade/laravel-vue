@@ -46,6 +46,21 @@ class SignInMethods
     }
 
     /**
+     * What a member gives to delete their account: their password, or, when the site made up their address and so they have none to
+     * give, a code from their authenticator app if two-factor is on, and otherwise the word DELETE (docs/account-deletion.md).
+     *
+     * @return 'password'|'code'|'word'
+     */
+    public static function confirmsDeletionWith(User $user): string
+    {
+        if (self::canBeAskedForPassword($user)) {
+            return 'password';
+        }
+
+        return $user->two_factor_confirmed_at !== null ? 'code' : 'word';
+    }
+
+    /**
      * Whether the member could sign in again after this linked account is removed.
      */
     public static function remainAfterUnlinking(User $user, SocialAccount $account): bool

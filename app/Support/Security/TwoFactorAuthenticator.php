@@ -21,6 +21,12 @@ class TwoFactorAuthenticator
     /** How many periods either side of now a code is accepted for, for a phone whose clock is a little out. */
     private const DEFAULT_WINDOW = 1;
 
+    /**
+     * Wrong codes, of either kind, that one account may send in an hour, at sign-in and wherever else a code is asked for. A limit
+     * of five a minute would by itself let somebody try 7,200 six-digit codes a day, with three in a million right at any moment.
+     */
+    public const WRONG_CODES_AN_HOUR = 20;
+
     /** How many recovery codes a new set contains. Fewer than this means some have been used. */
     public const RECOVERY_SET_SIZE = 8;
 
@@ -107,6 +113,12 @@ class TwoFactorAuthenticator
         }
 
         return null;
+    }
+
+    /** The name wrong codes are counted under, by account, so that a new session or another address brings no new tries. */
+    public static function wrongCodesKey(User $user): string
+    {
+        return 'two-factor-wrong:'.$user->getKey();
     }
 
     /**
