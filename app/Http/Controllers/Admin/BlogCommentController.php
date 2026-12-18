@@ -150,9 +150,10 @@ class BlogCommentController extends Controller
                         'status' => $comment->status,
                         'is_flagged' => (bool) $comment->is_flagged,
                         'can' => [
-                            'update' => $request->user()?->can('update', $comment) ?? false,
+                            // What the admin routes ask for, not what the comment's author may do on the blog.
+                            'update' => $request->user()?->can('blogs.acp.edit') ?? false,
                             'review' => $request->user()?->can('review', $comment) ?? false,
-                            'delete' => $request->user()?->can('delete', $comment) ?? false,
+                            'delete' => $request->user()?->can('blogs.acp.delete') ?? false,
                         ],
                     ],
                     'blog' => $blog ? [
@@ -185,6 +186,9 @@ class BlogCommentController extends Controller
             ->all();
 
         return Inertia::render('acp/BlogComments', [
+            'can' => [
+                'edit' => $staff->can('blogs.acp.edit'),
+            ],
             'reports' => [
                 'data' => $items,
                 ...$this->inertiaPagination($comments),

@@ -40,6 +40,11 @@ class BlogTagController extends Controller
 
         return inertia('acp/BlogTags', [
             'tags' => $tags,
+            'can' => [
+                'create' => $request->user()->can('blogs.acp.create'),
+                'edit' => $request->user()->can('blogs.acp.edit'),
+                'delete' => $request->user()->can('blogs.acp.delete'),
+            ],
         ]);
     }
 

@@ -24,6 +24,7 @@ type ManagedCategory = {
 
 const props = defineProps<{
     categories: ManagedCategory[];
+    can: { create: boolean; edit: boolean; delete: boolean };
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -98,7 +99,7 @@ const confirmDeleteCategory = () => {
                             </CardTitle>
                             <CardDescription> Organize the categories authors can assign to their stories and announcements. </CardDescription>
                         </div>
-                        <Button variant="secondary" as-child>
+                        <Button v-if="props.can.create" variant="secondary" as-child>
                             <Link :href="route('acp.blog-categories.create')">
                                 <PlusCircle class="h-4 w-4" />
                                 Create category
@@ -111,7 +112,8 @@ const confirmDeleteCategory = () => {
                         v-if="!hasCategories"
                         class="rounded-lg border border-dashed border-muted-foreground/40 p-6 text-center text-sm text-muted-foreground"
                     >
-                        No categories have been created yet. Use the button above to add the first blog category.
+                        No categories have been created yet.
+                        <span v-if="props.can.create">Use the button above to add the first blog category.</span>
                     </div>
 
                     <div v-else class="overflow-x-auto">
@@ -123,7 +125,7 @@ const confirmDeleteCategory = () => {
                                     <TableHead class="text-center">Blog usage</TableHead>
                                     <TableHead class="text-center">Created</TableHead>
                                     <TableHead class="text-center">Updated</TableHead>
-                                    <TableHead class="text-right">Actions</TableHead>
+                                    <TableHead v-if="props.can.edit || props.can.delete" class="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -142,14 +144,14 @@ const confirmDeleteCategory = () => {
                                     <TableCell class="text-center">
                                         {{ category.updated_at ? formatDate(category.updated_at, 'MMM D, YYYY h:mm A') : '—' }}
                                     </TableCell>
-                                    <TableCell class="flex justify-end gap-2">
-                                        <Button variant="outline" size="sm" as-child>
+                                    <TableCell v-if="props.can.edit || props.can.delete" class="flex justify-end gap-2">
+                                        <Button v-if="props.can.edit" variant="outline" size="sm" as-child>
                                             <Link :href="route('acp.blog-categories.edit', { category: category.id })">
                                                 <Pencil class="h-4 w-4" />
                                                 Edit
                                             </Link>
                                         </Button>
-                                        <Button variant="destructive" size="sm" @click="deleteCategory(category)">
+                                        <Button v-if="props.can.delete" variant="destructive" size="sm" @click="deleteCategory(category)">
                                             <Trash2 class="h-4 w-4" />
                                             Delete
                                         </Button>

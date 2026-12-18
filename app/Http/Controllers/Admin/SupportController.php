@@ -983,6 +983,11 @@ class SupportController extends Controller
             'messages' => $messages,
             'audits' => $audits,
             'canReply' => (bool) $canReply,
+            'can' => [
+                'assign' => $request->user()->can('support.acp.assign'),
+                'priority' => $request->user()->can('support.acp.priority'),
+                'status' => $request->user()->can('support.acp.status'),
+            ],
             'assignableAgents' => $assignableAgents,
             'templates' => $templates,
             'agentTeamIds' => $agentTeamIds,

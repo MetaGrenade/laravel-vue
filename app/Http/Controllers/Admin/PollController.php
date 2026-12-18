@@ -48,6 +48,11 @@ class PollController extends Controller
 
         return inertia('acp/Polls', [
             'polls' => $polls,
+            'can' => [
+                'create' => $request->user()->can('polls.acp.create'),
+                'edit' => $request->user()->can('polls.acp.edit'),
+                'delete' => $request->user()->can('polls.acp.delete'),
+            ],
         ]);
     }
 

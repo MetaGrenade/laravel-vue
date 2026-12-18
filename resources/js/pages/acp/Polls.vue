@@ -30,6 +30,7 @@ type PollSummary = {
 
 const props = defineProps<{
     polls: PollSummary[];
+    can: { create: boolean; edit: boolean; delete: boolean };
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Polls ACP', href: route('acp.polls.index') }];
@@ -113,7 +114,7 @@ const statusBadge = (status: string) => {
                             </CardTitle>
                             <CardDescription> Create time-bound polls, track responses, and share live results with your community. </CardDescription>
                         </div>
-                        <Button variant="secondary" as-child>
+                        <Button v-if="props.can.create" variant="secondary" as-child>
                             <Link :href="route('acp.polls.create')">
                                 <PlusCircle class="h-4 w-4" />
                                 Create poll
@@ -126,7 +127,8 @@ const statusBadge = (status: string) => {
                         v-if="!hasPolls"
                         class="rounded-lg border border-dashed border-muted-foreground/40 p-6 text-center text-sm text-muted-foreground"
                     >
-                        No polls have been created yet. Use the button above to add the first poll.
+                        No polls have been created yet.
+                        <span v-if="props.can.create">Use the button above to add the first poll.</span>
                     </div>
 
                     <div v-else class="overflow-x-auto">
@@ -138,7 +140,7 @@ const statusBadge = (status: string) => {
                                     <TableHead class="text-center">Options</TableHead>
                                     <TableHead class="text-center">Votes</TableHead>
                                     <TableHead class="text-center">Schedule</TableHead>
-                                    <TableHead class="text-right">Actions</TableHead>
+                                    <TableHead v-if="props.can.edit || props.can.delete" class="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -162,14 +164,14 @@ const statusBadge = (status: string) => {
                                             {{ poll.ends_at ? formatDate(poll.ends_at, 'MMM D, YYYY h:mm A') : 'No end date' }}
                                         </div>
                                     </TableCell>
-                                    <TableCell class="flex justify-end gap-2">
-                                        <Button variant="outline" size="sm" as-child>
+                                    <TableCell v-if="props.can.edit || props.can.delete" class="flex justify-end gap-2">
+                                        <Button v-if="props.can.edit" variant="outline" size="sm" as-child>
                                             <Link :href="route('acp.polls.edit', { poll: poll.id })">
                                                 <Pencil class="h-4 w-4" />
                                                 Edit
                                             </Link>
                                         </Button>
-                                        <Button variant="destructive" size="sm" @click="deletePoll(poll)">
+                                        <Button v-if="props.can.delete" variant="destructive" size="sm" @click="deletePoll(poll)">
                                             <Trash2 class="h-4 w-4" />
                                             Delete
                                         </Button>

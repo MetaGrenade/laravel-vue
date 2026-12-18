@@ -24,6 +24,7 @@ type ManagedTag = {
 
 const props = defineProps<{
     tags: ManagedTag[];
+    can: { create: boolean; edit: boolean; delete: boolean };
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -98,7 +99,7 @@ const confirmDeleteTag = () => {
                             </CardTitle>
                             <CardDescription> Create, edit, and organize the tags available to writers when publishing blog posts. </CardDescription>
                         </div>
-                        <Button variant="secondary" as-child>
+                        <Button v-if="props.can.create" variant="secondary" as-child>
                             <Link :href="route('acp.blog-tags.create')">
                                 <PlusCircle class="h-4 w-4" />
                                 Create tag
@@ -111,7 +112,8 @@ const confirmDeleteTag = () => {
                         v-if="!hasTags"
                         class="rounded-lg border border-dashed border-muted-foreground/40 p-6 text-center text-sm text-muted-foreground"
                     >
-                        No tags have been created yet. Use the button above to add the first blog tag.
+                        No tags have been created yet.
+                        <span v-if="props.can.create">Use the button above to add the first blog tag.</span>
                     </div>
 
                     <div v-else class="overflow-x-auto">
@@ -123,7 +125,7 @@ const confirmDeleteTag = () => {
                                     <TableHead class="text-center">Blog usage</TableHead>
                                     <TableHead class="text-center">Created</TableHead>
                                     <TableHead class="text-center">Updated</TableHead>
-                                    <TableHead class="text-right">Actions</TableHead>
+                                    <TableHead v-if="props.can.edit || props.can.delete" class="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -142,14 +144,14 @@ const confirmDeleteTag = () => {
                                     <TableCell class="text-center">
                                         {{ tag.updated_at ? formatDate(tag.updated_at, 'MMM D, YYYY h:mm A') : '—' }}
                                     </TableCell>
-                                    <TableCell class="flex justify-end gap-2">
-                                        <Button variant="outline" size="sm" as-child>
+                                    <TableCell v-if="props.can.edit || props.can.delete" class="flex justify-end gap-2">
+                                        <Button v-if="props.can.edit" variant="outline" size="sm" as-child>
                                             <Link :href="route('acp.blog-tags.edit', { tag: tag.id })">
                                                 <Pencil class="h-4 w-4" />
                                                 Edit
                                             </Link>
                                         </Button>
-                                        <Button variant="destructive" size="sm" @click="deleteTag(tag)">
+                                        <Button v-if="props.can.delete" variant="destructive" size="sm" @click="deleteTag(tag)">
                                             <Trash2 class="h-4 w-4" />
                                             Delete
                                         </Button>
