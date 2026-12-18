@@ -247,6 +247,7 @@ class CommerceOrderController extends Controller
             'can' => [
                 'edit' => (bool) $user?->can('commerce.acp.edit'),
                 'refund' => (bool) $user?->can('commerce.acp.refund'),
+                'editMembers' => (bool) $user?->can('users.acp.edit'),
             ],
         ]);
     }

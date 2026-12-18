@@ -159,7 +159,7 @@ const props = defineProps<{
         reasons: { value: string; label: string }[];
     };
     actions: { can_fulfil: boolean; can_cancel: boolean; can_check_payment: boolean; can_issue_keys: boolean };
-    can: { edit: boolean; refund: boolean };
+    can: { edit: boolean; refund: boolean; editMembers: boolean };
 }>();
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
@@ -696,9 +696,13 @@ const selectClass =
                                 </p>
                                 <p v-if="props.order.customer" class="text-muted-foreground">
                                     Account:
-                                    <Link :href="route('acp.users.edit', props.order.customer.id)" class="text-primary hover:underline">{{
-                                        props.order.customer.nickname
-                                    }}</Link>
+                                    <Link
+                                        v-if="props.can.editMembers"
+                                        :href="route('acp.users.edit', props.order.customer.id)"
+                                        class="text-primary hover:underline"
+                                        >{{ props.order.customer.nickname }}</Link
+                                    >
+                                    <span v-else class="text-foreground">{{ props.order.customer.nickname }}</span>
                                 </p>
                                 <p v-else class="text-muted-foreground">Checked out as a guest.</p>
                                 <p v-if="props.order.game_account" class="text-muted-foreground">

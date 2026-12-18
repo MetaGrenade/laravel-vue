@@ -491,7 +491,7 @@ class ForumReportListTest extends TestCase
     public function a_moderator_who_may_warn_is_offered_the_page_for_the_author_of_a_thread_and_of_a_post_but_not_for_themselves(): void
     {
         $moderator = $this->moderator();
-        $moderator->givePermissionTo(Permission::findOrCreate('users.acp.warn'));
+        $moderator->givePermissionTo(Permission::findOrCreate('users.acp.view'), Permission::findOrCreate('users.acp.warn'));
 
         $threadAuthor = User::factory()->create();
         $postAuthor = User::factory()->create();

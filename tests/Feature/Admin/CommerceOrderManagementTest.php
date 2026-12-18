@@ -99,7 +99,7 @@ class CommerceOrderManagementTest extends TestCase
 
         $this->actingAs($viewer)->get(route('acp.commerce.orders.show', $order))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('can', ['edit' => false, 'refund' => false]));
+            ->assertInertia(fn (Assert $page) => $page->where('can', ['edit' => false, 'refund' => false, 'editMembers' => false]));
 
         $this->actingAs($viewer)->post(route('acp.commerce.orders.fulfil', $order))->assertForbidden();
         $this->actingAs($viewer)->post(route('acp.commerce.orders.cancel', $order))->assertForbidden();

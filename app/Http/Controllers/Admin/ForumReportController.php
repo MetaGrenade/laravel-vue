@@ -50,10 +50,12 @@ class ForumReportController extends Controller
 
         $formatter = DateFormatter::for($request->user());
 
-        // Where a moderator goes to warn or ban the author of what was reported (docs/moderation.md); none for somebody who may do neither.
+        // Where a moderator goes to warn or ban the author of what was reported (docs/moderation.md); none for somebody who may do neither,
+        // or may not open that page.
         $moderate = fn (?int $authorId, string $subject) => $authorId !== null
             && $authorId !== $request->user()?->id
-            && ($request->user()?->can('users.acp.warn') || $request->user()?->can('users.acp.ban'))
+            && $request->user()?->can('users.acp.view')
+            && ($request->user()->can('users.acp.warn') || $request->user()->can('users.acp.ban'))
             ? route('acp.users.moderation.show', ['user' => $authorId, 'subject' => $subject])
             : null;
 

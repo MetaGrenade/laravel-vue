@@ -8,6 +8,12 @@ use App\Models\BlogComment;
 use App\Models\BlogCommentReport;
 use App\Models\BlogTag;
 use App\Models\DataExport;
+use App\Models\ForumBoard;
+use App\Models\ForumCategory;
+use App\Models\ForumPost;
+use App\Models\ForumPostReport;
+use App\Models\ForumThread;
+use App\Models\Order;
 use App\Models\Poll;
 use App\Models\SupportTicket;
 use App\Models\User;
@@ -94,6 +100,11 @@ class AdminPagesSayWhatStaffMayDoTest extends TestCase
             'moderating a member' => ['moderation', 'users.acp.view', [
                 'edit' => ['users.acp.edit', 'get', 'acp.users.edit'],
             ]],
+            'a customer order' => ['order', 'commerce.acp.view', [
+                'edit' => ['commerce.acp.edit', 'post', 'acp.commerce.orders.notes.store'],
+                'refund' => ['commerce.acp.refund', 'post', 'acp.commerce.orders.refunds.store'],
+                'editMembers' => ['users.acp.edit', 'get', 'acp.users.edit'],
+            ]],
         ];
     }
 
@@ -121,6 +132,11 @@ class AdminPagesSayWhatStaffMayDoTest extends TestCase
             })(),
             'trust' => [route('acp.trust-safety.index'), ['export' => DataExport::factory()->for($member)->create(), 'user' => $member]],
             'moderation' => [route('acp.users.moderation.show', $member), ['user' => $member]],
+            'order' => (function () use ($member) {
+                $order = Order::factory()->forUser($member)->paid()->create();
+
+                return [route('acp.commerce.orders.show', $order), ['order' => $order, 'user' => $member]];
+            })(),
         };
     }
 
@@ -207,5 +223,39 @@ class AdminPagesSayWhatStaffMayDoTest extends TestCase
 
         $this->actingAs($looker)->put(route('acp.blog-comments.update', $comment), ['body' => 'Changed'])->assertForbidden();
         $this->actingAs($looker)->delete(route('acp.blog-comments.destroy', $comment))->assertForbidden();
+    }
+
+    /**
+     * Warning and banning are done on the member's moderation page, which asks for `users.acp.view` first. The forum's reports
+     * and review queue offered the link to staff who may warn or ban but not open that page, as the blog's reports never did.
+     */
+    public function test_the_forum_offers_a_link_to_warn_or_ban_only_to_staff_who_may_open_the_page_it_leads_to(): void
+    {
+        $author = User::factory()->create();
+        $category = ForumCategory::create(['title' => 'General', 'slug' => 'general', 'description' => 'Chat', 'position' => 1]);
+        $board = ForumBoard::create(['forum_category_id' => $category->id, 'title' => 'The lounge', 'slug' => 'the-lounge', 'description' => 'Chat', 'position' => 1]);
+        $thread = ForumThread::create(['forum_board_id' => $board->id, 'user_id' => $author->id, 'title' => 'Welcome', 'slug' => 'welcome', 'excerpt' => 'Welcome', 'is_published' => true]);
+        $reported = ForumPost::create(['forum_thread_id' => $thread->id, 'user_id' => $author->id, 'body' => 'Buy watches']);
+        ForumPostReport::create(['forum_post_id' => $reported->id, 'reporter_id' => User::factory()->create()->id, 'reason_category' => 'spam', 'reason' => 'Advert', 'status' => 'pending']);
+        (new ForumPost(['forum_thread_id' => $thread->id, 'user_id' => $author->id, 'body' => 'More watches']))
+            ->forceFill(['held_at' => now(), 'held_reason' => 'Watch spam'])->save();
+
+        $warner = $this->staff('forums.acp.view', 'forums.acp.review', 'users.acp.warn');
+
+        $this->actingAs($warner)->get(route('acp.forums.reports.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('reports.data.0.moderate_url', null));
+        $this->actingAs($warner)->get(route('acp.forums.review.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('items.data.0.moderate_url', null));
+        $this->actingAs($warner)->get(route('acp.users.moderation.show', $author))->assertForbidden();
+
+        $warner->givePermissionTo('users.acp.view');
+
+        foreach (['acp.forums.reports.index' => 'reports', 'acp.forums.review.index' => 'items'] as $route => $list) {
+            $this->actingAs($warner)->get(route($route))
+                ->assertInertia(fn (Assert $page) => $page->where($list.'.data.0.moderate_url', fn (?string $url) => $url !== null));
+        }
+        $this->actingAs($warner)->get(route('acp.users.moderation.show', $author))->assertOk();
     }
 }
