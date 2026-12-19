@@ -3,7 +3,9 @@
 namespace Tests\Feature\Settings;
 
 use App\Models\SocialAccount;
+use App\Models\SystemSetting;
 use App\Models\User;
+use App\Support\OAuth\OAuthProviders;
 use App\Support\Security\TwoFactorAuthenticator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -147,6 +149,52 @@ class SignOutOtherBrowsersWithoutAPasswordTest extends TestCase
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function providersThatCannotBeUsed(): array
+    {
+        return [
+            'switched off' => ['switched off'],
+            'not set up' => ['not set up'],
+            'no longer on the site' => ['gone'],
+        ];
+    }
+
+    /**
+     * The linked account is still there, but its sign-in answers 404, so it lets nobody in.
+     */
+    #[Test]
+    #[DataProvider('providersThatCannotBeUsed')]
+    public function a_password_is_not_replaced_for_a_provider_that_cannot_be_used(string $why): void
+    {
+        $user = $this->memberWhoTypedAMadeUpAddress();
+        SocialAccount::create(['user_id' => $user->id, 'provider' => $why === 'gone' ? 'github' : 'steam', 'provider_id' => '1']);
+
+        if ($why === 'switched off') {
+            $this->switchOff('steam');
+        } elseif ($why === 'not set up') {
+            config(['services.steam.api_key' => null]);
+        }
+
+        $this->actingAs($user)
+            ->get(route('security.edit'))
+            ->assertInertia(fn (Assert $page) => $page->where('signOutOthersAsksFor', 'password'));
+
+        $this->post(route('security.sessions.destroy-others'))->assertSessionHasErrors('password');
+        $this->assertTrue(Hash::check('password', $user->fresh()->password), 'their only way in is untouched');
+    }
+
+    #[Test]
+    public function one_linked_provider_that_can_be_used_is_enough(): void
+    {
+        $user = $this->steamMember();
+        SocialAccount::create(['user_id' => $user->id, 'provider' => 'discord', 'provider_id' => '2']);
+        $this->switchOff('steam');
+
+        $this->actingAs($user)->post(route('security.sessions.destroy-others'))->assertSessionHasNoErrors();
+    }
+
     #[Test]
     public function it_stays_limited_to_five_tries_a_minute(): void
     {
@@ -216,5 +264,10 @@ class SignOutOtherBrowsersWithoutAPasswordTest extends TestCase
     private function memberWhoTypedAMadeUpAddress(): User
     {
         return User::factory()->create(['email' => 'me@oauth.local']);
+    }
+
+    private function switchOff(string $provider): void
+    {
+        SystemSetting::set('oauth_providers', array_merge(OAuthProviders::defaults(), [$provider => false]));
     }
 }
