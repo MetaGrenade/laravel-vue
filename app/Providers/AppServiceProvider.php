@@ -265,6 +265,7 @@ class AppServiceProvider extends ServiceProvider
         // to guess it from. One count for all of them, so using another of them is not another five guesses, and one of its own, so they
         // do not use up the confirm page's. A save of the profile that leaves the email address alone, and a key made or an account
         // deleted by a member whose address the site made up, ask for no password, so they are not guesses and are not counted.
+        // Signing the other browsers out stays counted for those members too: every press hashes a password.
         RateLimiter::for('current-password', function (Request $request) use ($byUserOrIp) {
             $user = $request->user();
 
