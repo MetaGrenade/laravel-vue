@@ -46,6 +46,15 @@ class SignInMethods
     }
 
     /**
+     * Whether a code from the member's second factor stands in for their password: they have none to give (the site made up their
+     * address) and two-factor is on. Without it such a member could turn two-factor on and never off again.
+     */
+    public static function confirmsWithSecondFactor(User $user): bool
+    {
+        return ! self::canBeAskedForPassword($user) && $user->two_factor_confirmed_at !== null;
+    }
+
+    /**
      * What a member gives to delete their account: their password, or, when the site made up their address and so they have none to
      * give, a code from their authenticator app if two-factor is on, and otherwise the word DELETE (docs/account-deletion.md).
      *
@@ -57,7 +66,7 @@ class SignInMethods
             return 'password';
         }
 
-        return $user->two_factor_confirmed_at !== null ? 'code' : 'word';
+        return self::confirmsWithSecondFactor($user) ? 'code' : 'word';
     }
 
     /**

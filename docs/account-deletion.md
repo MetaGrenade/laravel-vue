@@ -17,7 +17,7 @@ Both end the member's Stripe subscriptions first. If Stripe cannot be reached no
 
 An account made through a provider has a long random password that nobody has seen, and one whose provider gave no address (Steam never does) has a made-up `…@oauth.local` address that receives nothing ([Social login](social-login.md#what-happens-when-somebody-presses-a-button)).
 
-- **A made-up address:** there is no password to give and no reset email that could make one. Asking for it left these members unable to delete their own account at all. Instead:
+- **A made-up address:** there is no password to give and no reset email that could make one. Asking for it meant such a member had first to give the account a real address and reset a password. Instead:
   - with [two-factor authentication](two-factor.md) on, they give the code their authenticator app shows, or a recovery code. A code is used once, and wrong ones count towards [the same limit as at sign-in](two-factor.md#guessing);
   - without it, they type `DELETE`, in capital letters.
 - **A real address** (Discord and Google give one) is asked for the password like anyone else. A member who never chose one signs out, uses **Forgot your password?** and comes back; the dialog says so. The site cannot tell whether they chose one ([Unlinking and the last way in](social-login.md#unlinking-and-the-last-way-in)).

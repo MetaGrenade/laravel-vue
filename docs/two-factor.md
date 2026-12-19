@@ -51,7 +51,9 @@ What does **not** ask, and why:
 - **Setting it up again while it is on.** Not a password prompt but a refusal, with a notice: a new secret clears the confirmation that sign-in goes by, which would have switched two-factor off without asking. Turn it off first (with the password), then set it up again.
 - **Ending one other browser's session from the list.** It only signs that browser out, so whoever does it gains no way into the account, and a member who has lost a phone should be able to do it at once. A password prompt would make it slower exactly when speed matters. (**Sign out other browsers** is different: it does ask, because it also stores the password again, and a browser left open should not be able to sign the owner out of everything.)
 
-**A member who never chose a password** (they signed up with Google, Discord or Steam, and their password is a random one nobody was shown) cannot pass the prompt with it. The page says what to do: sign out, use **Forgot your password?** on the sign-in page, then come back. That works when the account has a **verified, real email address**. Steam, and a Discord account with no address, get a made-up `…@oauth.local` address that cannot receive mail; those members cannot turn two-factor off, replace their recovery codes or ask to see them again from the site at all (see [Not built](#not-built)), though staff can switch it off for them ([When a member is locked out](#when-a-member-is-locked-out)). They are shown the first set when they confirm, and must keep it. Turning it on is the one step they are not asked the password for ([above](#turning-it-on)), which is how they can set it up at all.
+**A member whose address the site made up** (`…@oauth.local`: Steam, and a Discord account with no address) has no password to give, and no reset email can reach that address. With two-factor on, the prompt asks them for a code from their authenticator app, or a recovery code, instead. It is checked as at sign-in: a code works once, and wrong ones count towards [the same twenty an hour](#guessing). One who has lost both asks staff ([When a member is locked out](#when-a-member-is-locked-out)). Turning it on is the one step they are asked nothing for ([above](#turning-it-on)).
+
+**Anyone else who never chose a password** (they signed up with Google, Discord or Steam, and their password is a random one nobody was shown) cannot pass the prompt with it. The page says what to do: sign out, use **Forgot your password?** on the sign-in page, then come back. That works when the account has a **verified, real email address**.
 
 ## Seeing the recovery codes
 
@@ -66,7 +68,7 @@ What it does **not** do:
 
 - **The codes that were just shown stay in that tab's page history, encrypted.** The browser keeps the page it showed so that Back works, and a page that carries the codes (or the secret of a setup that waits for its code) says its copy is to be encrypted. The key lives in that tab only, and signing out, deleting the account or being banned has the browser throw it away, so Back after signing out cannot bring the codes back: the entry cannot be read and the page is asked for again, as a visitor. What stays: while the member is signed in, Back in that tab shows the page again, with the codes; a session that runs out by itself is not a sign-out the tab sees, so the key stays until the tab is closed; and the browser can only encrypt on HTTPS (or on `localhost`), so on plain HTTP the copy is kept in the clear and the browser console says so. `INERTIA_ENCRYPT_HISTORY=true` does the same for every page, not only these ([Configuration](configuration.md)); it is off by default.
 - **It does not stop a member who is at their own signed-in browser** with the password in hand. That is who it is for.
-- **A member who has no password** (see [above](#turning-it-off)) sees the first set once and cannot ask again.
+- **A member whose address the site made up** gives a code instead of a password ([above](#turning-it-off)). A recovery code used for that is used up, like one used to sign in.
 
 ## When a member is locked out
 
@@ -133,7 +135,6 @@ The address is where **Forgot your password?** sends its link. Whoever can chang
 
 ## Not built
 
-- **A way through the password prompt for members who have no password.** A made-up `…@oauth.local` address cannot receive a reset link, and **Settings → Password** asks for the current password, so such a member can never give one. They can still sign in (provider, then code); they cannot turn two-factor off or replace the codes themselves (staff can reset it, [When a member is locked out](#when-a-member-is-locked-out)). Asking the provider again would be the fix. (They can change their address, which is how they get a real one.)
 - **A safe way to set two-factor up without a password.** A member whose address the site made up is not asked for the password when they set it up (they have none to give), so a stolen session of that account can still put its own authenticator on it. The way back is a staff reset ([When a member is locked out](#when-a-member-is-locked-out)), which cannot email them. Asking the provider again would be the fix.
 - **A way for the member to get back in on their own.** A member who has lost the app and the recovery codes needs somebody who runs the site to reset it ([When a member is locked out](#when-a-member-is-locked-out)). Nothing lets them prove who they are by email alone.
 - **A second person's approval.** A reset is one staff member's decision, with a reason, in the audit log, and emailed to the member. It does not wait for another administrator.
@@ -147,6 +148,8 @@ The address is where **Forgot your password?** sends its link. Whoever can chang
 ## Testing
 
 `tests/Feature/Auth/TwoFactorAuthenticatorTest.php`: the published times produce the published codes, a code is accepted one step either side and refused beyond that, and a short or unreadable set asks for a new one.
+
+`tests/Feature/Auth/ConfirmWithACodeTest.php`: the confirm page asks a member with a made-up address for a code and everybody else for the password; a code from the app, or a recovery code, lets two-factor be turned off and new codes be made; nothing, a password, a wrong or used code, and a code after twenty wrong ones confirm nothing.
 
 `tests/Feature/Auth/TwoFactorCodeUsedOnceTest.php`: a 6-digit code that signed one browser in does not sign another in, for as long as it would be accepted, while the next one does; a wrong code is called wrong and uses nothing up; one member's used code takes nothing from another, nor from a new secret; the code that finishes a setup does not then sign in or finish it again; a recovery code works once, also when another request uses it while this one is being answered, and two requests with different codes leave neither behind.
 

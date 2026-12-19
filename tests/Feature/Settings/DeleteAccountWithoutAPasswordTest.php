@@ -17,7 +17,7 @@ use Tests\TestCase;
 /**
  * An account made through a provider has a random password that nobody has seen, and one whose provider gave no address (Steam) has
  * a made-up one, which no reset email reaches. Settings → Profile → Delete account asked every member for their password, so those
- * could not delete their own account at all. They type DELETE instead, or give a code when two-factor is on; everybody else is
+ * first had to give the account a real address and reset the password. They type DELETE instead, or give a code when two-factor is on; everybody else is
  * asked for the password, as before.
  */
 class DeleteAccountWithoutAPasswordTest extends TestCase
