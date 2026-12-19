@@ -107,6 +107,7 @@ class SecurityController extends Controller
             'twoFactorConfirmed' => ! is_null($user->two_factor_confirmed_at),
             // Starting a setup and confirming it ask for the password, unless the address the member has was made up by the site.
             'twoFactorSetupAsksForPassword' => SignInMethods::canBeAskedForPassword($user),
+            'signOutOthersAsksFor' => SignInMethods::signsOutOthersWith($user),
             'pendingSecret' => $pendingSecret,
             'qrCodeUrl' => $qrCodeUrl,
             'recoveryCodes' => $recoveryCodes,
