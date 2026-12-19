@@ -70,16 +70,28 @@ class SignInMethods
     }
 
     /**
+     * What "Sign out other browsers" asks for. Everybody gives their password, except a member whose password nobody has seen: the
+     * site made up their address and they sign in with a provider. Another such password can take its place, which ends the other
+     * sessions, after a code if two-factor is on. A provider that can be used now is looked for because registration takes any address,
+     * and a password that may be somebody's only way in must never be replaced.
+     *
+     * @return 'password'|'code'|'nothing'
+     */
+    public static function signsOutOthersWith(User $user): string
+    {
+        if (self::canBeAskedForPassword($user) || ! self::hasUsableProvider($user)) {
+            return 'password';
+        }
+
+        return self::confirmsWithSecondFactor($user) ? 'code' : 'nothing';
+    }
+
+    /**
      * Whether the member could sign in again after this linked account is removed.
      */
     public static function remainAfterUnlinking(User $user, SocialAccount $account): bool
     {
-        $anotherProvider = $user->socialAccounts()
-            ->whereKeyNot($account->getKey())
-            ->pluck('provider')
-            ->contains(fn (string $provider): bool => OAuthProviders::isAvailable($provider));
-
-        return $anotherProvider || self::canResetByEmail($user);
+        return self::hasUsableProvider($user, except: $account) || self::canResetByEmail($user);
     }
 
     /**
@@ -90,5 +102,17 @@ class SignInMethods
         return $user->email_verified_at !== null
             && $user->email !== ''
             && ! self::isPlaceholderEmail($user->email);
+    }
+
+    /**
+     * Whether a linked provider can sign the member in now. The row alone does not say: a provider that is switched off, not set up
+     * or gone from the site lets nobody in.
+     */
+    private static function hasUsableProvider(User $user, ?SocialAccount $except = null): bool
+    {
+        return $user->socialAccounts()
+            ->when($except !== null, fn ($accounts) => $accounts->whereKeyNot($except->getKey()))
+            ->pluck('provider')
+            ->contains(fn (string $provider): bool => OAuthProviders::isAvailable($provider));
     }
 }

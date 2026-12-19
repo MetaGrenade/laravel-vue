@@ -33,6 +33,8 @@ interface Props {
     twoFactorConfirmed: boolean;
     // Whether starting a setup and confirming it ask for the password (not for a member whose address the site made up).
     twoFactorSetupAsksForPassword: boolean;
+    // What "Sign out other browsers" asks for: 'nothing' or a code from a member whose password nobody has seen.
+    signOutOthersAsksFor: 'password' | 'code' | 'nothing';
     pendingSecret: string | null;
     qrCodeUrl: string | null;
     // The codes themselves, only for the one load after a set was made or after the password was asked for them; otherwise empty.
@@ -94,7 +96,10 @@ const recoveryForm = useForm<{ recovery?: never }>({});
 const revokeForm = useForm({});
 const signOutOthersForm = useForm({
     password: '',
+    code: '',
 });
+// The button waits until what it asks for has been typed.
+const signOutOthersUnfilled = computed(() => props.signOutOthersAsksFor !== 'nothing' && signOutOthersForm[props.signOutOthersAsksFor] === '');
 const confirmForm = useForm({
     code: '',
 });
@@ -215,11 +220,12 @@ const revokeSession = (sessionId: string) => {
     });
 };
 
-// Whatever came of a try, the password does not stay in the box. Inertia makes what was just submitted the new defaults after an accepted
-// try, so reset() would put the accepted password back: the box and its default are both emptied.
+// Whatever came of a try, the password (or code) does not stay in the box. Inertia makes what was just submitted the new defaults after an
+// accepted try, so reset() would put the accepted password back: the boxes and their defaults are emptied.
 const forgetPassword = () => {
-    signOutOthersForm.defaults('password', '');
+    signOutOthersForm.defaults({ password: '', code: '' });
     signOutOthersForm.password = '';
+    signOutOthersForm.code = '';
 };
 
 const signOutOtherBrowsers = () => {
@@ -330,7 +336,12 @@ const providerAccount = (provider: string) => linkedAccounts.value.find((account
                         </CardHeader>
                         <CardContent>
                             <form class="space-y-3" @submit.prevent="signOutOtherBrowsers">
-                                <div class="grid gap-2 sm:max-w-sm">
+                                <div v-if="signOutOthersAsksFor === 'code'" class="grid gap-2 sm:max-w-sm">
+                                    <Label for="sign-out-others-code">Authentication or recovery code</Label>
+                                    <Input id="sign-out-others-code" v-model="signOutOthersForm.code" autocomplete="one-time-code" />
+                                    <InputError :message="signOutOthersForm.errors.code" />
+                                </div>
+                                <div v-else-if="signOutOthersAsksFor === 'password'" class="grid gap-2 sm:max-w-sm">
                                     <Label for="sign-out-others-password">Your password</Label>
                                     <Input
                                         id="sign-out-others-password"
@@ -340,10 +351,10 @@ const providerAccount = (provider: string) => linkedAccounts.value.find((account
                                     />
                                     <InputError :message="signOutOthersForm.errors.password" />
                                 </div>
-                                <Button type="submit" variant="outline" :disabled="signOutOthersForm.processing || signOutOthersForm.password === ''">
+                                <Button type="submit" variant="outline" :disabled="signOutOthersForm.processing || signOutOthersUnfilled">
                                     Sign out other browsers
                                 </Button>
-                                <p class="text-xs text-muted-foreground">
+                                <p v-if="signOutOthersAsksFor === 'password'" class="text-xs text-muted-foreground">
                                     Signed up with Google, Discord or Steam and never chose a password? Sign out, then use "Forgot your password?" on
                                     the sign-in page to set one: that signs every browser out too. It works when your account has a verified email
                                     address.
