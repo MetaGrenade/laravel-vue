@@ -109,7 +109,7 @@ class DataExportStreamingTest extends TestCase
         // What was read from the file, written out again the way the export used to write it, is the file: same indent, same commas, same escapes.
         $this->assertSame(json_encode(json_decode($raw, true, flags: JSON_THROW_ON_ERROR), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), $raw);
         $this->assertSame(
-            ['user', 'profile', 'blog_comments', 'forum_posts', 'support_tickets', 'wishlist', 'product_reviews', 'api_keys', 'usage', 'moderation'],
+            ['user', 'profile', 'linked_accounts', 'addresses', 'orders', 'blog_comments', 'forum_threads', 'forum_posts', 'direct_messages', 'support_tickets', 'support_messages', 'wishlist', 'product_reviews', 'api_keys', 'usage', 'moderation'],
             array_keys(json_decode($raw, true)),
         );
     }
@@ -122,7 +122,7 @@ class DataExportStreamingTest extends TestCase
         $files = $this->dataExportOf($user);
         $json = json_decode($files['json'], true, flags: JSON_THROW_ON_ERROR);
 
-        foreach (['blog_comments', 'forum_posts', 'support_tickets', 'wishlist', 'product_reviews', 'api_keys', 'usage', 'moderation'] as $list) {
+        foreach (['linked_accounts', 'addresses', 'orders', 'blog_comments', 'forum_threads', 'forum_posts', 'direct_messages', 'support_tickets', 'support_messages', 'wishlist', 'product_reviews', 'api_keys', 'usage', 'moderation'] as $list) {
             $this->assertSame([], $json[$list], $list);
         }
 
@@ -185,7 +185,7 @@ class DataExportStreamingTest extends TestCase
         $json = json_decode($files['json'], true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame(array_values($ids), array_column($json['blog_comments'], 'id'));
         $this->assertSame(['post 1', 'post 2', 'post 3'], array_column($json['forum_posts'], 'body'));
-        $this->assertSame(7 + 3 + 1, substr_count($files['csv'], "\n"), 'a header and a row for each of the ten');
+        $this->assertSame(7 + 3 + 1 + 1, substr_count($files['csv'], "\n"), 'a header, a row for each of the ten, and one for the thread they are in');
     }
 
     #[Test]

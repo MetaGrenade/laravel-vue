@@ -2,8 +2,14 @@
 
 namespace App\Jobs;
 
+use App\Models\Address;
 use App\Models\DataExport;
+use App\Models\DirectMessage;
+use App\Models\ForumPost;
 use App\Models\ModerationAction;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\SupportTicketMessage;
 use App\Models\UsageEvent;
 use App\Models\User;
 use App\Notifications\UserDataExportReady;
@@ -16,6 +22,7 @@ use Closure;
 use Generator;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -28,8 +35,8 @@ use Throwable;
 use ZipArchive;
 
 /**
- * Everything the site holds about a member, as a zip they download: `export.json` (all of it, as typed) and `export.csv` (one row a thing, with a
- * short summary, to read in a spreadsheet).
+ * What a member typed and what they gave the site, as a zip they download: `export.json` (all of it, as typed) and `export.csv` (one row a thing, with
+ * a short summary, to read in a spreadsheet). What it does not hold yet is named in `DataExportCoversMemberTablesTest` and docs/private-uploads.md.
  *
  * Nothing is held whole. A member who has posted for years has tens of thousands of posts, and the export used to read them all into models, copy them
  * into arrays, encode the lot as one string and hand a copy of that to the zip; at 50,000 posts that did not fit in the 256 MB a worker is given, and
@@ -200,15 +207,133 @@ class GenerateUserDataExport implements ShouldQueue
             'forum_signature' => $user->forum_signature,
             'social_links' => $user->social_links,
         ]);
+        $document->list('linked_accounts', $this->linkedAccounts($user, $csv));
+        $document->list('addresses', $this->addresses($user, $csv));
+        $document->list('orders', $this->orders($user, $csv));
         $document->list('blog_comments', $this->blogComments($user, $csv));
+        $document->list('forum_threads', $this->forumThreads($user, $csv));
         $document->list('forum_posts', $this->forumPosts($user, $csv));
+        $document->list('direct_messages', $this->directMessages($user, $csv));
         $document->list('support_tickets', $this->supportTickets($user, $csv));
+        $document->list('support_messages', $this->supportMessages($user, $csv));
         $document->list('wishlist', $this->wishlist($user, $csv));
         $document->list('product_reviews', $this->productReviews($user, $csv));
         $document->list('api_keys', $this->apiKeys($user, $csv));
         $document->list('usage', $this->usage($user, $csv));
         $document->list('moderation', $this->moderation($user, $csv));
         $document->finish();
+    }
+
+    /**
+     * Who the member is at each provider they sign in with. No token of the provider's is kept (docs/social-login.md), so there is none to leave out.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function linkedAccounts(User $user, $csv): Generator
+    {
+        foreach ($this->inOrder(fn () => $user->socialAccounts(), ['created_at']) as $account) {
+            $item = [
+                'id' => $account->id,
+                'provider' => $account->provider,
+                'provider_id' => $account->provider_id,
+                'name' => $account->name,
+                'nickname' => $account->nickname,
+                'email' => $account->email,
+                'avatar_url' => $account->avatar,
+                'created_at' => $account->created_at?->toIso8601String(),
+                'updated_at' => $account->updated_at?->toIso8601String(),
+            ];
+
+            $summary = $item['provider'].': '.($item['name'] ?? $item['nickname'] ?? $item['provider_id']);
+            $this->csvRow($csv, 'linked_account', $item['id'], Str::limit($summary, 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function addresses(User $user, $csv): Generator
+    {
+        $fields = ['label', 'name', 'company', 'line1', 'line2', 'city', 'region', 'postal_code', 'country', 'phone', 'is_default'];
+
+        foreach ($this->inOrder(fn () => Address::query()->visibleTo($user), ['created_at']) as $address) {
+            $item = [
+                'id' => $address->id,
+                ...$address->only($fields),
+                'created_at' => $address->created_at?->toIso8601String(),
+                'updated_at' => $address->updated_at?->toIso8601String(),
+            ];
+
+            $summary = implode(', ', array_filter([$address->name, $address->line1, $address->city]));
+            $summary = filled($address->label) ? $address->label.': '.$summary : $summary;
+            $this->csvRow($csv, 'address', $item['id'], Str::limit($summary, 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The orders that are theirs, as their order pages show them, and the name, email and addresses each was placed with. An order placed as a guest is
+     * not tied to the account, even with the same email address. What staff wrote about an order is theirs to keep.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function orders(User $user, $csv): Generator
+    {
+        $orders = $this->inOrder(
+            fn () => Order::query()->visibleTo($user),
+            ['created_at'],
+            fn ($query) => $query->with([
+                'items' => fn ($items) => $items->orderBy('id'),
+                // Tebex says which game account bought; it is kept on the payment.
+                'payments' => fn ($payments) => $payments->where('provider', 'tebex')->orderBy('id'),
+            ]),
+        );
+
+        foreach ($orders as $order) {
+            $buyer = $order->payments->last()?->raw['buyer'] ?? null;
+
+            $item = [
+                'id' => $order->id,
+                'number' => $order->number,
+                'status' => $order->status->value,
+                'payment_status' => $order->payment_status->value,
+                'payment_provider' => $order->payment_provider,
+                'currency' => $order->currency,
+                'subtotal' => $order->subtotal,
+                'tax_total' => $order->tax_total,
+                'shipping_total' => $order->shipping_total,
+                'discount_total' => $order->discount_total,
+                'coupon_code' => $order->coupon_code,
+                'gift_card_total' => $order->gift_card_total,
+                'grand_total' => $order->grand_total,
+                'refunded_total' => $order->refunded_total,
+                'customer_name' => $order->customer_name,
+                'customer_email' => $order->customer_email,
+                'game_account' => is_array($buyer) && is_string($buyer['username'] ?? null) ? $buyer['username'] : null,
+                'shipping_method' => $order->shipping_method,
+                'shipping_address' => $order->shipping_address,
+                'billing_address' => $order->billing_address,
+                'shipment' => $order->metadata['shipment'] ?? null,
+                'placed_at' => $order->placed_at?->toIso8601String(),
+                'paid_at' => $order->paid_at?->toIso8601String(),
+                'fulfilled_at' => $order->fulfilled_at?->toIso8601String(),
+                'cancelled_at' => $order->cancelled_at?->toIso8601String(),
+                'created_at' => $order->created_at?->toIso8601String(),
+                'updated_at' => $order->updated_at?->toIso8601String(),
+                'items' => $order->items->map(fn (OrderItem $line): array => $line->only(['description', 'quantity', 'unit_price', 'subtotal']))->all(),
+            ];
+
+            $summary = $item['number'].': '.$item['grand_total'].' '.$item['currency'];
+            $this->csvRow($csv, 'order', $item['id'], $summary, $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
     }
 
     /**
@@ -239,15 +364,46 @@ class GenerateUserDataExport implements ShouldQueue
     }
 
     /**
+     * The threads they started: the title is theirs, and the first post is in `forum_posts`.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function forumThreads(User $user, $csv): Generator
+    {
+        $threads = $this->inOrder(
+            fn () => $user->forumThreads(),
+            ['created_at'],
+            fn ($query) => $query->select('id', 'title', 'held_at', 'created_at', 'updated_at'),
+        );
+
+        foreach ($threads as $thread) {
+            $item = [
+                'id' => $thread->id,
+                'title' => $thread->title,
+                'held_for_review_at' => $thread->held_at?->toIso8601String(),
+                'created_at' => $thread->created_at?->toIso8601String(),
+                'updated_at' => $thread->updated_at?->toIso8601String(),
+            ];
+
+            $this->csvRow($csv, 'forum_thread', $item['id'], Str::limit((string) $item['title'], 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * Every post the site still keeps, the ones nobody else can see too: held for review, or removed (by the member or by staff).
+     *
      * @param  resource  $csv
      * @return Generator<int, array<string, mixed>>
      */
     private function forumPosts(User $user, $csv): Generator
     {
         $posts = $this->inOrder(
-            fn () => $user->forumPosts(),
+            fn () => $user->forumPosts()->withTrashed()->withoutGlobalScope(ForumPost::VISIBLE),
             ['created_at'],
-            fn ($query) => $query->select('id', 'forum_thread_id', 'body', 'created_at', 'updated_at'),
+            fn ($query) => $query->select('id', 'forum_thread_id', 'body', 'held_at', 'deleted_at', 'created_at', 'updated_at'),
         );
 
         foreach ($posts as $post) {
@@ -255,11 +411,46 @@ class GenerateUserDataExport implements ShouldQueue
                 'id' => $post->id,
                 'forum_thread_id' => $post->forum_thread_id,
                 'body' => $post->body,
+                'held_for_review_at' => $post->held_at?->toIso8601String(),
+                'removed_at' => $post->deleted_at?->toIso8601String(),
                 'created_at' => $post->created_at?->toIso8601String(),
                 'updated_at' => $post->updated_at?->toIso8601String(),
             ];
 
             $this->csvRow($csv, 'forum_post', $item['id'], PlainText::excerpt($item['body'], 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The messages they sent. The ones sent to them are what somebody else wrote.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function directMessages(User $user, $csv): Generator
+    {
+        $messages = $this->inOrder(
+            fn () => DirectMessage::query()->where('user_id', $user->id),
+            ['created_at'],
+            fn ($query) => $query->with(['conversation.low:id,nickname', 'conversation.high:id,nickname']),
+        );
+
+        foreach ($messages as $message) {
+            $conversation = $message->conversation;
+            $other = $conversation?->user_low_id === $user->id ? $conversation->high : $conversation?->low;
+
+            $item = [
+                'id' => $message->id,
+                'to' => $other?->nickname,
+                'body' => $message->body,
+                'created_at' => $message->created_at?->toIso8601String(),
+                'updated_at' => $message->updated_at?->toIso8601String(),
+            ];
+
+            $summary = 'to '.$item['to'].': '.$item['body'];
+            $this->csvRow($csv, 'direct_message', $item['id'], Str::limit($summary, 120), $item['created_at'], $item['updated_at']);
 
             yield $item;
         }
@@ -274,20 +465,55 @@ class GenerateUserDataExport implements ShouldQueue
         $tickets = $this->inOrder(
             fn () => $user->supportTickets(),
             ['created_at'],
-            fn ($query) => $query->select('id', 'subject', 'status', 'priority', 'created_at', 'updated_at'),
+            fn ($query) => $query->select('id', 'subject', 'body', 'status', 'priority', 'customer_satisfaction_rating', 'created_at', 'updated_at'),
         );
 
         foreach ($tickets as $ticket) {
             $item = [
                 'id' => $ticket->id,
                 'subject' => $ticket->subject,
+                'body' => $ticket->body,
                 'status' => $ticket->status,
                 'priority' => $ticket->priority,
+                'rating' => $ticket->customer_satisfaction_rating,
                 'created_at' => $ticket->created_at?->toIso8601String(),
                 'updated_at' => $ticket->updated_at?->toIso8601String(),
             ];
 
             $this->csvRow($csv, 'support_ticket', $item['id'], Str::limit((string) $item['subject'], 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * What was written in the member's tickets after the first message, on both sides, as their ticket page shows it; a ticket's conversation is kept
+     * together. Which member of staff answered is not said, and a member of staff's answers to other people's tickets are not their own data.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function supportMessages(User $user, $csv): Generator
+    {
+        $messages = $this->inOrder(
+            fn () => SupportTicketMessage::query()->whereIn('support_ticket_id', $user->supportTickets()->select('id')),
+            ['support_ticket_id', 'created_at'],
+            fn ($query) => $query->with(['attachments' => fn ($attachments) => $attachments->orderBy('id')]),
+        );
+
+        foreach ($messages as $message) {
+            $item = [
+                'id' => $message->id,
+                'support_ticket_id' => $message->support_ticket_id,
+                'from' => $message->user_id === $user->id ? 'you' : 'support',
+                'body' => $message->body,
+                'attachments' => $message->attachments->pluck('name')->all(),
+                'created_at' => $message->created_at?->toIso8601String(),
+                'updated_at' => $message->updated_at?->toIso8601String(),
+            ];
+
+            $summary = $item['from'].': '.$item['body'];
+            $this->csvRow($csv, 'support_message', $item['id'], Str::limit($summary, 120), $item['created_at'], $item['updated_at']);
 
             yield $item;
         }
@@ -462,9 +688,9 @@ class GenerateUserDataExport implements ShouldQueue
      *
      * @template TModel of Model
      *
-     * @param  Closure(): Relation<TModel, *, *>  $query  a fresh query each time, for the ids and for each page
+     * @param  Closure(): (Builder<TModel>|Relation<TModel, *, *>)  $query  a fresh query each time, for the ids and for each page
      * @param  list<string>  $order
-     * @param  (Closure(Relation<TModel, *, *>): mixed)|null  $page  adds to the query of a page what it is read with: the columns, the relations
+     * @param  (Closure(Builder<TModel>|Relation<TModel, *, *>): mixed)|null  $page  adds to the query of a page what it is read with: the columns, the relations
      * @return Generator<int, TModel>
      */
     private function inOrder(Closure $query, array $order, ?Closure $page = null): Generator
