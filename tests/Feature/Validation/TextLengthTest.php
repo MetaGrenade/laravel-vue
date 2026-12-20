@@ -83,7 +83,7 @@ class TextLengthTest extends TestCase
         yield 'ticket (staff), changed: body' => [UpdateSupportTicketRequest::class, [], 'body', self::TEXT];
         yield 'ticket (member and API): body' => [StorePublicSupportTicketRequest::class, [], 'body', self::TEXT];
         yield 'member (staff), new: bio' => [StoreUserRequest::class, [], 'profile_bio', self::TEXT];
-        yield 'member (staff), changed: bio' => [UpdateUserRequest::class, ['user' => (object) $id], 'profile_bio', self::TEXT];
+        yield 'member (staff), changed: bio' => [UpdateUserRequest::class, ['user' => (object) [...$id, 'email' => 'member@example.test']], 'profile_bio', self::TEXT];
         yield 'profile settings: bio' => [ProfileUpdateRequest::class, [], 'profile_bio', self::TEXT];
         yield 'data export: failure reason' => [UpdateDataExportRequest::class, [], 'failure_reason', self::TEXT];
     }
@@ -109,7 +109,7 @@ class TextLengthTest extends TestCase
     public static function addressFields(): iterable
     {
         yield 'member (staff), new' => [StoreUserRequest::class, []];
-        yield 'member (staff), changed' => [UpdateUserRequest::class, ['user' => (object) ['id' => 1]]];
+        yield 'member (staff), changed' => [UpdateUserRequest::class, ['user' => (object) ['id' => 1, 'email' => 'member@example.test']]];
     }
 
     /**

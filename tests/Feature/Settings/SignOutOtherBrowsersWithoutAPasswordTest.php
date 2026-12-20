@@ -134,8 +134,8 @@ class SignOutOtherBrowsersWithoutAPasswordTest extends TestCase
     }
 
     /**
-     * Registration takes any address, so a member can have one on the made-up domain and a password of their own. With no provider
-     * to sign in with, replacing that password would shut them out for good.
+     * An account made before typed ones were refused can have an address on the made-up domain and a password of its own. With no
+     * provider to sign in with, replacing that password would shut the member out for good.
      */
     #[Test]
     public function a_password_that_is_the_only_way_in_is_never_replaced(): void

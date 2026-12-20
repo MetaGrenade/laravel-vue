@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Rules\NameThatShows;
+use App\Rules\NotAMadeUpAddress;
 use App\Rules\UniqueIgnoringCase;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -47,6 +48,7 @@ class UpdateUserRequest extends FormRequest
             ],
             'email' => [
                 'required', 'email', 'max:255',
+                new NotAMadeUpAddress(keeping: $this->route('user')->email),
                 UniqueIgnoringCase::in('users', 'email')->ignore($userId),
             ],
             'roles' => 'nullable|array',

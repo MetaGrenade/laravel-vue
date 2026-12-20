@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\NameThatShows;
+use App\Rules\NotAMadeUpAddress;
 use App\Rules\UniqueIgnoringCase;
 use App\Support\Commerce\GuestCarryOver;
 use App\Support\OAuth\OAuthProviders;
@@ -39,7 +40,7 @@ class RegisteredUserController extends Controller
     {
         $request->validate([
             'nickname' => ['required', 'string', 'max:255', new NameThatShows, UniqueIgnoringCase::in('users', 'nickname')],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', UniqueIgnoringCase::in('users', 'email')],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', new NotAMadeUpAddress, UniqueIgnoringCase::in('users', 'email')],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 

@@ -146,6 +146,11 @@ return [
         'spacing' => 'The :attribute can only have ordinary spaces, one at a time between words and none at either end.',
     ],
 
+    // An email address on the domain the site makes up for accounts that have none (app/Rules/NotAMadeUpAddress.php).
+    'email' => [
+        'made_up' => 'Addresses ending in @:domain cannot receive mail. Use an address you can receive mail at.',
+    ],
+
     // A title, a subject or a comment with nothing to read in it (app/Rules/TextThatShows.php).
     'text' => [
         'shows_nothing' => 'The :attribute needs something to read in it, not only spaces or characters that show as nothing.',

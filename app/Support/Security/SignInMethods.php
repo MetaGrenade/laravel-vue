@@ -72,8 +72,9 @@ class SignInMethods
     /**
      * What "Sign out other browsers" asks for. Everybody gives their password, except a member whose password nobody has seen: the
      * site made up their address and they sign in with a provider. Another such password can take its place, which ends the other
-     * sessions, after a code if two-factor is on. A provider that can be used now is looked for because registration takes any address,
-     * and a password that may be somebody's only way in must never be replaced.
+     * sessions, after a code if two-factor is on. A provider that can be used now is looked for because an account made before typed
+     * ones were refused (`App\Rules\NotAMadeUpAddress`) may have such an address with a password of its own, and a password that may
+     * be somebody's only way in must never be replaced.
      *
      * @return 'password'|'code'|'nothing'
      */

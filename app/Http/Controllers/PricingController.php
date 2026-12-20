@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\InteractsWithStripe;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Rules\NotAMadeUpAddress;
 use App\Rules\UniqueIgnoringCase;
 use App\Support\Billing\PlanPresenter;
 use App\Support\Billing\PromotionCodes;
@@ -59,6 +60,7 @@ class PricingController extends Controller
                 $user ? 'sometimes' : 'required',
                 'email',
                 'max:255',
+                new NotAMadeUpAddress(keeping: $user?->email),
                 UniqueIgnoringCase::in('users', 'email')->ignore($user?->id),
             ],
         ])->validate();
