@@ -319,6 +319,16 @@ class InstallCommandTest extends TestCase
     }
 
     #[Test]
+    public function an_email_on_the_made_up_domain_stops_before_writing_anything(): void
+    {
+        $this->install([...$this->adminOptions(), '--admin-email' => 'owner@oauth.local'])
+            ->expectsOutputToContain('Addresses ending in @oauth.local cannot receive mail.')
+            ->assertFailed();
+
+        $this->assertNothingWritten();
+    }
+
+    #[Test]
     public function an_address_that_cannot_be_served_stops_before_writing_anything(): void
     {
         foreach (['ftp://files.example.test', 'forge.example.test', 'not an address'] as $url) {

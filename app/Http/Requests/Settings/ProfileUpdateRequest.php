@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Settings;
 
 use App\Rules\NameThatShows;
+use App\Rules\NotAMadeUpAddress;
 use App\Rules\UniqueIgnoringCase;
 use App\Support\Localization\PreferenceOptions;
 use App\Support\Security\EmailChange;
@@ -77,6 +78,7 @@ class ProfileUpdateRequest extends FormRequest
                 'lowercase',
                 'email',
                 'max:255',
+                new NotAMadeUpAddress(keeping: $this->user()->email),
                 UniqueIgnoringCase::in('users', 'email')->ignore($this->user()->id),
             ],
             'avatar_url' => [

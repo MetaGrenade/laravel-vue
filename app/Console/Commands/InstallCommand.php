@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Rules\NotAMadeUpAddress;
 use App\Support\Install\EnvironmentFile;
 use App\Support\Install\Requirement;
 use App\Support\Install\Requirements;
@@ -11,6 +12,7 @@ use Database\Seeders\DemoSeeder;
 use Database\Seeders\LegalPagesSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Env;
 use Illuminate\Support\Facades\DB;
@@ -265,11 +267,12 @@ class InstallCommand extends Command
         $this->components->info('The first administrator');
 
         $nickname = is_string($nickname) ? $nickname : $this->askValid('Nickname', ['required', 'string', 'max:255']);
-        $email = is_string($email) ? $email : $this->askValid('Email address', ['required', 'string', 'lowercase', 'email', 'max:255']);
+        $emailRules = ['required', 'string', 'lowercase', 'email', 'max:255', new NotAMadeUpAddress];
+        $email = is_string($email) ? $email : $this->askValid('Email address', $emailRules);
 
         $problems = Validator::make(
             ['nickname' => $nickname, 'email' => $email],
-            ['nickname' => ['required', 'string', 'max:255'], 'email' => ['required', 'string', 'lowercase', 'email', 'max:255']],
+            ['nickname' => ['required', 'string', 'max:255'], 'email' => $emailRules],
         )->errors()->all();
 
         if ($this->option('demo')) {
@@ -319,7 +322,7 @@ class InstallCommand extends Command
     }
 
     /**
-     * @param  list<string>  $rules
+     * @param  list<string|ValidationRule>  $rules
      */
     private function askValid(string $label, array $rules): string
     {
