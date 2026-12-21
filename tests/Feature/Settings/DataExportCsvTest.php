@@ -3,14 +3,18 @@
 namespace Tests\Feature\Settings;
 
 use App\Jobs\GenerateUserDataExport;
+use App\Models\Address;
 use App\Models\Blog;
 use App\Models\BlogComment;
 use App\Models\DataExport;
+use App\Models\DirectConversation;
+use App\Models\DirectMessage;
 use App\Models\ForumBoard;
 use App\Models\ForumCategory;
 use App\Models\ForumPost;
 use App\Models\ForumThread;
 use App\Models\ModerationAction;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductReview;
 use App\Models\SupportTicket;
@@ -24,7 +28,7 @@ use Tests\TestCase;
 use ZipArchive;
 
 /**
- * `export.csv` in a member's data export. Its summary column is what somebody typed (the member's own comment, post, ticket subject or key name, and
+ * `export.csv` in a member's data export. Its summary column is what somebody typed (the member's own comment, post, title, message, ticket or key name, and
  * the reason a moderator gave and the name of a product, which others wrote), and a member opens the file in Excel, LibreOffice or Sheets, which run a
  * cell that starts with `=`, `+`, `-` or `@` as a formula (CWE-1236). The writer also used PHP's default escape character, which leaves a quote that
  * follows a backslash undoubled, so a comment with `\"` in it came out as a broken row.
@@ -94,14 +98,14 @@ class DataExportCsvTest extends TestCase
         return BlogComment::factory()->for($blog)->for($user)->create(['body' => $body]);
     }
 
-    private function reply(User $user, string $body): ForumPost
+    private function reply(User $user, string $body, string $title = 'A thread'): ForumPost
     {
         $category = ForumCategory::create(['title' => 'General', 'slug' => 'general', 'description' => 'Chat', 'position' => 1]);
         $board = ForumBoard::create(['forum_category_id' => $category->id, 'title' => 'News', 'slug' => 'news', 'description' => 'News', 'position' => 1]);
         $thread = ForumThread::create([
             'forum_board_id' => $board->id,
             'user_id' => $user->id,
-            'title' => 'A thread',
+            'title' => $title,
             'slug' => 'a-thread',
             'excerpt' => 'Thread',
             'is_locked' => false,
@@ -113,6 +117,19 @@ class DataExportCsvTest extends TestCase
         return ForumPost::create(['forum_thread_id' => $thread->id, 'user_id' => $user->id, 'body' => $body]);
     }
 
+    private function address(User $user, string $label, string $name): Address
+    {
+        return Address::factory()->create(['owner_id' => $user->id, 'label' => $label, 'name' => $name, 'line1' => '1 High Street', 'city' => 'Leeds']);
+    }
+
+    private function message(User $user, string $body): DirectMessage
+    {
+        $other = User::factory()->create(['nickname' => 'Robin']);
+        $conversation = DirectConversation::create(['user_low_id' => min($user->id, $other->id), 'user_high_id' => max($user->id, $other->id)]);
+
+        return DirectMessage::create(['direct_conversation_id' => $conversation->id, 'user_id' => $user->id, 'body' => $body]);
+    }
+
     private function warning(User $user, string $reason): ModerationAction
     {
         return ModerationAction::factory()->create(['user_id' => $user->id, 'type' => ModerationAction::WARNING, 'reason' => $reason]);
@@ -122,9 +139,14 @@ class DataExportCsvTest extends TestCase
     public function every_kind_of_row_is_what_it_always_was_for_ordinary_text(): void
     {
         $user = User::factory()->create();
+        $account = $user->socialAccounts()->create(['provider' => 'discord', 'provider_id' => '1', 'name' => 'Sam']);
+        $address = $this->address($user, 'Home', 'Sam');
+        $order = Order::factory()->create(['user_id' => $user->id, 'owner_type' => $user->getMorphClass(), 'owner_id' => $user->id, 'grand_total' => '3.00']);
+        $message = $this->message($user, 'See you');
         $comment = $this->comment($user, 'Nice post');
         $post = $this->reply($user, 'A reply');
         $ticket = SupportTicket::factory()->for($user)->create(['subject' => 'Where is my order?']);
+        $answer = $ticket->messages()->create(['user_id' => $user->id, 'body' => 'Any news?']);
         $product = Product::factory()->create(['name' => 'Widget']);
         $wish = $user->wishlistItems()->create(['product_id' => $product->id]);
         $review = ProductReview::factory()->for($product)->for($user)->pending()->create(['rating' => 2, 'title' => 'Meh', 'body' => 'Not what I hoped for.']);
@@ -134,9 +156,15 @@ class DataExportCsvTest extends TestCase
         // As the writer has always written it: a cell with a space in it is put in quotes.
         $expected = implode("\n", [
             'resource_type,resource_id,summary,created_at,updated_at',
+            "linked_account,{$account->id},\"discord: Sam\",".self::AT.','.self::AT,
+            "address,{$address->id},\"Home: Sam, 1 High Street, Leeds\",".self::AT.','.self::AT,
+            "order,{$order->id},\"{$order->number}: 3.00 {$order->currency}\",".self::AT.','.self::AT,
             "blog_comment,{$comment->id},\"Nice post\",".self::AT.','.self::AT,
+            "forum_thread,{$post->forum_thread_id},\"A thread\",".self::AT.','.self::AT,
             "forum_post,{$post->id},\"A reply\",".self::AT.','.self::AT,
+            "direct_message,{$message->id},\"to Robin: See you\",".self::AT.','.self::AT,
             "support_ticket,{$ticket->id},\"Where is my order?\",".self::AT.','.self::AT,
+            "support_message,{$answer->id},\"you: Any news?\",".self::AT.','.self::AT,
             "wishlist_item,{$wish->id},Widget,".self::AT.','.self::AT,
             "product_review,{$review->id},\"2/5 Widget: Meh\",".self::AT.','.self::AT,
             "api_key,{$key->id},\"CI: profile:read polls:vote\",".self::AT.','.self::AT,
@@ -150,8 +178,9 @@ class DataExportCsvTest extends TestCase
     public function words_that_would_start_a_formula_are_made_text_whoever_wrote_them(): void
     {
         $user = User::factory()->create();
+        $this->address($user, '@SUM(A1)', 'Sam');
         $this->comment($user, '=1+1');
-        $this->reply($user, '-3 degrees today');
+        $this->reply($user, '-3 degrees today', '=2*3');
         SupportTicket::factory()->for($user)->create(['subject' => '+1+1']);
         $product = Product::factory()->create(['name' => '-2+3']);
         $user->wishlistItems()->create(['product_id' => $product->id]);
@@ -161,7 +190,9 @@ class DataExportCsvTest extends TestCase
         $summaries = array_column(array_slice($this->export($user)['rows'], 1), 2, 0);
 
         $this->assertSame([
+            'address' => "'@SUM(A1): Sam, 1 High Street, Leeds",
             'blog_comment' => "'=1+1",
+            'forum_thread' => "'=2*3",
             'forum_post' => "'-3 degrees today",
             'support_ticket' => "'+1+1",
             'wishlist_item' => "'-2+3",
@@ -231,9 +262,12 @@ class DataExportCsvTest extends TestCase
     {
         $long = str_repeat('a', 200);
         $user = User::factory()->create();
+        $user->socialAccounts()->create(['provider' => 'discord', 'provider_id' => '1', 'name' => $long]);
+        $this->address($user, 'Home', str_repeat('a', 120)); // the name column holds 120, which SQLite does not hold anybody to
         $this->comment($user, $long);
-        $this->reply($user, $long);
-        SupportTicket::factory()->for($user)->create(['subject' => $long]);
+        $this->reply($user, $long, $long);
+        $this->message($user, $long);
+        SupportTicket::factory()->for($user)->create(['subject' => $long])->messages()->create(['user_id' => $user->id, 'body' => $long]);
         $product = Product::factory()->create(['name' => $long]);
         $user->wishlistItems()->create(['product_id' => $product->id]);
         ProductReview::factory()->for($product)->for($user)->pending()->create(['rating' => 5, 'title' => str_repeat('a', 100), 'body' => $long]); // the title column holds 120
@@ -243,7 +277,7 @@ class DataExportCsvTest extends TestCase
         $summaries = array_column(array_slice($this->export($user)['rows'], 1), 2, 0);
 
         $this->assertSame(
-            ['blog_comment', 'forum_post', 'support_ticket', 'wishlist_item', 'product_review', 'api_key', 'moderation_warning'],
+            ['linked_account', 'address', 'blog_comment', 'forum_thread', 'forum_post', 'direct_message', 'support_ticket', 'support_message', 'wishlist_item', 'product_review', 'api_key', 'moderation_warning'],
             array_keys($summaries),
         );
 
