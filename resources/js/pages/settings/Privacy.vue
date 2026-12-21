@@ -270,7 +270,7 @@ const formatDateTime = (value?: string | null) => {
                         <div class="space-y-1">
                             <p class="text-sm font-medium text-foreground">Request erasure</p>
                             <p class="text-sm text-muted-foreground">
-                                Submitting a request will deactivate your account while our compliance team completes the review.
+                                A member of staff reads every request and answers it. Your account stays open while we look at it.
                             </p>
                         </div>
 

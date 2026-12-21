@@ -20,6 +20,9 @@ concurrency:
 
 jobs:
   # SQLite: the fast path, also used for local development. Also audits dependencies.
+  # It also measures how much of app/ the suite runs (PCOV, the cheapest driver; PHPUnit is called itself, since `artisan test` starts it in a
+  # process of its own that would not get the -d), and keeps the report for two weeks. The figure is a report:
+  # no number fails the job (docs/development.md, "Coverage").
   ci:
     runs-on: ubuntu-latest
 
@@ -29,9 +32,35 @@ jobs:
 
       - name: Set up the application
         uses: ./.github/actions/setup-app
+        with:
+          coverage: pcov
 
-      - name: Run tests (SQLite)
-        run: php artisan test
+      # Coverage keeps what every test ran until the end, and the 512 MB that phpunit.xml allows ran out at 89% of the suite (the first
+      # run). phpunit.xml sets it with ini_set, which beats a -d, so this run reads a copy of it that allows 2 GB.
+      - name: Run tests (SQLite) with coverage
+        run: |
+          sed 's#<ini name="memory_limit" value="512M"/>#<ini name="memory_limit" value="2G"/>#' phpunit.xml > phpunit.coverage.xml
+          grep -q '<ini name="memory_limit" value="2G"/>' phpunit.coverage.xml
+          php -d pcov.directory=app vendor/bin/phpunit --configuration=phpunit.coverage.xml \
+            --coverage-clover=coverage/php/clover.xml \
+            --coverage-html=coverage/php/html \
+            --coverage-text=coverage/php/summary.txt --only-summary-for-coverage-text
+
+      - name: Write the coverage figures into the summary of the run
+        if: always()
+        run: |
+          if [ -f coverage/php/summary.txt ]; then
+            { echo '### PHP coverage'; echo; echo '```'; cat coverage/php/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: php-coverage
+          path: coverage/php
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Audit dependencies
         run: |
@@ -113,6 +142,45 @@ jobs:
 
       - name: Run tests (PostgreSQL 16)
         run: php artisan test
+
+  # The front end's own logic, which no PHP test reaches: the helpers in resources/js/lib, the composables and the components with rules of
+  # their own (tests/js, Vitest in happy-dom). It needs Node alone, not the application. The coverage of resources/js is a report: no number
+  # fails the job (docs/development.md, "Front-end unit tests"). The report is kept for two weeks.
+  vitest:
+    name: vitest (front-end unit tests)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Run the unit tests with coverage
+        run: npm run test:unit:coverage
+
+      - name: Write the coverage figures into the summary of the run
+        if: always()
+        run: |
+          if [ -f coverage/js/coverage-summary.json ]; then
+            node -e "const t = require('./coverage/js/coverage-summary.json').total; console.log('### Front-end coverage\n\n| | Covered | Total | % |\n|---|---|---|---|'); for (const k of ['lines', 'statements', 'functions', 'branches']) console.log('| ' + k + ' | ' + t[k].covered + ' | ' + t[k].total + ' | ' + t[k].pct + ' |');" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: js-coverage
+          path: coverage/js
+          retention-days: 14
+          if-no-files-found: ignore
 
   # axe on the public pages. The suite builds and serves its own database (tests/e2e/serve.mjs).
   a11y:

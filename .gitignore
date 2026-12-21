@@ -30,3 +30,5 @@ yarn-error.log
 /lighthouse-report
 /test-results
 /blob-report
+/coverage
+/phpunit.coverage.xml

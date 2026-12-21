@@ -66,6 +66,14 @@ There are two browser suites. They share the server script and the browser, and 
 | An administrator | Opens Admin → Tokens with the list of permissions the browser is given emptied (the answer is changed on its way there, to what it is when nobody gave them any): the **Audit log** link and **Create Token** are there, and with the role changed as well neither is |
 | An administrator in Tokyo (the one test that runs in a zone that is not UTC: `test.use({ timezoneId })`) | Opens a poll at 09:00 on their own clock: the list says 09:00 on the 10th and not 18:00, the edit form says 09:00 when it is opened and again after it is saved untouched, twice (a form that sends the box as typed, or fills it from UTC, agrees with itself in UTC and fails here) |
 
+`tests/e2e/bug-bash.spec.ts` holds what the v1.0 bug bash found in pages that read wrong, on the same site and records:
+
+| Who | Path |
+|---|---|
+| A member | The privacy page says an erasure request is read by a member of staff and the account stays open meanwhile (it said the account would be switched off, which nothing does: [account-deletion.md](account-deletion.md)); on a site with no sign-in provider the security page has no *Connected accounts* card (it told the member to "Configure OAuth credentials in your environment") |
+| An administrator | Reports a post and opens Admin → Forum reports: the reason is shown by its name and not also by the key it is stored under, the board of a thread that is neither unpublished nor locked has no "·" after it, and one post is "1 post" |
+| An administrator | Writes a review of the hoodie and publishes it: the shop's card says "(1 review)" to a screen reader, not "(1 reviews)" |
+
 The records come from `SmokeFlowSeeder`: the accessibility records (a member, a hoodie that costs 10.00, a board with a thread, a blog post), an administrator, the roles and permissions, the support categories, and a free digital product. The two people sign in with the factory's password, `password`; the accounts exist only in this throwaway database. The administrator is given the role by name: `RolePermissionSeeder` gives it to the account with id 1, which a MySQL or PostgreSQL database that has held users before does not have (they keep counting after a rollback). `SmokeFlowSeederTest` fails in `php artisan test`, on all three databases, when the seeder stops giving the suite what it asks for, so that is found in a minute and not in the browser job.
 
 ## Running it
@@ -123,4 +131,4 @@ A failed test leaves a screenshot and a trace in `test-results/e2e` (`npx playwr
 ## Not built
 
 - The suite does not run against MySQL or PostgreSQL: it uses SQLite, as the accessibility audit does. The feature tests run on all three.
-- Vitest unit tests and coverage reporting are separate items in the same roadmap section.
+- Vitest unit tests and coverage reporting are separate: see [Front-end unit tests](development.md#front-end-unit-tests) and [Coverage](development.md#coverage).
