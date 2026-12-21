@@ -327,7 +327,7 @@ class AppServiceProvider extends ServiceProvider
 
         // The sign-in form, the same way: LoginRequest counts wrong passwords per address and place (five, with the form's own words),
         // and this counts the place alone, every request, so one machine cannot try a password against address after address.
-        RateLimiter::for('sign-in', fn (Request $request) => Limit::perMinute(20)->by('sign-in-ip:'.$request->ip()));
+        RateLimiter::for('sign-in', fn (Request $request) => Limit::perMinute(max(1, (int) config('rate-limits.sign_in_per_minute', 20)))->by('sign-in-ip:'.$request->ip()));
 
         // A copy of a member's data reads everything they have and writes a zip that is kept until it runs out. Only one at a time
         // is taken (DataExportController); this stops a script asking again the moment each one is done.

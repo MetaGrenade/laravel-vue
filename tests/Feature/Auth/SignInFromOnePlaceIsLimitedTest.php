@@ -33,6 +33,18 @@ class SignInFromOnePlaceIsLimitedTest extends TestCase
     }
 
     #[Test]
+    public function a_site_can_allow_more_tries_from_one_place(): void
+    {
+        config(['rate-limits.sign_in_per_minute' => 25]);
+
+        for ($attempt = 1; $attempt <= 25; $attempt++) {
+            $this->post('/login', ['email' => "someone{$attempt}@example.com", 'password' => 'wrong-password'])->assertStatus(302);
+        }
+
+        $this->post('/login', ['email' => 'someone26@example.com', 'password' => 'wrong-password'])->assertStatus(429);
+    }
+
+    #[Test]
     public function another_place_is_not_held_back_by_the_first(): void
     {
         $member = User::factory()->create(['email' => 'member@example.com']);
