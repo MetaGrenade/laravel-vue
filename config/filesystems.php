@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Never `true`: Laravel would add GET and PUT /storage/{path}, reading and writing this private disk for any link signed
+            // with APP_KEY. Every file here has its own route that checks who is asking (docs/private-uploads.md).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

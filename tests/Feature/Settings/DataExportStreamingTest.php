@@ -48,7 +48,7 @@ class DataExportStreamingTest extends TestCase
 
     private function blog(User $user): Blog
     {
-        return Blog::factory()->for($user)->create();
+        return Blog::factory()->create();
     }
 
     private function comment(Blog $blog, User $user, string $body, string $at): BlogComment
@@ -109,7 +109,12 @@ class DataExportStreamingTest extends TestCase
         // What was read from the file, written out again the way the export used to write it, is the file: same indent, same commas, same escapes.
         $this->assertSame(json_encode(json_decode($raw, true, flags: JSON_THROW_ON_ERROR), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), $raw);
         $this->assertSame(
-            ['user', 'profile', 'linked_accounts', 'addresses', 'orders', 'blog_comments', 'forum_threads', 'forum_posts', 'direct_messages', 'support_tickets', 'support_messages', 'wishlist', 'product_reviews', 'api_keys', 'usage', 'moderation'],
+            [
+                'user', 'profile', 'linked_accounts', 'sessions', 'notification_settings', 'discord_notifications', 'addresses', 'orders', 'shop_subscriptions', 'entitlements',
+                'subscriptions', 'invoices', 'blog_posts', 'blog_comments', 'blog_subscriptions', 'blog_views', 'reactions', 'forum_threads', 'forum_posts',
+                'thread_subscriptions', 'thread_reads', 'polls', 'poll_votes', 'follows', 'ignored_members', 'reports', 'direct_messages', 'support_tickets',
+                'support_messages', 'faq_feedback', 'wishlist', 'product_reviews', 'badges', 'reputation', 'api_keys', 'usage', 'moderation',
+            ],
             array_keys(json_decode($raw, true)),
         );
     }
@@ -122,7 +127,14 @@ class DataExportStreamingTest extends TestCase
         $files = $this->dataExportOf($user);
         $json = json_decode($files['json'], true, flags: JSON_THROW_ON_ERROR);
 
-        foreach (['linked_accounts', 'addresses', 'orders', 'blog_comments', 'forum_threads', 'forum_posts', 'direct_messages', 'support_tickets', 'support_messages', 'wishlist', 'product_reviews', 'api_keys', 'usage', 'moderation'] as $list) {
+        $lists = [
+            'linked_accounts', 'sessions', 'notification_settings', 'discord_notifications', 'addresses', 'orders', 'shop_subscriptions', 'entitlements',
+            'subscriptions', 'invoices', 'blog_posts', 'blog_comments', 'blog_subscriptions', 'blog_views', 'reactions', 'forum_threads', 'forum_posts',
+            'thread_subscriptions', 'thread_reads', 'polls', 'poll_votes', 'follows', 'ignored_members', 'reports', 'direct_messages', 'support_tickets',
+            'support_messages', 'faq_feedback', 'wishlist', 'product_reviews', 'badges', 'reputation', 'api_keys', 'usage', 'moderation',
+        ];
+
+        foreach ($lists as $list) {
             $this->assertSame([], $json[$list], $list);
         }
 
