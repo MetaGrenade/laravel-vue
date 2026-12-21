@@ -229,7 +229,7 @@ const submit = () => {
         <div class="space-y-6">
             <div>
                 <p class="text-sm text-muted-foreground uppercase">Checkout</p>
-                <h1 class="text-3xl font-bold tracking-tight">Complete your order</h1>
+                <h1 class="text-3xl font-semibold tracking-tight">Complete your order</h1>
             </div>
 
             <form class="grid gap-6 lg:grid-cols-[1fr_24rem]" @submit.prevent="submit">

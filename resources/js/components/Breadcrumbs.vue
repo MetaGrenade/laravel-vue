@@ -13,12 +13,16 @@ defineProps<{
 </script>
 
 <template>
-    <Breadcrumb>
+    <!--
+        The current page (a thread or a post, whose title a member wrote and can be very long) is cut short with an ellipsis on the
+        line it wraps to, rather than running out of the bar under the header or pushing the page wider than a phone.
+    -->
+    <Breadcrumb class="min-w-0">
         <BreadcrumbList>
             <template v-for="(item, index) in breadcrumbs" :key="index">
-                <BreadcrumbItem>
+                <BreadcrumbItem :class="{ 'max-w-full min-w-0': index === breadcrumbs.length - 1 }">
                     <template v-if="index === breadcrumbs.length - 1">
-                        <BreadcrumbPage>{{ item.title }}</BreadcrumbPage>
+                        <BreadcrumbPage class="truncate" :title="item.title">{{ item.title }}</BreadcrumbPage>
                     </template>
                     <template v-else>
                         <BreadcrumbLink as-child>

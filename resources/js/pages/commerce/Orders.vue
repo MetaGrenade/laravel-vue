@@ -43,7 +43,7 @@ const canReview = (order: CustomerOrder) => ['paid', 'partially_refunded'].inclu
         <div class="space-y-6">
             <div>
                 <p class="text-sm text-muted-foreground uppercase">Orders</p>
-                <h1 class="text-3xl font-bold tracking-tight">Order history</h1>
+                <h1 class="text-3xl font-semibold tracking-tight">Order history</h1>
             </div>
 
             <Card v-if="props.subscriptions.length">
