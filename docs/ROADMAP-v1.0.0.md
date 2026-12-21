@@ -497,6 +497,8 @@ A release candidate is cut only when every box is checked.
 
 **And as of 12 December (`main` at 8a9ab324):** the security box is ticked, after three decisions (13 to 15 in section 11): the CAPTCHA moves to 1.1, the weekly run audits every npm package, and the webhook target is reworded. Four are open: a real Stripe test purchase, the Tebex store, the first-byte time on a small server, and the install read on a machine with nothing installed (and on Linux).
 
+**The owner's steps** that close those four, in order, and the list for the tag are in [release-checklist.md](release-checklist.md).
+
 **Functional**
 - [ ] Guest and customer checkout works end to end with Stripe (physical and digital goods). *Built and tested against a faked Stripe (`CheckoutTest`, the order, fulfilment and refund tests). Missing: one real test-mode purchase and refund of each kind of goods by hand, as [payments.md](payments.md#try-it-before-anyone-real-does) describes. It needs the owner's Stripe test keys.*
 - [ ] Tebex purchase, refund and subscription events verified against a real store end to end (mode A; M2b). *Built against the documented payloads and the fixtures (M2a). It needs a Tebex store (decision 10, open question 2).*

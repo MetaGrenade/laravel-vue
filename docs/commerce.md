@@ -114,7 +114,7 @@ Tax is a configurable table (`tax_rates`). **Prices are tax-exclusive**: tax is 
 - Where tax depends on the state or province (a rate has a region), checkout requires one.
 - Rates are managed under **Commerce → Tax rates**. A rate for *Everywhere else* is the fallback and cannot have a region. With no active rate, no tax is charged, and the page says so.
 
-This suits simple setups. It does not do thresholds, product-category rates, tax-inclusive pricing or B2B reverse charge; for complex jurisdictions, an integration with Stripe Tax is planned as an alternative driver.
+This suits simple setups. It does not do thresholds, product-category rates, tax-inclusive pricing or B2B reverse charge; for complex jurisdictions an integration with Stripe Tax would be another driver; it is not built and not on the plan for 1.0.
 
 ## Discount codes
 
@@ -427,6 +427,6 @@ The header cart previously showed an estimated 7% tax and a flat shipping charge
 
 ## Not built yet
 
-The shop part of the roadmap is complete. Tebex arrives in M2 behind the same provider contract: buying a package through it is built and settled by its webhook, and a recurring package's renewals are recorded; what a purchase gives the account is built (see [entitlements.md](entitlements.md)) and the Checkout API mode (experimental) is built, awaiting the live check (an embedded checkout, with Tebex.js on the shop's own page, is built and off by default) (see [tebex.md](tebex.md)).
+The shop part of the roadmap is complete. Tebex works behind the same provider contract: buying a package through it is settled by its webhook, a recurring package's renewals are recorded, and what a purchase gives the account is built ([entitlements.md](entitlements.md)). An embedded checkout (Tebex.js on the shop's own page) is built and off by default, and the Checkout API mode is experimental. None of it has been checked against a real store yet ([tebex.md](tebex.md#checked-against-a-real-store)). A product of the shop's own cannot give an entitlement yet; only Tebex packages and subscription plans can.
 
 Wishlists have no guest version, no sharing and no back-in-stock alerts. Reviews have no photos, no reply from the shop, no "was this helpful" votes, no way for readers to report one (staff reject or delete from the ACP) and no email to staff when one arrives (the overview counts what is waiting).

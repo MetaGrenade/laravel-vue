@@ -79,7 +79,7 @@ Changing how the site looks, what language it speaks, and what it can do.
 - [Notifications and the bell](notifications.md): how a notification reaches a member.
 - [Email digests](email-digests.md): a day's community email gathered into one message.
 - [Email design](email.md): the layout every email shares and the settings for it.
-- [Two-factor authentication](two-factor.md): an authenticator code at sign-in, recovery codes (shown when they are made, and again only after the password), signing out other browsers, the password asked before two-factor is set up or the email address changes, and staff switching two-factor off for a member who is locked out.
+- [Two-factor authentication](two-factor.md): an authenticator code at sign-in, recovery codes (shown when they are made, and again only after the password, or a code for a member with no password), signing out other browsers, the password asked before two-factor is set up or the email address changes, and staff switching two-factor off for a member who is locked out.
 - [Signing in with Google, Discord and Steam](social-login.md): switching on the buttons, what happens when somebody presses one, and linking an account afterwards.
 - [Discord companion](discord-companion.md): role sync, bot webhooks and Discord notification opt-in.
 - [Deleting an account](account-deletion.md): what goes with a member's account, what is kept on purpose, and the command that clears what accounts deleted by an earlier version left behind.
@@ -108,7 +108,7 @@ Changing how the site looks, what language it speaks, and what it can do.
 What the tests and CI hold in place, for someone who changes the code.
 
 - [Browser tests](e2e-tests.md): the paths a person takes through the site, driven in a real browser.
-- [Accessibility](accessibility.md): the axe check on the pages a visitor opens.
+- [Accessibility](accessibility.md): the axe check on the public pages, the signed-in pages and the admin area, in both themes and at a phone's width.
 - [Query budgets](query-budgets.md): how pages are kept from getting slower as the site grows.
 - [Indexes](indexes.md): every foreign key starts an index, and the lists that need one for their order.
 - [Bundle budget](bundle-budget.md): the size of what the browser downloads.
@@ -119,3 +119,4 @@ What the tests and CI hold in place, for someone who changes the code.
 ## The plan
 
 - [The v1.0.0 release plan](ROADMAP-v1.0.0.md): scope, milestones and what is done.
+- [Release checklist for 1.0.0](release-checklist.md): the four release gates only the owner can close (a Stripe test purchase, the Tebex live check, the first-byte time on a small server, an install on a clean Linux machine), in order, and what is done at the tag.

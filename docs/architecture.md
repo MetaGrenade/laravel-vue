@@ -2,7 +2,7 @@
 
 A map of the parts and of how a request travels through them, for someone who has to run the site, read the code or change it. It does not repeat the pages that explain one part; every section says where that page is.
 
-> **Status:** written from `bootstrap/app.php`, the route lists, `composer.json` and `package.json`, the other pages in this folder, and the code they describe. The path of an API request was followed by calling the API on a throwaway copy of the site ([api.md](api.md)). The CI jobs are the ones in `.github/workflows`. **Not run:** Octane, Horizon and a Docker image ([octane.md](octane.md), [redis.md](redis.md)).
+> **Status:** written from `bootstrap/app.php`, the route lists, `composer.json` and `package.json`, the other pages in this folder, and the code they describe. The path of an API request was followed by calling the API on a throwaway copy of the site ([api.md](api.md)). The CI jobs are the ones in `.github/workflows`. **Not run:** Octane and Horizon ([octane.md](octane.md), [redis.md](redis.md)). The Docker image is built and started by CI ([docker.md](docker.md)).
 
 ## In one paragraph
 
@@ -15,7 +15,7 @@ The versions are the constraints in `composer.json` and `package.json`.
 | Part | What | Version |
 |---|---|---|
 | Language and framework | PHP, Laravel | ^8.4, ^13.0 |
-| Pages | Inertia (server and `@inertiajs/vue3`), Vue, TypeScript, Vite, Tailwind CSS | ^3.0 and ^3.9, ^3.5, ~6.0, ^8.3, ^4.3 |
+| Pages | Inertia (server and `@inertiajs/vue3`), Vue, TypeScript, Vite, Tailwind CSS | ^3.0 and ^3.11, ^3.5, ~6.0, ^8.3, ^4.3 |
 | Components and editor | Reka UI (the unstyled parts under `components/ui`), Tiptap (the rich-text editor), Unovis (charts), Lucide (icons) | see `package.json` |
 | API keys | Laravel Sanctum | ^4.3 |
 | Roles and permissions | spatie/laravel-permission | ^8.0 |
@@ -35,7 +35,7 @@ The versions are the constraints in `composer.json` and `package.json`.
 | A script | `routes/api.php`, under `/api` | A bearer key (Sanctum) | The `api` group, then the key's checks ([api.md](api.md)) |
 | Another service | `POST /stripe/webhook`, `POST /webhooks/tebex` (in `web.php`, with the forgery check taken off: they are proved by what the sender attaches instead) | Nothing: a signature on the body (Tebex's are also checked against the sender's address) | [webhooks.md](webhooks.md) |
 
-There is also the command line (`php artisan list` shows the site's own commands: `metaforger:install`, `metaforger:queue`, `metaforger:search:*`, `lang:check`, `api:docs`, `commerce:expire-orders`, `tebex:sync`, and a few that upgrade older data), and `/up`, Laravel's health address. `routes/cashier.php` holds one more address, in no middleware group: `/billing/payment/{id}`, Cashier's page where a customer confirms a payment with their bank.
+There is also the command line (`php artisan list` shows the site's own commands: `metaforger:install`, `metaforger:queue`, `metaforger:search:*`, `metaforger:two-factor:reset`, `lang:check`, `api:docs`, `commerce:expire-orders`, `tebex:sync`, a few that clean up files nobody names, and a few that upgrade older data; [development.md](development.md) lists them), and `/up`, Laravel's health address. `routes/cashier.php` holds one more address, in no middleware group: `/billing/payment/{id}`, Cashier's page where a customer confirms a payment with their bank.
 
 ## A page request
 
@@ -69,7 +69,7 @@ Because the record is looked up in step 7, before the language is set and before
 
 Then the route runs: its own middleware (`auth`, `can:`, `role:`, `verified`, `section.enabled:`, `entitled`, `translations:`), a form request that validates, the controller, and `Inertia::render('Area/Page', $props)`. The page is the Vue file `resources/js/pages/Area/Page.vue`. The **first visit** is a whole HTML page with the page's data in it; every visit after that is a request for JSON that swaps the page without a reload. With `INERTIA_SSR_ENABLED=true` the first visit's HTML is drawn by a Node process, as the deployment guide says ([deployment.md](deployment.md#server-side-rendering-optional)); it is off by default.
 
-A refused or failed visit (`401`, `402`, `403`, `404`, `419`, `429`, `500` and `503`) is turned into the site's own error page, or a notice on the page the person was on, by `ErrorPages::respond` ([error-pages.md](error-pages.md)).
+A refused or failed visit (`401`, `402`, `403`, `404`, `419`, `429`, `500` and `503`) is turned into the site's own error page, or a notice on the page the person was on, by `ErrorPages::respond` ([error-pages.md](error-pages.md)). Any other status (an expired link's `410`, a `405`) still gets the site's plain page on a full page load, from `resources/views/errors`.
 
 ## An API request
 
@@ -150,7 +150,7 @@ The shop never talks to Stripe or Tebex directly. `PaymentManager` resolves a pr
 ## Background work
 
 - **The queue.** Two queues carry the site's work, `default` and `mail`; a plain `queue:work` reads only one, so `php artisan metaforger:queue work` (or `listen`, with the same options) starts a worker on both ([redis.md](redis.md#the-queue)). The database is the queue until `QUEUE_CONNECTION` says otherwise.
-- **The scheduler** is one cron line, and `bootstrap/app.php` lists what it puts on the queue: support SLA checks (every 15 minutes), the daily digests (08:00), the end of timed bans (every minute), expiring unpaid orders (every 5 minutes), refreshing the Tebex catalogue when it is due (checked every 5 minutes), and, at night, the search statistics and the pruning of the search log, usage events and audit log, the expired password reset tokens (`auth:clear-resets`, 03:00), the failed jobs older than 30 days (`PruneFailedJobs`, 03:30), the notifications read more than 30 days ago (`PruneReadNotifications`, 04:00) and, every hour, the expired rows of a database cache (`PruneExpiredCacheEntries`, [redis.md](redis.md#the-database-cache-and-what-it-keeps)). A scheduler with no worker only fills the queue ([deployment.md](deployment.md#what-a-live-site-is-made-of)).
+- **The scheduler** is one cron line, and `bootstrap/app.php` lists what it puts on the queue: support SLA checks (every 15 minutes), deleting a data export's zip when its 30 minutes are over (`PruneDataExports`, every 15 minutes), the daily digests (08:00), the end of timed bans (every minute), publishing a scheduled blog post when its time comes (`PublishDueBlogs`, every minute), expiring unpaid orders (every 5 minutes), refreshing the Tebex catalogue when it is due (checked every 5 minutes), and, at night, the search statistics and the pruning of the search log, usage events, audit log and API key log (`PruneTokenLogs`, 02:30), the expired password reset tokens (`auth:clear-resets`, 03:00), the failed jobs older than 30 days (`PruneFailedJobs`, 03:30), the notifications read more than 30 days ago (`PruneReadNotifications`, 04:00) and, every hour, the expired rows of a database cache (`PruneExpiredCacheEntries`, [redis.md](redis.md#the-database-cache-and-what-it-keeps)). A scheduler with no worker only fills the queue ([deployment.md](deployment.md#what-a-live-site-is-made-of)).
 - **What people are told.** A notification goes to up to three places: a line in the bell (`database`), an email (`mail`, on the `mail` queue, in the recipient's language), and a browser alert. `SplitDelivery` writes the line in the site at once and queues the rest under the same id. Staff mirrors of support and moderation events go to Discord through the companion package ([notifications.md](notifications.md), [email.md](email.md), [i18n.md](i18n.md#emails)).
 - **Live updates.** Echo listens on the private channels in `routes/channels.php` (one for each member, one for each forum thread), for the bell and for an open thread.
 
@@ -196,7 +196,7 @@ Everything below runs in CI (`.github/workflows`):
 | Workflow | Checks |
 |---|---|
 | `linter` | Pint, Prettier, ESLint, `vue-tsc`, Larastan (PHPStan), `lang:check`, the links in `docs/` |
-| `tests` | The suite on SQLite (`ci`), MySQL 8 (`ci-mysql`) and PostgreSQL 16 (`ci-pgsql`); the accessibility audit (`a11y`); the browser smoke suite (`e2e`); Lighthouse (a report, not a gate); the search tests against Meilisearch (`search`); the cache, queue and sessions on Redis (`redis`); a clean install with `metaforger:install` (`install`); the size of the JavaScript (`bundle`) |
+| `tests` | The suite on SQLite (`ci`), MySQL 8 (`ci-mysql`) and PostgreSQL 16 (`ci-pgsql`); the accessibility audit (`a11y`); the browser smoke suite (`e2e`); Lighthouse (a report, not a gate); the search tests against Meilisearch (`search`); the cache, queue and sessions on Redis (`redis`); a clean install with `metaforger:install` (`install`); the production image built and started (`docker`); the size of the JavaScript (`bundle`) |
 | `security` | A scan for committed secrets, dependency advisories (Composer and npm), and the licence policy |
 | `stability` | Once a week, the suite repeated in random order. Each run is reported as an annotation (the tests that failed, the seed, the time), which can be read without signing in to GitHub (`scripts/phpunit-failures.mjs`). A second job, `later`, runs the suite with the clock set six and fourteen months ahead, to find a test that has a date written into it before that date comes ([Developing](development.md#running-the-suite-on-a-later-date)) |
 
