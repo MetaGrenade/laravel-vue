@@ -24,7 +24,7 @@ Deleting either account drops the conversation and its messages.
 - **Pictures and files.**
 - **Editing or deleting one message.**
 - **Automatic moderation** of the text.
-- **The messages in a data export**, and an API for them.
+- **An API for the messages.** The ones a member sent are in [their data export](private-uploads.md#what-is-in-a-data-export); the ones sent to them are not.
 - **A moderator's inbox of everyone's messages.** Viewing the site as that member can open the page, and it changes nothing.
 
 ## Testing
