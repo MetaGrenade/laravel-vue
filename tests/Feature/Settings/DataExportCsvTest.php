@@ -263,7 +263,7 @@ class DataExportCsvTest extends TestCase
         $long = str_repeat('a', 200);
         $user = User::factory()->create();
         $user->socialAccounts()->create(['provider' => 'discord', 'provider_id' => '1', 'name' => $long]);
-        $this->address($user, 'Home', $long);
+        $this->address($user, 'Home', str_repeat('a', 120)); // the name column holds 120, which SQLite does not hold anybody to
         $this->comment($user, $long);
         $this->reply($user, $long, $long);
         $this->message($user, $long);
