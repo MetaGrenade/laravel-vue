@@ -428,6 +428,7 @@ class DataExportActivityTest extends TestCase
     #[Test]
     public function the_browsers_they_are_signed_in_on_are_in_it_and_never_the_session_or_what_it_holds(): void
     {
+        config(['session.driver' => 'database']);
         $user = User::factory()->create();
         $sessionId = Str::random(40);
         DB::table('sessions')->insert([
@@ -457,6 +458,48 @@ class DataExportActivityTest extends TestCase
         foreach ([$sessionId, base64_encode('secret-session-payload'), '198.51.100.77', 'Somebody else browser'] as $leak) {
             $this->assertStringNotContainsString($leak, $export['raw']);
         }
+    }
+
+    #[Test]
+    public function the_sessions_are_read_where_session_connection_and_session_table_say_and_not_from_the_default_table(): void
+    {
+        $user = User::factory()->create();
+        // Rows left in the default connection's table, from before the sessions moved.
+        DB::table('sessions')->insert(['id' => Str::random(40), 'user_id' => $user->id, 'ip_address' => '192.0.2.1', 'user_agent' => 'Stale browser', 'payload' => 'x', 'last_activity' => now()->getTimestamp()]);
+
+        config([
+            'database.connections.session_store' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => false],
+            'session.driver' => 'database',
+            'session.connection' => 'session_store',
+            'session.table' => 'web_sessions',
+        ]);
+        DB::connection('session_store')->getSchemaBuilder()->create('web_sessions', function ($table) {
+            $table->string('id')->primary();
+            $table->unsignedBigInteger('user_id')->nullable();
+            $table->string('ip_address', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->longText('payload');
+            $table->integer('last_activity');
+        });
+        DB::connection('session_store')->table('web_sessions')->insert(['id' => Str::random(40), 'user_id' => $user->id, 'ip_address' => '203.0.113.20', 'user_agent' => 'Current browser', 'payload' => 'x', 'last_activity' => now()->getTimestamp()]);
+
+        $export = $this->export($user);
+
+        $this->assertSame(['Current browser'], array_column($export['json']['sessions'], 'browser'));
+        $this->assertStringNotContainsString('Stale browser', $export['raw']);
+    }
+
+    #[Test]
+    public function with_another_session_driver_no_sessions_are_listed_and_rows_left_in_the_table_are_not_read(): void
+    {
+        config(['session.driver' => 'redis']);
+        $user = User::factory()->create();
+        DB::table('sessions')->insert(['id' => Str::random(40), 'user_id' => $user->id, 'ip_address' => '192.0.2.1', 'user_agent' => 'Stale browser', 'payload' => 'x', 'last_activity' => now()->getTimestamp()]);
+
+        $export = $this->export($user);
+
+        $this->assertSame([], $export['json']['sessions']);
+        $this->assertStringNotContainsString('Stale browser', $export['raw']);
     }
 
     // --- What staff wrote as authors ------------------------------------------------------------------------------------------------

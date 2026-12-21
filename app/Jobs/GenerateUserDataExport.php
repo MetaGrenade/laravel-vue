@@ -39,6 +39,7 @@ use App\Support\Csv\CsvCell;
 use App\Support\Csv\CsvRow;
 use App\Support\Json\StreamedObject;
 use App\Support\Notifications\SplitDelivery;
+use App\Support\Security\BrowserSessions;
 use App\Support\Text\PlainText;
 use Closure;
 use Generator;
@@ -301,20 +302,19 @@ class GenerateUserDataExport implements ShouldQueue
 
     /**
      * The browsers the account is signed in on, as the security settings show them: the address, the browser and when it was last used. Never the
-     * session's id (it is what the browser's cookie holds) or what is kept in it. Only the `database` session driver keeps them where they can be read.
+     * session's id (it is what the browser's cookie holds) or what is kept in it. Only the `database` session driver keeps them where they can be read,
+     * on `SESSION_CONNECTION` and in `SESSION_TABLE` (`BrowserSessions`); with another driver, rows left in the table are from before and are not read.
      *
      * @param  resource  $csv
      * @return Generator<int, array<string, mixed>>
      */
     private function sessions(User $user, $csv): Generator
     {
-        $table = (string) config('session.table', 'sessions');
-
-        if (! Schema::hasTable($table)) {
+        if (! BrowserSessions::canList()) {
             return;
         }
 
-        $rows = DB::table($table)
+        $rows = BrowserSessions::table()
             ->where('user_id', $user->id)
             ->select('ip_address', 'user_agent', 'last_activity')
             ->orderBy('last_activity')
