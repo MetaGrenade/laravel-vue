@@ -18,61 +18,58 @@ class DataExportCoversMemberTablesTest extends TestCase
     use ReadsDataExport;
     use RefreshDatabase;
 
-    /** A table and the list of `export.json` its rows are in (`user` and `profile` are not lists). */
+    /** A table and the list of `export.json` its rows are in (`user` and `profile` are not lists). Some tables are kept inside another's list. */
     private const EXPORTED = [
         'addresses' => 'addresses',
+        'badge_user' => 'badges',
+        'billing_invoices' => 'invoices',
+        'blog_comment_reactions' => 'reactions',
+        'blog_comment_reports' => 'reports',
+        'blog_comment_subscriptions' => 'blog_subscriptions',
         'blog_comments' => 'blog_comments',
+        'blog_views' => 'blog_views',
+        'blogs' => 'blog_posts',
         'direct_messages' => 'direct_messages',
+        'discord_notification_preferences' => 'discord_notifications',
+        'faq_feedback' => 'faq_feedback',
+        'forum_attachments' => 'forum_posts',
+        'forum_ignores' => 'ignored_members',
+        'forum_post_reports' => 'reports',
+        'forum_post_revisions' => 'forum_posts',
         'forum_posts' => 'forum_posts',
+        'forum_thread_reads' => 'thread_reads',
+        'forum_thread_reports' => 'reports',
+        'forum_thread_subscriptions' => 'thread_subscriptions',
         'forum_threads' => 'forum_threads',
+        'member_follows' => 'follows',
         'moderation_actions' => 'moderation',
         'orders' => 'orders',
+        'payments' => 'orders',
         'personal_access_tokens' => 'api_keys',
+        'poll_votes' => 'poll_votes',
+        'polls' => 'polls',
         'product_reviews' => 'product_reviews',
+        'provider_subscriptions' => 'shop_subscriptions',
+        'refunds' => 'orders',
+        'reputation_events' => 'reputation',
+        'sessions' => 'sessions',
         'social_accounts' => 'linked_accounts',
+        'subscriptions' => 'subscriptions',
         'support_ticket_messages' => 'support_messages',
         'support_tickets' => 'support_tickets',
         'usage_events' => 'usage',
+        'user_entitlements' => 'entitlements',
+        'user_notification_settings' => 'notification_settings',
         'users' => 'user',
         'wishlist_items' => 'wishlist',
     ];
 
-    /** A table left out and why. "Not yet" is what the export still owes the member (docs/private-uploads.md says so too). */
+    /** A table left out and why. */
     private const LEFT_OUT = [
-        // Owed: what a member chose, followed, voted on or earned.
-        'badge_user' => 'not yet',
-        'blog_comment_reactions' => 'not yet',
-        'blog_comment_reports' => 'not yet',
-        'blog_comment_subscriptions' => 'not yet',
-        'discord_notification_preferences' => 'not yet',
-        'faq_feedback' => 'not yet',
-        'forum_attachments' => 'not yet',
-        'forum_ignores' => 'not yet',
-        'forum_post_reports' => 'not yet',
-        'forum_thread_reports' => 'not yet',
-        'forum_thread_subscriptions' => 'not yet',
-        'member_follows' => 'not yet',
-        'poll_votes' => 'not yet',
-        'reputation_events' => 'not yet',
-        'user_notification_settings' => 'not yet',
-        // Owed: money. The orders are in it; these are the records around them.
-        'billing_invoices' => 'not yet',
-        'gift_card_transactions' => 'not yet',
-        'payments' => 'not yet',
-        'provider_subscriptions' => 'not yet',
-        'refunds' => 'not yet',
-        'subscriptions' => 'not yet',
-        'user_entitlements' => 'not yet',
-        // Owed: what the site notes down about a member's use of it.
-        'blog_views' => 'not yet',
-        'forum_thread_reads' => 'not yet',
-        'notifications' => 'not yet',
-        'sessions' => 'not yet',
-        // Owed: what staff wrote as authors.
-        'blog_revisions' => 'not yet',
-        'blogs' => 'not yet',
-        'forum_post_revisions' => 'not yet',
-        'polls' => 'not yet',
+        // What somebody else wrote, or what staff keep: the member's part of it is in the export some other way.
+        'blog_revisions' => 'earlier versions of an article, often another author\'s; the articles a member wrote are in blog_posts',
+        'gift_card_transactions' => 'its user is the member of staff who issued or changed a card; paying with one is on the order',
+        'notifications' => 'what the site told the member, often in somebody else\'s words (a message, a reply); they are in the notification list',
 
         // Not the member's to have, or nothing in itself.
         'audit_log_accounts' => 'which accounts an audit entry is about; the log is the site\'s record',
@@ -127,6 +124,6 @@ class DataExportCoversMemberTablesTest extends TestCase
     {
         $lists = array_keys($this->dataExportJson(User::factory()->create()));
 
-        $this->assertEqualsCanonicalizing([...array_values(self::EXPORTED), 'profile'], $lists);
+        $this->assertEqualsCanonicalizing([...array_unique(array_values(self::EXPORTED)), 'profile'], $lists);
     }
 }

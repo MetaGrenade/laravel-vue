@@ -211,7 +211,7 @@ class SecurityHeadersTest extends TestCase
             ->all();
 
         // A route here is answered without the content security policy: a page of the site's own belongs in the `web` group.
-        $this->assertSame(['billing/payment/{id}', 'storage/{path}', 'up'], $outside);
+        $this->assertSame(['billing/payment/{id}', 'up'], $outside);
     }
 
     private function assertGuardedPage(TestResponse $response): void
