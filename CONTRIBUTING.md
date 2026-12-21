@@ -40,6 +40,7 @@ php artisan lang:check          # every language has the keys the fallback langu
 npm run format                  # Prettier (format:check to only check)
 npm run lint:check              # ESLint
 npm run types:check             # vue-tsc
+npm run test:unit               # Vitest: the logic of resources/js that no PHP test reaches (docs/development.md#front-end-unit-tests)
 npm run build && npm run bundle:check   # the size of the front end against its budget
 npm run bundle:test             # tests of the scripts in scripts/ (the size check, the time-to-first-byte check, the licence check, the documentation check)
 npm run licences:check          # the licences of what is shipped, and THIRD-PARTY-NOTICES.md (needs composer install and npm ci)
@@ -49,7 +50,7 @@ npm run e2e                     # the browser smoke tests (docs/e2e-tests.md)
 npm run a11y                    # the accessibility checks (docs/accessibility.md)
 ```
 
-CI (`.github/workflows`) runs the suite on SQLite, MySQL 8 and PostgreSQL 16, then Pint, Prettier, ESLint, vue-tsc, Larastan and `lang:check`, the bundle budget, the licence and documentation checks, the browser, accessibility and Lighthouse runs, the installer, search against a real Meilisearch, Redis and the Docker image, plus dependency audits and a secrets scan of every commit on the branch ([docs/secrets-scan.md](docs/secrets-scan.md)). Two scheduled jobs repeat the suite in random order and, each week, re-check dependency advisories and read the branch again for a secret. The front-end checks only look at `resources/`.
+CI (`.github/workflows`) runs the suite on SQLite, MySQL 8 and PostgreSQL 16, then Pint, Prettier, ESLint, vue-tsc, Larastan and `lang:check`, the front-end unit tests, coverage reports for both halves ([docs/development.md](docs/development.md#coverage)), the bundle budget, the licence and documentation checks, the browser, accessibility and Lighthouse runs, the installer, search against a real Meilisearch, Redis and the Docker image, plus dependency audits and a secrets scan of every commit on the branch ([docs/secrets-scan.md](docs/secrets-scan.md)). Two scheduled jobs repeat the suite in random order and, each week, re-check dependency advisories and read the branch again for a secret. The front-end checks only look at `resources/` (Prettier also at `scripts/` and `tests/js/`).
 
 **When you write or move documentation**, run `npm run docs:check`. It reads the Markdown files, follows every link and image to a file in the repository and every `#heading` to a heading that exists on that page (anchors are made the way GitHub makes them, so `## Production & SSR Builds` is `#production--ssr-builds`), and fails on the ones that lead nowhere. Addresses on the web are not followed. Code is not read, so an example of a link inside a code block or between backticks is fine.
 

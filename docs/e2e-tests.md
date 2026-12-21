@@ -123,4 +123,4 @@ A failed test leaves a screenshot and a trace in `test-results/e2e` (`npx playwr
 ## Not built
 
 - The suite does not run against MySQL or PostgreSQL: it uses SQLite, as the accessibility audit does. The feature tests run on all three.
-- Vitest unit tests and coverage reporting are separate items in the same roadmap section.
+- Vitest unit tests and coverage reporting are separate: see [Front-end unit tests](development.md#front-end-unit-tests) and [Coverage](development.md#coverage).

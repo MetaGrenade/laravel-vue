@@ -8,6 +8,9 @@ inputs:
   prepare-environment:
     description: Copy .env.example to .env and generate the application key. Off for the job that checks the installer, which starts from a checkout as a clone leaves it
     default: 'true'
+  coverage:
+    description: The PHP code coverage driver (none, pcov or xdebug). Only the job that reports PHP coverage turns one on, since it slows every test
+    default: 'none'
 
 runs:
   using: composite
@@ -18,7 +21,7 @@ runs:
         php-version: ${{ inputs.php-version }}
         extensions: mbstring, intl, pdo_mysql, pdo_pgsql, pdo_sqlite, zip, gd, redis
         tools: composer:v2
-        coverage: none
+        coverage: ${{ inputs.coverage }}
 
     - name: Setup Node
       uses: actions/setup-node@v7
