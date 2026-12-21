@@ -81,6 +81,10 @@ You do not have to remember all of the above: much of it fails a check. Run them
 | Check | Fails when |
 |---|---|
 | `ConfigurationDocsTest` | a setting read in `config/` has no row in `configuration.md`, a row has nothing behind it, or a default written as code is not the real one |
+| `DocsNameRealSettingsTest` | a guide names a setting in backticks that nothing in the application reads |
+| `TestsStayOffRealServicesTest` | a config file reads a credential of an outside service that `phpunit.xml` does not blank, so a test could reach the service with the keys in your `.env` ([development.md](development.md)) |
+| `EmailsSayHowToStopTest` | a new email is on neither list: those the notification settings can switch off (which must say how) and those sent whatever the settings say ([email.md](email.md#how-to-stop-an-email)) |
+| `OAuthProviderCredentialsTest` | a sign-in button is offered, or its addresses answer, without the provider's credentials ([social-login.md](social-login.md)) |
 | `TranslationKeysTest` | a key the Vue pages use is not in `lang/en`, or a group they read is not sent to the page |
 | `ServerTranslationKeysTest` | a key the PHP or Blade code uses is not in `lang/en`, or is not given the values it asks for |
 | `php artisan lang:check` | a language is missing a key that English has |

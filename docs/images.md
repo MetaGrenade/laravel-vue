@@ -109,7 +109,7 @@ Measured with the GD that comes with PHP, **on Windows only**. The CI machines h
 - **Width and height attributes on the picture.** The size is in the file name now, but the page holds the space with the box the picture sits in, so the attributes would add nothing.
 - **Object storage for covers.** Covers are written to the disk named `public`. Pointing that disk at a bucket is a configuration change that has not been tried here.
 - **A picture inside a post.** Only the cover is made in several sizes.
-- **Deleting a post does not delete its cover.** Replacing a cover does, and a revision still names the one it was replaced by: restoring that revision gives a post whose cover file is gone.
+- **A revision keeps the cover it was made with.** Replacing a cover removes the old files, and a revision still names the one it was replaced by: restoring that revision gives a post whose cover file is gone. (Deleting a post does delete its covers, [above](#covers-already-on-the-site).)
 - **Responsive sizes for the post list in the admin area, or for avatars.**
 
 ## Testing

@@ -8,7 +8,7 @@ A member can follow another member. It is one way: the other person is not told,
 
 Signed in, while the forum is on, open someone's profile and choose **Follow**. Your own profile links to **Following**. The account menu does too. **Settings → Privacy** lists everyone you follow, and each one can be removed.
 
-You cannot follow yourself. You cannot follow a banned member. You can follow a moderator. Following someone and then following them again changes nothing.
+You cannot follow yourself. Where the site requires a confirmed email address (**Email verification** under **Admin → System settings**, see `AUTH_MUST_VERIFY_EMAIL` in [configuration.md](configuration.md)), you cannot follow anyone until you have confirmed yours. You cannot follow a banned member. You can follow a moderator. Following someone and then following them again changes nothing.
 
 **Following** lists their public forum posts, newest first: a new thread and a reply, in a thread that is published. A post that is held for review is not listed, and neither is a post in a thread that is not published. A member you are ignoring stays on the list of people, but their posts stay off the page, the same as a member who has since been banned.
 
