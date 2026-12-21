@@ -402,7 +402,8 @@ const providerAccount = (provider: string) => linkedAccounts.value.find((account
                     </div>
                 </div>
 
-                <div class="space-y-4">
+                <!-- Only when the site offers a sign-in provider: a member cannot set one up, so there is nothing to show them otherwise. -->
+                <div v-if="providerMetadata.length > 0" class="space-y-4">
                     <HeadingSmall title="Connected accounts" description="Link trusted providers for quicker sign-ins and community integrations." />
 
                     <Card>
@@ -455,11 +456,6 @@ const providerAccount = (provider: string) => linkedAccounts.value.find((account
                                     </Button>
                                     <Button v-else variant="secondary" size="sm" @click="connectProvider(provider.key)"> Connect </Button>
                                 </div>
-                            </div>
-
-                            <div v-if="providerMetadata.length === 0" class="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-                                No social providers are available. Configure OAuth credentials in your environment and enable providers in the System
-                                Settings screen.
                             </div>
                         </CardContent>
                     </Card>
