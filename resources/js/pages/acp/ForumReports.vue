@@ -241,6 +241,9 @@ const submitBulkReportStatus = (status: ReportStatus) => {
     });
 };
 
+/** "1 post", "2 posts": a count with the word that fits it. */
+const countOf = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
+
 const reasonLookup = computed<Record<string, string>>(() => {
     const lookup: Record<string, string> = {};
 
@@ -446,20 +449,24 @@ const hasReports = computed(() => (props.reports.data?.length ?? 0) > 0);
                                 <ShieldAlert class="h-4 w-4" /> Pending
                             </div>
                             <div class="mt-2 text-2xl font-semibold">{{ pendingTotals.total }}</div>
-                            <p class="mt-1 text-xs text-muted-foreground">{{ pendingTotals.threads }} threads · {{ pendingTotals.posts }} posts</p>
+                            <p class="mt-1 text-xs text-muted-foreground">
+                                {{ countOf(pendingTotals.threads, 'thread', 'threads') }} · {{ countOf(pendingTotals.posts, 'post', 'posts') }}
+                            </p>
                         </div>
                         <div class="rounded-lg border bg-muted/20 p-4">
                             <div class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                                 <ShieldCheck class="h-4 w-4" /> Reviewed
                             </div>
                             <div class="mt-2 text-2xl font-semibold">{{ reviewedTotals.total }}</div>
-                            <p class="mt-1 text-xs text-muted-foreground">{{ reviewedTotals.threads }} threads · {{ reviewedTotals.posts }} posts</p>
+                            <p class="mt-1 text-xs text-muted-foreground">
+                                {{ countOf(reviewedTotals.threads, 'thread', 'threads') }} · {{ countOf(reviewedTotals.posts, 'post', 'posts') }}
+                            </p>
                         </div>
                         <div class="rounded-lg border bg-muted/20 p-4">
                             <div class="flex items-center gap-2 text-sm font-medium text-muted-foreground"><ShieldX class="h-4 w-4" /> Dismissed</div>
                             <div class="mt-2 text-2xl font-semibold">{{ dismissedTotals.total }}</div>
                             <p class="mt-1 text-xs text-muted-foreground">
-                                {{ dismissedTotals.threads }} threads · {{ dismissedTotals.posts }} posts
+                                {{ countOf(dismissedTotals.threads, 'thread', 'threads') }} · {{ countOf(dismissedTotals.posts, 'post', 'posts') }}
                             </p>
                         </div>
                     </div>
@@ -617,9 +624,6 @@ const hasReports = computed(() => (props.reports.data?.length ?? 0) > 0);
                                                         <div class="font-medium">
                                                             {{ reasonLookup[report.reason_category ?? ''] ?? 'Not specified' }}
                                                         </div>
-                                                        <div v-if="report.reason_category" class="text-muted-foreground">
-                                                            {{ report.reason_category }}
-                                                        </div>
                                                     </div>
                                                 </div>
                                             </TableCell>
@@ -644,9 +648,12 @@ const hasReports = computed(() => (props.reports.data?.length ?? 0) > 0);
                                                         <div class="text-xs text-muted-foreground">
                                                             <span v-if="report.thread.board">{{ report.thread.board.title }}</span>
                                                             <span v-else>Board unavailable</span>
-                                                            ·
-                                                            <span v-if="!report.thread.is_published" class="text-warning">Unpublished</span>
-                                                            <span v-else-if="report.thread.is_locked" class="text-warning">Locked</span>
+                                                            <template v-if="!report.thread.is_published">
+                                                                · <span class="text-warning">Unpublished</span>
+                                                            </template>
+                                                            <template v-else-if="report.thread.is_locked">
+                                                                · <span class="text-warning">Locked</span>
+                                                            </template>
                                                         </div>
                                                     </div>
                                                     <div v-else class="text-sm text-muted-foreground">Thread no longer available</div>

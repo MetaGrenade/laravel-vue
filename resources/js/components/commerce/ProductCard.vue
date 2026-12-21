@@ -85,7 +85,9 @@ const addToCart = () => {
                 <p v-if="product.rating" class="flex items-center gap-1.5 text-sm">
                     <StarRating :value="product.rating.average" size="sm" />
                     <span class="text-muted-foreground">
-                        {{ product.rating.average.toFixed(1) }} ({{ product.rating.count }}<span class="sr-only"> reviews</span>)
+                        {{ product.rating.average.toFixed(1) }} ({{ product.rating.count
+                        }}<span class="sr-only">{{ product.rating.count === 1 ? ' review' : ' reviews' }}</span
+                        >)
                     </span>
                 </p>
                 <ProductPrice :price="cardPrice.price" :from="cardPrice.from" />
