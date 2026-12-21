@@ -214,6 +214,16 @@
 
     body {
         @apply bg-background text-foreground;
+        /*
+         * Names, titles and links come from members: a nickname or a URL with no space in it would otherwise push its card, its column or
+         * the whole page wider than a phone. A word breaks only where it cannot fit. Tables and code keep whole words, and scroll instead.
+         */
+        overflow-wrap: anywhere;
+    }
+
+    table,
+    pre {
+        overflow-wrap: normal;
     }
 
     h1,
@@ -813,6 +823,8 @@
         @apply border border-border px-3 py-2 align-top;
         min-width: 1em;
         position: relative;
+        /* The columns of a table in a post share its width equally (table-layout: fixed), so a long word breaks inside its cell. */
+        overflow-wrap: anywhere;
     }
 
     .tiptap th,

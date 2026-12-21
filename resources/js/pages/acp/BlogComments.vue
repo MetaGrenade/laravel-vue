@@ -286,7 +286,7 @@ const hasReports = computed(() => (props.reports.data?.length ?? 0) > 0);
                 <div class="flex flex-col justify-between gap-4 md:flex-row md:items-center">
                     <div>
                         <p class="text-sm text-muted-foreground">Review and resolve reports from blog comments.</p>
-                        <h1 class="text-3xl font-bold">Blog Comment Reports</h1>
+                        <h1 class="text-2xl font-semibold tracking-tight">Blog Comment Reports</h1>
                     </div>
 
                     <Badge variant="outline" class="h-10 items-center justify-center"> {{ props.reports.meta?.total ?? 0 }} total </Badge>

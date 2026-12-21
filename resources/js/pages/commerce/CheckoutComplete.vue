@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
                     <CircleAlert v-else class="mt-1 size-8 shrink-0 text-destructive" />
 
                     <div class="space-y-1">
-                        <h1 class="text-2xl font-bold tracking-tight">
+                        <h1 class="text-2xl font-semibold tracking-tight">
                             <template v-if="state === 'paid'">Thank you for your order</template>
                             <template v-else-if="state === 'refunded'">This order was refunded</template>
                             <template v-else-if="state === 'waiting'">Confirming your payment…</template>

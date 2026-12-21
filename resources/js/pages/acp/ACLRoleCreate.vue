@@ -132,7 +132,10 @@ const handleSubmit = () => {
                                             @update:model-value="(value) => togglePermission(permission.name, value)"
                                         />
                                         <div class="grid min-w-0 grid-cols-1 gap-1">
-                                            <Label :for="`permission-${permission.id}`" class="leading-snug font-medium break-words sm:leading-none">
+                                            <Label
+                                                :for="`permission-${permission.id}`"
+                                                class="leading-snug font-medium wrap-anywhere sm:leading-none"
+                                            >
                                                 {{ permission.name }}
                                             </Label>
                                             <p class="text-xs text-muted-foreground">Guard: {{ permission.guard_name }}</p>

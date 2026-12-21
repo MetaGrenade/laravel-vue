@@ -1873,8 +1873,8 @@ const submitReply = () => {
                             </div>
                         </div>
 
-                        <!-- Right Side: Post Content -->
-                        <div class="flex-1">
+                        <!-- Right Side: Post Content (min-w-0: a code block in the post scrolls instead of widening the page) -->
+                        <div class="min-w-0 flex-1">
                             <div class="mb-4 flex items-center justify-between border-b pb-2">
                                 <div class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                                     {{ post.created_at }}

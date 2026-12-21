@@ -141,7 +141,7 @@ const requestRestore = (revisionId: number) => {
                             </Link>
                         </Button>
                         <div>
-                            <h1 class="text-3xl font-bold">Post Revision History</h1>
+                            <h1 class="text-2xl font-semibold tracking-tight">Post Revision History</h1>
                             <p class="text-sm text-muted-foreground">Thread: {{ thread.title }} · Board: {{ board.title }}</p>
                         </div>
                     </div>

@@ -438,7 +438,7 @@ const hasReports = computed(() => (props.reports.data?.length ?? 0) > 0);
         <AdminLayout>
             <div class="flex w-full flex-1 flex-col gap-6 pb-6">
                 <section class="rounded-xl border bg-card p-6 shadow-sm dark:shadow-none">
-                    <h1 class="text-2xl font-semibold">Forum moderation queue</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight">Forum moderation queue</h1>
                     <p class="mt-2 max-w-3xl text-sm text-muted-foreground">
                         Review reported threads and posts. Apply moderation actions as needed and mark reports once addressed.
                     </p>

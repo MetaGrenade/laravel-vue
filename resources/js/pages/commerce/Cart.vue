@@ -49,7 +49,7 @@ const removeItem = (itemId: number) => {
         <div class="space-y-6">
             <div>
                 <p class="text-sm text-muted-foreground uppercase">Cart</p>
-                <h1 class="text-3xl font-bold tracking-tight">Your cart</h1>
+                <h1 class="text-3xl font-semibold tracking-tight">Your cart</h1>
             </div>
 
             <Card>

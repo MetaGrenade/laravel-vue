@@ -329,7 +329,7 @@ onBeforeUnmount(() => {
                 </p>
             </section>
 
-            <section class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <section :class="['grid gap-6', props.plans.length && 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]']">
                 <div class="space-y-4">
                     <div class="grid gap-4 md:grid-cols-2">
                         <Card
@@ -391,7 +391,8 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <div>
+                <!-- No plan, nothing to pay for: the checkout form would only ask for an email and a card for nothing. -->
+                <div v-if="props.plans.length">
                     <Card class="lg:sticky lg:top-20">
                         <CardHeader>
                             <CardTitle as="h2" class="text-lg">Checkout</CardTitle>

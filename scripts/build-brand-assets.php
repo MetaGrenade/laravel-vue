@@ -29,6 +29,9 @@ const SOLID = 0.9;
 /** The empty space around the mark in an icon, as a share of the mark's larger side. */
 const MARK_MARGIN = 0.12;
 
+/** The widths of the smaller wordmark copies the site serves (the full 1024 x 341 one is kept for the README). */
+const LOGO_WIDTHS = [200, 400, 600];
+
 /** What is left of a pixel that is not there: fully transparent, in the form GD keeps it (alpha 127 is transparent, 0 opaque). */
 const NOTHING = 0x7F000000;
 
@@ -188,6 +191,12 @@ $dark = load(ROOT.'/resources/brand/logo-dark.webp');
 echo "Writing\n";
 foreach (['light' => $light, 'dark' => $dark] as $name => $drawing) {
     save("brand/logo-{$name}.png", draw($drawing, [0, 0, $drawing['width'], $drawing['height']], 1024, 341));
+
+    // The site shows the wordmark 96 to 192 pixels wide (AppLogo.vue), so it gets copies at about that width and at two and three
+    // times it for sharper screens, and the browser picks one from the srcset. The 1024-pixel file stays for the README.
+    foreach (LOGO_WIDTHS as $width) {
+        save("brand/logo-{$name}-{$width}.png", draw($drawing, [0, 0, $drawing['width'], $drawing['height']], $width, (int) round($width * 341 / 1024)));
+    }
 }
 
 // The mark: a square around the M and the gem, with some space around it.

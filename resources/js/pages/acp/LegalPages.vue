@@ -63,7 +63,7 @@ const save = () => {
         <AdminLayout>
             <form class="flex h-full flex-1 flex-col gap-4 rounded-xl pb-4" @submit.prevent="save">
                 <div class="rounded-xl border bg-card p-4 shadow-sm dark:shadow-none">
-                    <h1 class="text-lg font-semibold">{{ t('legal.admin.title') }}</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight">{{ t('legal.admin.title') }}</h1>
                     <p class="mt-1 text-sm text-muted-foreground">{{ t('legal.admin.description') }}</p>
                     <p class="mt-2 text-xs text-muted-foreground">{{ t('legal.admin.hint') }}</p>
                 </div>
