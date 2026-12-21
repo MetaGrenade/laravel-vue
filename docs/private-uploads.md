@@ -15,9 +15,28 @@ A file a person uploads that is not a picture the site shows stays on a private 
 
 The stored name is generated. The name the person chose is used only when the file is downloaded.
 
+## What is in a data export
+
+**Settings → Privacy → Download my data** makes a zip with `export.json` (everything listed here, as typed) and `export.csv` (a row for each thing, with a short summary).
+
+| Part of `export.json` | What is in it |
+|---|---|
+| `user`, `profile` | Nickname, email address, time zone and language; picture, bio, forum signature and social links |
+| `linked_accounts` | Each provider they sign in with: who they are there, and the name, address and picture it gave |
+| `addresses` | The address book |
+| `orders` | The orders their account can see, with the lines, totals, the name, email and addresses each was placed with, the shipment and the game account. A guest's order is not tied to an account, even with the same address. Staff notes and the order's history are not in it, and neither are licence keys (they are on the order page) |
+| `blog_comments`, `forum_threads`, `forum_posts` | Comments, the titles of the threads they started, and replies, those held for review or removed too |
+| `direct_messages` | The messages they sent, and to whom. Not the ones sent to them |
+| `support_tickets`, `support_messages` | Their tickets with the first message and rating, and what was written afterwards on both sides, with the names of attached files. Which member of staff answered is not said |
+| `wishlist`, `product_reviews` | The wishlist and their reviews |
+| `api_keys`, `usage` | Keys (never the secret) and what was used of each metered thing by day |
+| `moderation` | Warnings and bans, as the member was told them |
+
+**Not in it yet:** the files they attached (the forum's and a ticket's), follows, ignores, subscriptions, votes, reactions, reports they made, badges and reputation, notification settings, payments, refunds, subscriptions and entitlements, gift card use, sessions, notifications, what they have read or viewed, and, for staff, the posts, polls and revisions they wrote as authors. A member who asks for these is answered by hand. `DataExportCoversMemberTablesTest` names every table that keeps something against a member and says whether it is in the export, so a new one is decided on when it is added.
+
 ## Data export files
 
-The zip of a member's data export holds everything the site keeps about them, and the member is told the link works for 30 minutes (`DataExport::DOWNLOAD_TTL_MINUTES`). **The file is deleted when those 30 minutes are over.** The scheduler queues `PruneDataExports` every 15 minutes (`bootstrap/app.php`) and a worker runs it ([the queue](redis.md#the-queue)), so a file is gone within 45 minutes of the export being ready. The row stays, with no file, as the record that the member asked.
+The zip of a member's data export holds what [the list above](#what-is-in-a-data-export) says, and the member is told the link works for 30 minutes (`DataExport::DOWNLOAD_TTL_MINUTES`). **The file is deleted when those 30 minutes are over.** The scheduler queues `PruneDataExports` every 15 minutes (`bootstrap/app.php`) and a worker runs it ([the queue](redis.md#the-queue)), so a file is gone within 45 minutes of the export being ready. The row stays, with no file, as the record that the member asked.
 
 The job makes two passes over `exports/` on the `local` disk:
 
