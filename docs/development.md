@@ -120,6 +120,38 @@ Then point `.env` at them. Unless `DB_DATABASE` and `DB_PASSWORD` are set in `.e
 
 Checking your work (`vendor/bin/pint`, `composer analyse`, `php artisan test`, `npm run lint:check`, `npm run types:check`, `npm run format:check` and the rest) is in [CONTRIBUTING.md](../CONTRIBUTING.md#checks). Tests use an in-memory SQLite database whatever `.env` says, so they never touch your data.
 
+## Front-end unit tests
+
+The code in `resources/js` that decides something on its own, in the browser, is tested with [Vitest](https://vitest.dev/): the helpers in `resources/js/lib` (prices, sizes, times typed into a form, errors under a list, translations, the notification bell, the Discord API calls), the composables (pagination, the confirm dialog, roles and permissions, the theme) and a few components with rules of their own (a Switch bound with `v-model`, the star rating, a price with its saving). No PHP test reaches any of it: a wrong page count, a time read in the wrong zone or a switch that changes nothing passes the whole PHP suite.
+
+```powershell
+npm run test:unit            # once
+npx vitest                   # again on every change
+npm run test:unit:coverage   # with coverage, into coverage/js (open coverage/js/index.html)
+```
+
+The tests are in `tests/js`, one folder per kind (`lib`, `composables`, `components`), and the setup is `vitest.config.ts`, apart from `vite.config.ts` (whose Laravel plugin downloads fonts and writes `public/hot`). They run in [happy-dom](https://github.com/capricorn86/happy-dom), and components are mounted with [Vue Test Utils](https://test-utils.vuejs.org/). A few things to know when writing one:
+
+- **The clock is Denver's** (`TZ=America/Denver`, set in `vitest.config.ts`): not UTC, and with summer time, so a time read in the wrong zone fails. `lib/localTime.ts` has a test for the hour that happens twice when the clocks go back: a `datetime-local` box cannot say which of the two it means, and the browser takes the first.
+- **Inertia is mocked, not started.** A composable that reads the shared props gets a reactive `page` from `vi.mock('@inertiajs/vue3', () => ({ usePage: () => page }))` (`tests/js/composables/pageProps.test.ts`), and `router.on` is caught the same way (`tests/js/lib/flashToast.test.ts`). `route()` (Ziggy) is not there, so a component that calls it needs a stub.
+- **Module state is shared between the tests of a file.** `useAppearance` keeps the theme in the module, so its tests load a fresh copy with `vi.resetModules()` and a dynamic `import()`.
+- Test what the code decides, not the markup: the page designs change, and a test that checks classes or snapshots fails for a change that broke nothing.
+
+Vitest is not the browser suites: [the smoke tests](e2e-tests.md) and [the accessibility checks](accessibility.md) run the whole site in Chromium. A rule that only shows in a real browser (focus, a click on a visually hidden radio) belongs there.
+
+## Coverage
+
+Both halves report how much of their code the tests run, as a report and not a gate: no figure fails a job.
+
+| | Measured by | In CI | Kept as |
+| --- | --- | --- | --- |
+| PHP (`app/`) | PCOV, in the SQLite job (`ci`) of the `tests` workflow; no other job turns a driver on, as it slows every test | The summary of the run | Artefact `php-coverage` (HTML and Clover), two weeks |
+| Front end (`resources/js`, without `types/` and the copied-in `components/ui`) | V8, in the `vitest` job | The summary of the run | Artefact `js-coverage` (HTML and JSON), two weeks |
+
+Locally, `npm run test:unit:coverage` writes `coverage/js`. PHP coverage needs PCOV or Xdebug, which Herd's PHP does not have; with one installed, `php -d pcov.directory=app vendor/bin/phpunit --coverage-html=coverage/php/html` writes the report. Call PHPUnit itself: `php artisan test` starts it in a process of its own, which does not get the `-d`. `coverage/` is not committed.
+
+The figures when this started (20 December 2026): the front end **2.4% of lines** overall (399 of 16,932), because the 137 pages and most components are not unit tested and are left to the browser suites; `composables/` 91% and `lib/` 76% of lines (what is left there is `echo.ts`, `ziggy.ts`, `stripeAppearance.ts` and `dayjs.ts`, which set up a library more than they decide anything). The PHP figure comes from the first run of the `ci` job with PCOV. [`tests/Unit/CoverageWorkflowTest.php`](../tests/Unit/CoverageWorkflowTest.php) fails when a job stops keeping its report, a second job turns a driver on, or a threshold is added.
+
 ## Outside services in a test run
 
 A test run reads `.env`, and yours may hold the keys of real services. `phpunit.xml` sets each of those to nothing, or to a made-up value, with `force="true"`, so neither `.env` nor your shell can change it: Pusher and Ably, Stripe, Discord (the bot, its webhooks and its channels), Tebex, Meilisearch, the mail server, Slack and Papertrail logging, and S3. Broadcasting and logs go to `storage/logs`, mail to the array driver and uploads to the local disk. On top of that, `Tests\TestCase` refuses a request of Laravel's HTTP client that a test has not faked: it is an error, and nothing is sent. The clients of Pusher, Stripe and Meilisearch are their own, and for them the blank settings are what counts.
