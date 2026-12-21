@@ -194,8 +194,9 @@ const formatDateTime = (value?: string | null) => {
                     </Alert>
 
                     <p class="text-sm text-muted-foreground">
-                        We bundle your profile, forum posts, support interactions, and other contributions into a downloadable archive. Exports are
-                        available for 30 minutes once ready and can only be accessed through a signed download link.
+                        We bundle your profile, what you have written (comments, forum posts, messages you sent and support tickets), your orders and
+                        saved addresses, and your linked sign-in accounts into a downloadable archive. Exports are available for 30 minutes once ready
+                        and can only be accessed through a signed download link.
                     </p>
 
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
