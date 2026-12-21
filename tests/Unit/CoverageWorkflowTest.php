@@ -94,7 +94,14 @@ class CoverageWorkflowTest extends TestCase
         $command = (string) $run['run'];
 
         // `artisan test` starts PHPUnit in a process of its own, which would not get the -d.
-        $this->assertStringContainsString('php -d pcov.directory=app vendor/bin/phpunit', $command);
+        $this->assertStringContainsString('php -d pcov.directory=app vendor/bin/phpunit --configuration=phpunit.coverage.xml', $command);
+
+        // With coverage the suite needs more than phpunit.xml allows, and phpunit.xml's ini beats a -d: the run reads a copy that allows more.
+        $limit = '<ini name="memory_limit" value="512M"/>';
+        $raised = '<ini name="memory_limit" value="2G"/>';
+        $this->assertStringContainsString($limit, (string) file_get_contents(base_path('phpunit.xml')), 'The copy for coverage replaces this exact line.');
+        $this->assertStringContainsString("sed 's#{$limit}#{$raised}#' phpunit.xml > phpunit.coverage.xml", $command);
+        $this->assertStringContainsString("grep -q '{$raised}' phpunit.coverage.xml", $command, 'A replacement that matched nothing must fail the job.');
         $this->assertStringContainsString('--coverage-text=coverage/php/summary.txt', $command);
         $this->assertStringNotContainsString('--min', $command, 'Coverage is a report: no figure fails the job.');
 

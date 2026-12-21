@@ -31,3 +31,4 @@ yarn-error.log
 /test-results
 /blob-report
 /coverage
+/phpunit.coverage.xml

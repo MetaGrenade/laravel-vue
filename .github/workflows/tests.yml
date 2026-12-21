@@ -35,12 +35,16 @@ jobs:
         with:
           coverage: pcov
 
+      # Coverage keeps what every test ran until the end, and the 512 MB that phpunit.xml allows ran out at 89% of the suite (the first
+      # run). phpunit.xml sets it with ini_set, which beats a -d, so this run reads a copy of it that allows 2 GB.
       - name: Run tests (SQLite) with coverage
-        run: >
-          php -d pcov.directory=app vendor/bin/phpunit
-          --coverage-clover=coverage/php/clover.xml
-          --coverage-html=coverage/php/html
-          --coverage-text=coverage/php/summary.txt --only-summary-for-coverage-text
+        run: |
+          sed 's#<ini name="memory_limit" value="512M"/>#<ini name="memory_limit" value="2G"/>#' phpunit.xml > phpunit.coverage.xml
+          grep -q '<ini name="memory_limit" value="2G"/>' phpunit.coverage.xml
+          php -d pcov.directory=app vendor/bin/phpunit --configuration=phpunit.coverage.xml \
+            --coverage-clover=coverage/php/clover.xml \
+            --coverage-html=coverage/php/html \
+            --coverage-text=coverage/php/summary.txt --only-summary-for-coverage-text
 
       - name: Write the coverage figures into the summary of the run
         if: always()
