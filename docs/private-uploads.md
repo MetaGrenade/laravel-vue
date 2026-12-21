@@ -23,16 +23,26 @@ The stored name is generated. The name the person chose is used only when the fi
 |---|---|
 | `user`, `profile` | Nickname, email address, time zone and language; picture, bio, forum signature and social links |
 | `linked_accounts` | Each provider they sign in with: who they are there, and the name, address and picture it gave |
+| `sessions` | The browsers signed in now: address, browser and when last used. Never the session's id or what it holds. Only the `database` session driver keeps these where they can be read |
+| `notification_settings`, `discord_notifications` | What they chose to be told about, and how (Discord only with the Discord companion installed) |
 | `addresses` | The address book |
-| `orders` | The orders their account can see, with the lines, totals, the name, email and addresses each was placed with, the shipment and the game account. A guest's order is not tied to an account, even with the same address. Staff notes and the order's history are not in it, and neither are licence keys (they are on the order page) |
-| `blog_comments`, `forum_threads`, `forum_posts` | Comments, the titles of the threads they started, and replies, those held for review or removed too |
+| `orders` | The orders their account can see, with the lines, totals, the name, email and addresses each was placed with, the shipment, the game account, each payment (provider, reference, status, amount) and each refund (amount, status, whether to a gift card). A guest's order is not tied to an account, even with the same address. Staff notes, the order's history, why a refund was given and who gave it, what the provider sent and the link to pay are not in it, and neither are licence keys (they are on the order page) |
+| `shop_subscriptions`, `entitlements` | Packages that renew, and what the account has been given and until when. Not what the provider sent, or why staff took something back |
+| `subscriptions`, `invoices` | The site's own plans (Stripe) and their invoices, amounts in the smallest unit of the currency |
+| `blog_posts`, `polls` | For staff: the articles and polls they wrote. Never an article's preview link |
+| `blog_comments`, `forum_threads`, `forum_posts` | Comments, the titles of the threads they started, and replies, those held for review or removed too. Each reply has its earlier versions and the name, type and size of each file attached to it (the files open from the post; where they are kept is not said) |
+| `blog_subscriptions`, `thread_subscriptions`, `follows`, `ignored_members` | The articles and threads they follow, and the members they follow and ignore. Not who follows or ignores them |
+| `blog_views`, `thread_reads` | Which articles they read and how often, and how far they have read in each thread |
+| `reactions`, `poll_votes`, `faq_feedback` | Their reactions to comments, their votes and their answers to "was this helpful?" |
+| `reports` | What they reported (by its id), why, and where the report stands. Not which moderator looked at it |
 | `direct_messages` | The messages they sent, and to whom. Not the ones sent to them |
 | `support_tickets`, `support_messages` | Their tickets with the first message and rating, and what was written afterwards on both sides, with the names of attached files. Which member of staff answered is not said |
 | `wishlist`, `product_reviews` | The wishlist and their reviews |
+| `badges`, `reputation` | Badges earned, and points given or taken and for what. Not who gave them |
 | `api_keys`, `usage` | Keys (never the secret) and what was used of each metered thing by day |
 | `moderation` | Warnings and bans, as the member was told them |
 
-**Not in it yet:** the files they attached (the forum's and a ticket's), follows, ignores, subscriptions, votes, reactions, reports they made, badges and reputation, notification settings, payments, refunds, subscriptions and entitlements, gift card use, sessions, notifications, what they have read or viewed, and, for staff, the posts, polls and revisions they wrote as authors. A member who asks for these is answered by hand. `DataExportCoversMemberTablesTest` names every table that keeps something against a member and says whether it is in the export, so a new one is decided on when it is added.
+**Left out on purpose:** messages and notifications sent to them (somebody else's words; they are on the site), earlier versions of an article (often another author's), the gift card ledger (its user is the member of staff who changed a card; paying with one is on the order), and the attached files themselves (an export of every file could be any size; each opens from its post or ticket). `DataExportCoversMemberTablesTest` names every table that keeps something against a member and says whether it is in the export or why not, so a new one is decided on when it is added.
 
 ## Data export files
 

@@ -93,7 +93,7 @@ class DataExportCsvTest extends TestCase
 
     private function comment(User $user, string $body): BlogComment
     {
-        $blog = Blog::factory()->for($user)->create();
+        $blog = Blog::factory()->create();
 
         return BlogComment::factory()->for($blog)->for($user)->create(['body' => $body]);
     }

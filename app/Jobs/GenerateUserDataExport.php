@@ -3,15 +3,37 @@
 namespace App\Jobs;
 
 use App\Models\Address;
+use App\Models\Blog;
+use App\Models\BlogCommentReaction;
+use App\Models\BlogCommentReport;
+use App\Models\BlogView;
 use App\Models\DataExport;
 use App\Models\DirectMessage;
+use App\Models\FaqFeedback;
+use App\Models\ForumAttachment;
+use App\Models\ForumIgnore;
 use App\Models\ForumPost;
+use App\Models\ForumPostReport;
+use App\Models\ForumPostRevision;
+use App\Models\ForumThreadRead;
+use App\Models\ForumThreadReport;
+use App\Models\ForumThreadSubscription;
+use App\Models\MemberFollow;
 use App\Models\ModerationAction;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Payment;
+use App\Models\Poll;
+use App\Models\PollVote;
+use App\Models\ProviderSubscription;
+use App\Models\Refund;
+use App\Models\ReputationEvent;
+use App\Models\SubscriptionPlan;
 use App\Models\SupportTicketMessage;
 use App\Models\UsageEvent;
 use App\Models\User;
+use App\Models\UserEntitlement;
+use App\Models\UserNotificationSetting;
 use App\Notifications\UserDataExportReady;
 use App\Support\Csv\CsvCell;
 use App\Support\Csv\CsvRow;
@@ -28,15 +50,19 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Laravel\Cashier\Subscription;
 use RuntimeException;
 use Throwable;
 use ZipArchive;
 
 /**
  * What a member typed and what they gave the site, as a zip they download: `export.json` (all of it, as typed) and `export.csv` (one row a thing, with
- * a short summary, to read in a spreadsheet). What it does not hold yet is named in `DataExportCoversMemberTablesTest` and docs/private-uploads.md.
+ * a short summary, to read in a spreadsheet). What is left out of it, and why, is named in `DataExportCoversMemberTablesTest` and docs/private-uploads.md.
  *
  * Nothing is held whole. A member who has posted for years has tens of thousands of posts, and the export used to read them all into models, copy them
  * into arrays, encode the lot as one string and hand a copy of that to the zip; at 50,000 posts that did not fit in the 256 MB a worker is given, and
@@ -208,16 +234,37 @@ class GenerateUserDataExport implements ShouldQueue
             'social_links' => $user->social_links,
         ]);
         $document->list('linked_accounts', $this->linkedAccounts($user, $csv));
+        $document->list('sessions', $this->sessions($user, $csv));
+        $document->list('notification_settings', $this->notificationSettings($user, $csv));
+        $document->list('discord_notifications', $this->discordNotifications($user, $csv));
         $document->list('addresses', $this->addresses($user, $csv));
         $document->list('orders', $this->orders($user, $csv));
+        $document->list('shop_subscriptions', $this->shopSubscriptions($user, $csv));
+        $document->list('entitlements', $this->entitlements($user, $csv));
+        $document->list('subscriptions', $this->subscriptions($user, $csv));
+        $document->list('invoices', $this->invoices($user, $csv));
+        $document->list('blog_posts', $this->blogPosts($user, $csv));
         $document->list('blog_comments', $this->blogComments($user, $csv));
+        $document->list('blog_subscriptions', $this->blogSubscriptions($user, $csv));
+        $document->list('blog_views', $this->blogViews($user, $csv));
+        $document->list('reactions', $this->reactions($user, $csv));
         $document->list('forum_threads', $this->forumThreads($user, $csv));
         $document->list('forum_posts', $this->forumPosts($user, $csv));
+        $document->list('thread_subscriptions', $this->threadSubscriptions($user, $csv));
+        $document->list('thread_reads', $this->threadReads($user, $csv));
+        $document->list('polls', $this->polls($user, $csv));
+        $document->list('poll_votes', $this->pollVotes($user, $csv));
+        $document->list('follows', $this->follows($user, $csv));
+        $document->list('ignored_members', $this->ignoredMembers($user, $csv));
+        $document->list('reports', $this->reports($user, $csv));
         $document->list('direct_messages', $this->directMessages($user, $csv));
         $document->list('support_tickets', $this->supportTickets($user, $csv));
         $document->list('support_messages', $this->supportMessages($user, $csv));
+        $document->list('faq_feedback', $this->faqFeedback($user, $csv));
         $document->list('wishlist', $this->wishlist($user, $csv));
         $document->list('product_reviews', $this->productReviews($user, $csv));
+        $document->list('badges', $this->badges($user, $csv));
+        $document->list('reputation', $this->reputation($user, $csv));
         $document->list('api_keys', $this->apiKeys($user, $csv));
         $document->list('usage', $this->usage($user, $csv));
         $document->list('moderation', $this->moderation($user, $csv));
@@ -253,6 +300,108 @@ class GenerateUserDataExport implements ShouldQueue
     }
 
     /**
+     * The browsers the account is signed in on, as the security settings show them: the address, the browser and when it was last used. Never the
+     * session's id (it is what the browser's cookie holds) or what is kept in it. Only the `database` session driver keeps them where they can be read.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function sessions(User $user, $csv): Generator
+    {
+        $table = (string) config('session.table', 'sessions');
+
+        if (! Schema::hasTable($table)) {
+            return;
+        }
+
+        $rows = DB::table($table)
+            ->where('user_id', $user->id)
+            ->select('ip_address', 'user_agent', 'last_activity')
+            ->orderBy('last_activity')
+            ->cursor();
+
+        $number = 0;
+
+        foreach ($rows as $row) {
+            $number++;
+            $lastActive = Carbon::createFromTimestamp((int) $row->last_activity)->toIso8601String();
+
+            $item = [
+                'ip_address' => $row->ip_address,
+                'browser' => $row->user_agent,
+                'last_active_at' => $lastActive,
+            ];
+
+            $this->csvRow($csv, 'session', $number, Str::limit(($row->ip_address ?? '').' '.($row->user_agent ?? ''), 120), $lastActive, $lastActive);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * What the member chose to be told about each kind of news, and how.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function notificationSettings(User $user, $csv): Generator
+    {
+        foreach ($this->inOrder(fn () => $user->notificationSettings(), ['category']) as $setting) {
+            /** @var UserNotificationSetting $setting */
+            $item = [
+                'id' => $setting->id,
+                'category' => $setting->category,
+                'email' => (bool) $setting->channel_mail,
+                'push' => (bool) $setting->channel_push,
+                'on_the_site' => (bool) $setting->channel_database,
+                'team_notifications' => (bool) $setting->team_notifications,
+                'daily_digest' => (bool) $setting->daily_digest,
+                'created_at' => $setting->created_at?->toIso8601String(),
+                'updated_at' => $setting->updated_at?->toIso8601String(),
+            ];
+
+            $this->csvRow($csv, 'notification_setting', $item['id'], (string) $item['category'], $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * Which news the member chose to be sent on Discord. The table is the Discord companion's, and a site without it has none.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function discordNotifications(User $user, $csv): Generator
+    {
+        if (! Schema::hasTable('discord_notification_preferences')) {
+            return;
+        }
+
+        // A row a kind of news, so a handful.
+        $rows = DB::table('discord_notification_preferences')
+            ->where('user_id', $user->id)
+            ->select('id', 'category', 'enabled', 'created_at', 'updated_at')
+            ->orderBy('category')
+            ->orderBy('id')
+            ->cursor();
+
+        foreach ($rows as $row) {
+            $item = [
+                'id' => (int) $row->id,
+                'category' => $row->category,
+                'enabled' => (bool) $row->enabled,
+                'created_at' => $this->time($row->created_at),
+                'updated_at' => $this->time($row->updated_at),
+            ];
+
+            $this->csvRow($csv, 'discord_notification', $item['id'], $item['category'].': '.($item['enabled'] ? 'on' : 'off'), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
      * @param  resource  $csv
      * @return Generator<int, array<string, mixed>>
      */
@@ -277,8 +426,9 @@ class GenerateUserDataExport implements ShouldQueue
     }
 
     /**
-     * The orders that are theirs, as their order pages show them, and the name, email and addresses each was placed with. An order placed as a guest is
-     * not tied to the account, even with the same email address. What staff wrote about an order is theirs to keep.
+     * The orders that are theirs, as their order pages show them, and the name, email and addresses each was placed with, with the payments made for
+     * each and the refunds. An order placed as a guest is not tied to the account, even with the same email address. What staff wrote about an order
+     * is theirs to keep: a refund's reason and note, and who gave it. What the provider sent about a payment, and the link to pay, are left out too.
      *
      * @param  resource  $csv
      * @return Generator<int, array<string, mixed>>
@@ -290,13 +440,14 @@ class GenerateUserDataExport implements ShouldQueue
             ['created_at'],
             fn ($query) => $query->with([
                 'items' => fn ($items) => $items->orderBy('id'),
-                // Tebex says which game account bought; it is kept on the payment.
-                'payments' => fn ($payments) => $payments->where('provider', 'tebex')->orderBy('id'),
+                'payments' => fn ($payments) => $payments->orderBy('id'),
+                'refunds' => fn ($refunds) => $refunds->orderBy('id'),
             ]),
         );
 
         foreach ($orders as $order) {
-            $buyer = $order->payments->last()?->raw['buyer'] ?? null;
+            // Tebex says which game account bought; it is kept on the payment.
+            $buyer = $order->payments->where('provider', 'tebex')->last()?->raw['buyer'] ?? null;
 
             $item = [
                 'id' => $order->id,
@@ -327,10 +478,201 @@ class GenerateUserDataExport implements ShouldQueue
                 'created_at' => $order->created_at?->toIso8601String(),
                 'updated_at' => $order->updated_at?->toIso8601String(),
                 'items' => $order->items->map(fn (OrderItem $line): array => $line->only(['description', 'quantity', 'unit_price', 'subtotal']))->all(),
+                'payments' => $order->payments->map(fn (Payment $payment): array => [
+                    'provider' => $payment->provider,
+                    'reference' => $payment->provider_reference,
+                    'status' => $payment->status->value,
+                    'amount' => $payment->amount,
+                    'currency' => $payment->currency,
+                    'paid_at' => $payment->paid_at?->toIso8601String(),
+                    'created_at' => $payment->created_at?->toIso8601String(),
+                ])->values()->all(),
+                'refunds' => $order->refunds->map(fn (Refund $refund): array => [
+                    'status' => $refund->status->value,
+                    'amount' => $refund->amount,
+                    'currency' => $refund->currency,
+                    'to_gift_card' => $refund->gift_card_id !== null,
+                    'processed_at' => $refund->processed_at?->toIso8601String(),
+                    'created_at' => $refund->created_at?->toIso8601String(),
+                ])->values()->all(),
             ];
 
             $summary = $item['number'].': '.$item['grand_total'].' '.$item['currency'];
             $this->csvRow($csv, 'order', $item['id'], $summary, $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * Packages bought to renew (Tebex's subscriptions), as the member's subscriptions page shows them. Not what the provider sent, or why one ended.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function shopSubscriptions(User $user, $csv): Generator
+    {
+        foreach ($this->inOrder(fn () => ProviderSubscription::query()->visibleTo($user), ['created_at']) as $subscription) {
+            $item = [
+                'id' => $subscription->id,
+                'provider' => $subscription->provider,
+                'reference' => $subscription->reference,
+                'order_id' => $subscription->order_id,
+                'package' => $subscription->package_name,
+                'status' => $subscription->status->value,
+                'amount' => $subscription->amount,
+                'currency' => $subscription->currency,
+                'renewals' => $subscription->renewals_count,
+                'started_at' => $subscription->started_at?->toIso8601String(),
+                'last_payment_at' => $subscription->last_payment_at?->toIso8601String(),
+                'next_payment_at' => $subscription->next_payment_at?->toIso8601String(),
+                'cancellation_requested_at' => $subscription->cancellation_requested_at?->toIso8601String(),
+                'cancelled_at' => $subscription->cancelled_at?->toIso8601String(),
+                'ended_at' => $subscription->ended_at?->toIso8601String(),
+                'created_at' => $subscription->created_at?->toIso8601String(),
+                'updated_at' => $subscription->updated_at?->toIso8601String(),
+            ];
+
+            $summary = ($item['package'] ?? $item['reference']).': '.$item['status'];
+            $this->csvRow($csv, 'shop_subscription', $item['id'], Str::limit($summary, 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * What the member's account has been given (by an order, a plan or staff), and until when. Why one was taken back is what staff wrote.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function entitlements(User $user, $csv): Generator
+    {
+        $granted = $this->inOrder(
+            fn () => UserEntitlement::query()->visibleTo($user),
+            ['created_at'],
+            fn ($query) => $query->with('entitlement:id,key,label'),
+        );
+
+        foreach ($granted as $grant) {
+            $item = [
+                'id' => $grant->id,
+                'entitlement' => $grant->entitlement?->label,
+                'key' => $grant->entitlement?->key,
+                'source' => $grant->source,
+                'order_id' => $grant->order_id,
+                'value' => $grant->value,
+                'expires_at' => $grant->expires_at?->toIso8601String(),
+                'revoked_at' => $grant->revoked_at?->toIso8601String(),
+                'created_at' => $grant->created_at?->toIso8601String(),
+                'updated_at' => $grant->updated_at?->toIso8601String(),
+            ];
+
+            $this->csvRow($csv, 'entitlement', $item['id'], Str::limit((string) ($item['entitlement'] ?? $item['key']), 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The site's own plans the member has subscribed to through Stripe (Cashier's table).
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function subscriptions(User $user, $csv): Generator
+    {
+        // A site has a handful of plans; their names are read once.
+        $plans = SubscriptionPlan::query()->whereNotNull('stripe_price_id')->pluck('name', 'stripe_price_id');
+
+        // Not Cashier's relation, which puts the newest first (the export goes oldest first, as every list does) and does not say what it holds.
+        foreach ($this->inOrder(fn () => Subscription::query()->where('user_id', $user->id), ['created_at']) as $subscription) {
+            $item = [
+                'id' => $subscription->id,
+                'type' => $subscription->type,
+                'plan' => $plans->get((string) $subscription->stripe_price),
+                'status' => $subscription->stripe_status,
+                'quantity' => $subscription->quantity,
+                'trial_ends_at' => $subscription->trial_ends_at?->toIso8601String(),
+                'ends_at' => $subscription->ends_at?->toIso8601String(),
+                'created_at' => $subscription->created_at?->toIso8601String(),
+                'updated_at' => $subscription->updated_at?->toIso8601String(),
+            ];
+
+            $summary = ($item['plan'] ?? $item['type']).': '.$item['status'];
+            $this->csvRow($csv, 'subscription', $item['id'], Str::limit($summary, 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The invoices for those plans. Amounts are in the currency's smallest unit, as Stripe gives them. Not what Stripe sent about each.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function invoices(User $user, $csv): Generator
+    {
+        $invoices = $this->inOrder(
+            fn () => $user->billingInvoices(),
+            ['created_at'],
+            fn ($query) => $query->with('plan:id,name'),
+        );
+
+        foreach ($invoices as $invoice) {
+            $item = [
+                'id' => $invoice->id,
+                'reference' => $invoice->stripe_id,
+                'plan' => $invoice->plan?->name,
+                'status' => $invoice->status,
+                'currency' => $invoice->currency,
+                'subtotal' => $invoice->subtotal,
+                'tax' => $invoice->tax,
+                'total' => $invoice->total,
+                'due_at' => $invoice->due_at?->toIso8601String(),
+                'paid_at' => $invoice->paid_at?->toIso8601String(),
+                'created_at' => $invoice->created_at?->toIso8601String(),
+                'updated_at' => $invoice->updated_at?->toIso8601String(),
+            ];
+
+            $summary = $item['reference'].': '.$item['total'].' '.$item['currency'].' '.$item['status'];
+            $this->csvRow($csv, 'invoice', $item['id'], Str::limit($summary, 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The articles the member wrote, for a member of staff: what they wrote is theirs, as a member's posts are. Never the preview link's token.
+     * Earlier versions of an article are left out: an editor's revisions are often of somebody else's article.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function blogPosts(User $user, $csv): Generator
+    {
+        $posts = $this->inOrder(
+            fn () => Blog::query()->where('user_id', $user->id),
+            ['created_at'],
+            fn ($query) => $query->select('id', 'title', 'slug', 'excerpt', 'body', 'status', 'published_at', 'scheduled_for', 'created_at', 'updated_at'),
+        );
+
+        foreach ($posts as $post) {
+            $item = [
+                'id' => $post->id,
+                'title' => $post->title,
+                'slug' => $post->slug,
+                'excerpt' => $post->excerpt,
+                'body' => $post->body,
+                'status' => $post->status,
+                'published_at' => $post->published_at?->toIso8601String(),
+                'scheduled_for' => $post->scheduled_for?->toIso8601String(),
+                'created_at' => $post->created_at?->toIso8601String(),
+                'updated_at' => $post->updated_at?->toIso8601String(),
+            ];
+
+            $this->csvRow($csv, 'blog_post', $item['id'], Str::limit((string) $item['title'], 120), $item['created_at'], $item['updated_at']);
 
             yield $item;
         }
@@ -358,6 +700,91 @@ class GenerateUserDataExport implements ShouldQueue
             ];
 
             $this->csvRow($csv, 'blog_comment', $item['id'], Str::limit((string) $item['body'], 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The articles whose new comments the member asked to be told of. A pivot without a model, and a row an article, so one read.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function blogSubscriptions(User $user, $csv): Generator
+    {
+        $rows = DB::table('blog_comment_subscriptions')
+            ->leftJoin('blogs', 'blogs.id', '=', 'blog_comment_subscriptions.blog_id')
+            ->where('blog_comment_subscriptions.user_id', $user->id)
+            ->select('blog_comment_subscriptions.id', 'blog_comment_subscriptions.blog_id', 'blogs.title', 'blog_comment_subscriptions.created_at', 'blog_comment_subscriptions.updated_at')
+            ->orderBy('blog_comment_subscriptions.created_at')
+            ->orderBy('blog_comment_subscriptions.id')
+            ->cursor();
+
+        foreach ($rows as $row) {
+            $item = [
+                'id' => (int) $row->id,
+                'blog_id' => (int) $row->blog_id,
+                'blog' => $row->title,
+                'created_at' => $this->time($row->created_at),
+                'updated_at' => $this->time($row->updated_at),
+            ];
+
+            $this->csvRow($csv, 'blog_subscription', $item['id'], Str::limit((string) $item['blog'], 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * Which articles the member read, how often and when last, as the site counts it.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function blogViews(User $user, $csv): Generator
+    {
+        $views = $this->inOrder(
+            fn () => BlogView::query()->where('user_id', $user->id),
+            ['created_at'],
+            fn ($query) => $query->with('blog:id,title'),
+        );
+
+        foreach ($views as $view) {
+            $item = [
+                'id' => $view->id,
+                'blog_id' => $view->blog_id,
+                'blog' => $view->blog?->title,
+                'views' => $view->view_count,
+                'last_viewed_at' => $view->last_viewed_at?->toIso8601String(),
+                'created_at' => $view->created_at?->toIso8601String(),
+                'updated_at' => $view->updated_at?->toIso8601String(),
+            ];
+
+            $this->csvRow($csv, 'blog_view', $item['id'], Str::limit($item['views'].'x '.($item['blog'] ?? ''), 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The reactions the member gave to comments: which comment, and which reaction.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function reactions(User $user, $csv): Generator
+    {
+        foreach ($this->inOrder(fn () => BlogCommentReaction::query()->where('user_id', $user->id), ['created_at']) as $reaction) {
+            $item = [
+                'id' => $reaction->id,
+                'blog_comment_id' => $reaction->blog_comment_id,
+                'reaction' => $reaction->reaction,
+                'created_at' => $reaction->created_at?->toIso8601String(),
+                'updated_at' => $reaction->updated_at?->toIso8601String(),
+            ];
+
+            $this->csvRow($csv, 'reaction', $item['id'], Str::limit($item['reaction'].' on comment '.$item['blog_comment_id'], 120), $item['created_at'], $item['updated_at']);
 
             yield $item;
         }
@@ -393,7 +820,9 @@ class GenerateUserDataExport implements ShouldQueue
     }
 
     /**
-     * Every post the site still keeps, the ones nobody else can see too: held for review, or removed (by the member or by staff).
+     * Every post the site still keeps, the ones nobody else can see too: held for review, or removed (by the member or by staff). With each, the
+     * files attached to it (their names, types and sizes: the files open from the post) and its earlier versions, which are the member's words too.
+     * Who edited a post is not said, and the earlier versions of somebody else's post a moderator edited are that member's.
      *
      * @param  resource  $csv
      * @return Generator<int, array<string, mixed>>
@@ -403,7 +832,10 @@ class GenerateUserDataExport implements ShouldQueue
         $posts = $this->inOrder(
             fn () => $user->forumPosts()->withTrashed()->withoutGlobalScope(ForumPost::VISIBLE),
             ['created_at'],
-            fn ($query) => $query->select('id', 'forum_thread_id', 'body', 'held_at', 'deleted_at', 'created_at', 'updated_at'),
+            fn ($query) => $query->select('id', 'forum_thread_id', 'body', 'held_at', 'deleted_at', 'created_at', 'updated_at')->with([
+                'attachments' => fn ($attachments) => $attachments->select('id', 'forum_post_id', 'name', 'mime_type', 'size')->orderBy('id'),
+                'revisions' => fn ($revisions) => $revisions->select('id', 'forum_post_id', 'body', 'edited_at', 'created_at')->orderBy('id'),
+            ]),
         );
 
         foreach ($posts as $post) {
@@ -415,9 +847,241 @@ class GenerateUserDataExport implements ShouldQueue
                 'removed_at' => $post->deleted_at?->toIso8601String(),
                 'created_at' => $post->created_at?->toIso8601String(),
                 'updated_at' => $post->updated_at?->toIso8601String(),
+                'attachments' => $post->attachments->map(fn (ForumAttachment $file): array => [
+                    'name' => $file->name,
+                    'type' => $file->mime_type,
+                    'size' => $file->size,
+                ])->values()->all(),
+                'earlier_versions' => $post->revisions->map(fn (ForumPostRevision $revision): array => [
+                    'body' => $revision->body,
+                    'written_at' => ($revision->edited_at ?? $revision->created_at)?->toIso8601String(),
+                ])->values()->all(),
             ];
 
             $this->csvRow($csv, 'forum_post', $item['id'], PlainText::excerpt($item['body'], 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The threads the member follows for new replies.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function threadSubscriptions(User $user, $csv): Generator
+    {
+        $subscriptions = $this->inOrder(
+            fn () => ForumThreadSubscription::query()->where('user_id', $user->id),
+            ['created_at'],
+            fn ($query) => $query->with('thread:id,title'),
+        );
+
+        foreach ($subscriptions as $subscription) {
+            $item = [
+                'id' => $subscription->id,
+                'forum_thread_id' => $subscription->forum_thread_id,
+                'thread' => $subscription->thread?->title,
+                'created_at' => $subscription->created_at?->toIso8601String(),
+                'updated_at' => $subscription->updated_at?->toIso8601String(),
+            ];
+
+            $this->csvRow($csv, 'thread_subscription', $item['id'], Str::limit((string) $item['thread'], 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * How far the member has read in each thread, which the forum notes down to show what is new.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function threadReads(User $user, $csv): Generator
+    {
+        $reads = $this->inOrder(
+            fn () => ForumThreadRead::query()->where('user_id', $user->id),
+            ['created_at'],
+            fn ($query) => $query->with('thread:id,title'),
+        );
+
+        foreach ($reads as $read) {
+            $item = [
+                'id' => $read->id,
+                'forum_thread_id' => $read->forum_thread_id,
+                'thread' => $read->thread?->title,
+                'last_read_post_id' => $read->last_read_post_id,
+                'last_read_at' => $read->last_read_at?->toIso8601String(),
+                'created_at' => $read->created_at?->toIso8601String(),
+                'updated_at' => $read->updated_at?->toIso8601String(),
+            ];
+
+            $this->csvRow($csv, 'thread_read', $item['id'], Str::limit((string) $item['thread'], 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The polls the member made.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function polls(User $user, $csv): Generator
+    {
+        $polls = $this->inOrder(
+            fn () => Poll::query()->where('user_id', $user->id),
+            ['created_at'],
+            fn ($query) => $query->with(['options' => fn ($options) => $options->select('id', 'poll_id', 'label')->orderBy('sort_order')->orderBy('id')]),
+        );
+
+        foreach ($polls as $poll) {
+            $item = [
+                'id' => $poll->id,
+                'title' => $poll->title,
+                'description' => $poll->description,
+                'options' => $poll->options->pluck('label')->all(),
+                'status' => $poll->status,
+                'allow_multiple' => $poll->allow_multiple,
+                'starts_at' => $poll->starts_at?->toIso8601String(),
+                'ends_at' => $poll->ends_at?->toIso8601String(),
+                'created_at' => $poll->created_at?->toIso8601String(),
+                'updated_at' => $poll->updated_at?->toIso8601String(),
+            ];
+
+            $this->csvRow($csv, 'poll', $item['id'], Str::limit((string) $item['title'], 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The member's votes: which poll and which answer.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function pollVotes(User $user, $csv): Generator
+    {
+        $votes = $this->inOrder(
+            fn () => PollVote::query()->where('user_id', $user->id),
+            ['created_at'],
+            fn ($query) => $query->with(['poll:id,title', 'option:id,label']),
+        );
+
+        foreach ($votes as $vote) {
+            $item = [
+                'id' => $vote->id,
+                'poll_id' => $vote->poll_id,
+                'poll' => $vote->poll?->title,
+                'answer' => $vote->option?->label,
+                'created_at' => $vote->created_at?->toIso8601String(),
+                'updated_at' => $vote->updated_at?->toIso8601String(),
+            ];
+
+            $this->csvRow($csv, 'poll_vote', $item['id'], Str::limit(($item['poll'] ?? '').': '.($item['answer'] ?? ''), 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The members the member follows. Not who follows them: that is the other member's choice.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function follows(User $user, $csv): Generator
+    {
+        $follows = $this->inOrder(
+            fn () => MemberFollow::query()->where('user_id', $user->id),
+            ['created_at'],
+            fn ($query) => $query->with('followed:id,nickname'),
+        );
+
+        foreach ($follows as $follow) {
+            $item = [
+                'id' => $follow->id,
+                'member' => $follow->followed?->nickname,
+                'created_at' => $follow->created_at?->toIso8601String(),
+                'updated_at' => $follow->updated_at?->toIso8601String(),
+            ];
+
+            $this->csvRow($csv, 'follow', $item['id'], Str::limit((string) $item['member'], 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The members whose posts the member hides. Not who hides theirs, which nobody is told.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function ignoredMembers(User $user, $csv): Generator
+    {
+        $ignores = $this->inOrder(
+            fn () => ForumIgnore::query()->where('user_id', $user->id),
+            ['created_at'],
+            fn ($query) => $query->with('ignored:id,nickname'),
+        );
+
+        foreach ($ignores as $ignore) {
+            $item = [
+                'id' => $ignore->id,
+                'member' => $ignore->ignored?->nickname,
+                'created_at' => $ignore->created_at?->toIso8601String(),
+                'updated_at' => $ignore->updated_at?->toIso8601String(),
+            ];
+
+            $this->csvRow($csv, 'ignored_member', $item['id'], Str::limit((string) $item['member'], 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * What the member reported, with the reason they gave and where the report stands. Which moderator looked at it is not said, and the thing
+     * reported is named by its id: it is somebody else's.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function reports(User $user, $csv): Generator
+    {
+        yield from $this->reportsOf('forum_thread', 'forum_thread_id', $this->inOrder(fn () => ForumThreadReport::query()->where('reporter_id', $user->id), ['created_at']), $csv);
+        yield from $this->reportsOf('forum_post', 'forum_post_id', $this->inOrder(fn () => ForumPostReport::query()->where('reporter_id', $user->id), ['created_at']), $csv);
+        yield from $this->reportsOf('blog_comment', 'blog_comment_id', $this->inOrder(fn () => BlogCommentReport::query()->where('reporter_id', $user->id), ['created_at']), $csv);
+    }
+
+    /**
+     * The three kinds of report have the same columns but the one that says what was reported.
+     *
+     * @param  iterable<ForumThreadReport|ForumPostReport|BlogCommentReport>  $reports
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function reportsOf(string $about, string $column, iterable $reports, $csv): Generator
+    {
+        foreach ($reports as $report) {
+            $item = [
+                'id' => $report->id,
+                'about' => $about,
+                'about_id' => $report->getAttribute($column),
+                'reason_category' => $report->reason_category,
+                'reason' => $report->reason,
+                'evidence_url' => $report->evidence_url,
+                'status' => $report->status,
+                'created_at' => $report->created_at?->toIso8601String(),
+                'updated_at' => $report->updated_at?->toIso8601String(),
+            ];
+
+            $summary = $about.' '.$item['about_id'].': '.($item['reason'] ?? $item['reason_category']);
+            $this->csvRow($csv, 'report_'.$about, $item['id'], Str::limit($summary, 120), $item['created_at'], $item['updated_at']);
 
             yield $item;
         }
@@ -520,6 +1184,37 @@ class GenerateUserDataExport implements ShouldQueue
     }
 
     /**
+     * Whether the member found an answer in the help pages useful.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function faqFeedback(User $user, $csv): Generator
+    {
+        $feedback = $this->inOrder(
+            fn () => FaqFeedback::query()->where('user_id', $user->id),
+            ['created_at'],
+            fn ($query) => $query->with('faq:id,question'),
+        );
+
+        foreach ($feedback as $answer) {
+            $item = [
+                'id' => $answer->id,
+                'faq_id' => $answer->faq_id,
+                'question' => $answer->faq?->question,
+                'helpful' => $answer->is_helpful,
+                'created_at' => $answer->created_at?->toIso8601String(),
+                'updated_at' => $answer->updated_at?->toIso8601String(),
+            ];
+
+            $summary = ($item['helpful'] ? 'helpful: ' : 'not helpful: ').($item['question'] ?? '');
+            $this->csvRow($csv, 'faq_feedback', $item['id'], Str::limit($summary, 120), $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
      * @param  resource  $csv
      * @return Generator<int, array<string, mixed>>
      */
@@ -580,6 +1275,60 @@ class GenerateUserDataExport implements ShouldQueue
                 $item['created_at'],
                 $item['updated_at'],
             );
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The badges the member has earned. A row a badge, and a site has a few dozen, so one read.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function badges(User $user, $csv): Generator
+    {
+        $rows = DB::table('badge_user')
+            ->join('badges', 'badges.id', '=', 'badge_user.badge_id')
+            ->where('badge_user.user_id', $user->id)
+            ->select('badge_user.id', 'badges.name', 'badges.description', 'badge_user.awarded_at', 'badge_user.created_at', 'badge_user.updated_at')
+            ->orderBy('badge_user.awarded_at')
+            ->orderBy('badge_user.id')
+            ->cursor();
+
+        foreach ($rows as $row) {
+            $item = [
+                'id' => (int) $row->id,
+                'badge' => $row->name,
+                'description' => $row->description,
+                'awarded_at' => $this->time($row->awarded_at),
+                'created_at' => $this->time($row->created_at),
+                'updated_at' => $this->time($row->updated_at),
+            ];
+
+            $this->csvRow($csv, 'badge', $item['id'], Str::limit((string) $item['badge'], 120), $item['awarded_at'] ?? $item['created_at'], $item['updated_at']);
+
+            yield $item;
+        }
+    }
+
+    /**
+     * The points the member was given or lost, and for what. Not who gave them: a reaction's points come from another member.
+     *
+     * @param  resource  $csv
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function reputation(User $user, $csv): Generator
+    {
+        foreach ($this->inOrder(fn () => ReputationEvent::query()->where('user_id', $user->id), ['created_at']) as $event) {
+            $item = [
+                'id' => $event->id,
+                'event' => $event->event,
+                'points' => $event->points,
+                'created_at' => $event->created_at?->toIso8601String(),
+            ];
+
+            $this->csvRow($csv, 'reputation', $item['id'], $item['points'].' '.$item['event'], $item['created_at'], $item['created_at']);
 
             yield $item;
         }
@@ -725,6 +1474,14 @@ class GenerateUserDataExport implements ShouldQueue
                 }
             }
         }
+    }
+
+    /**
+     * A time read without a model (a pivot, the Discord companion's table), as the rest of the export writes times.
+     */
+    private function time(mixed $value): ?string
+    {
+        return $value === null ? null : Carbon::parse((string) $value)->toIso8601String();
     }
 
     /**
