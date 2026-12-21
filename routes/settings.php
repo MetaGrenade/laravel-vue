@@ -76,10 +76,12 @@ Route::middleware(['auth', 'translations:settings'])->group(function () {
     // The address book belongs to the shop, so it goes away with it.
     Route::middleware('section.enabled:commerce')->group(function () {
         Route::get('settings/addresses', [AddressController::class, 'index'])->name('settings.addresses.index');
-        Route::post('settings/addresses', [AddressController::class, 'store'])->name('settings.addresses.store');
-        Route::put('settings/addresses/{address}', [AddressController::class, 'update'])->name('settings.addresses.update');
-        Route::put('settings/addresses/{address}/default', [AddressController::class, 'default'])->name('settings.addresses.default');
-        Route::delete('settings/addresses/{address}', [AddressController::class, 'destroy'])->name('settings.addresses.destroy');
+        Route::middleware('throttle:interactions')->group(function () {
+            Route::post('settings/addresses', [AddressController::class, 'store'])->name('settings.addresses.store');
+            Route::put('settings/addresses/{address}', [AddressController::class, 'update'])->name('settings.addresses.update');
+            Route::put('settings/addresses/{address}/default', [AddressController::class, 'default'])->name('settings.addresses.default');
+            Route::delete('settings/addresses/{address}', [AddressController::class, 'destroy'])->name('settings.addresses.destroy');
+        });
     });
 
     Route::get('settings/billing', [SubscriptionController::class, 'index'])->name('settings.billing.index');
@@ -124,6 +126,7 @@ Route::middleware(['auth', 'translations:settings'])->group(function () {
         ->name('settings.billing.payment-methods.destroy');
 
     Route::post('settings/privacy/exports', [DataExportController::class, 'store'])
+        ->middleware('throttle:data-exports')
         ->name('privacy.exports.store');
 
     Route::get('settings/privacy/exports/{export}/download', [DataExportController::class, 'download'])

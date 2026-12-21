@@ -57,6 +57,8 @@ const env = {
     // host, so a cart added in one request would be missing from the next.
     SESSION_DOMAIN: 'null',
     SESSION_SECURE_COOKIE: 'false',
+    // Every test signs in from this one address, more than 20 times in a minute: the per-place sign-in limit is not what the suite tests.
+    SIGN_IN_RATE_LIMIT: '1000',
     // The API takes a request from these hosts for the site itself and lets the session answer it. The suite's own address has to be
     // one, whatever .env lists.
     SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${port}`,
