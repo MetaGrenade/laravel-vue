@@ -380,8 +380,11 @@ const {
                 </div>
             </section>
 
-            <!-- Pagination -->
-            <div class="flex flex-col items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs md:flex-row">
+            <!-- Pagination (left out when there are no posts: the empty state says so) -->
+            <div
+                v-if="hasBlogs || blogsMeta.total > 0"
+                class="flex flex-col items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs md:flex-row"
+            >
                 <div class="text-center text-sm text-muted-foreground md:text-left">
                     {{ blogsRangeLabel }}
                 </div>
@@ -474,8 +477,11 @@ const {
                 No blog posts to display yet. Check back soon!
             </section>
 
-            <!-- Pagination -->
-            <div class="flex flex-col items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs md:flex-row">
+            <!-- Pagination (left out when there are no posts: the empty state says so) -->
+            <div
+                v-if="hasBlogs || blogsMeta.total > 0"
+                class="flex flex-col items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs md:flex-row"
+            >
                 <div class="text-center text-sm text-muted-foreground md:text-left">
                     {{ blogsRangeLabel }}
                 </div>

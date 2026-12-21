@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
+import { usePermissions } from '@/composables/usePermissions';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
 import { Clock, Flame, MessageSquare, MessagesSquare, Search } from '@lucide/vue';
@@ -66,6 +67,7 @@ interface LatestPostSummary {
     solved: boolean;
 }
 
+const { hasPermission } = usePermissions();
 const props = defineProps<{
     categories: ForumCategorySummary[];
     trendingThreads: TrendingThreadSummary[];
@@ -181,7 +183,13 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Forum', href: '/forum' }];
                         </section>
                     </template>
                     <div v-else class="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">
-                        No forum categories are available yet. Run the forum demo seeder or create categories in the admin panel to get started.
+                        <!-- Visitors are told what is there; only staff who can add boards are told how, with the way to it:
+                             the forums list needs forums.acp.view and adding a category or board needs forums.acp.create. -->
+                        <p>There are no boards yet.</p>
+                        <p v-if="hasPermission('forums.acp.view') && hasPermission('forums.acp.create')" class="mt-2">
+                            <Link :href="route('acp.forums.index')" class="font-medium text-primary hover:underline">Add a category and a board</Link>
+                            in the admin panel.
+                        </p>
                     </div>
                 </div>
 

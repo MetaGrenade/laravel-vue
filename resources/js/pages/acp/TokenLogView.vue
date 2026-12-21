@@ -73,7 +73,7 @@ function formatStructuredData(data: Record<string, unknown> | unknown[] | null):
                             <ArrowLeft class="h-5 w-5" />
                         </Link>
                     </Button>
-                    <h1 class="text-3xl font-bold">Token Log Detail</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight">Token Log Detail</h1>
                 </div>
 
                 <!-- Log Detail Card -->

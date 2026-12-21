@@ -27,6 +27,22 @@ const wordmarkClass = computed(() =>
     ),
 );
 
+/**
+ * The wordmark is about three times as wide as it is tall, so its height class above decides its width (h-8 = 96 px wide, sm:h-16 =
+ * 192 px). The browser picks the smallest copy that is sharp at that width (scripts/build-brand-assets.php makes them).
+ */
+const wordmarkSizes = computed(
+    () =>
+        ({
+            xl: '(min-width: 640px) 192px, 168px',
+            lg: '(min-width: 640px) 168px, 144px',
+            md: '120px',
+            sm: '96px',
+        })[props.size],
+);
+
+const srcset = (scheme: 'light' | 'dark') => [200, 400, 600].map((width) => `/brand/logo-${scheme}-${width}.png ${width}w`).join(', ');
+
 const markClass = computed(() =>
     cn(
         props.size === 'xl' && 'size-14 sm:size-16',
@@ -45,18 +61,22 @@ const markClass = computed(() =>
         </template>
         <template v-else>
             <img
-                src="/brand/logo-light.png"
+                src="/brand/logo-light-400.png"
+                :srcset="srcset('light')"
+                :sizes="wordmarkSizes"
                 :alt="page.props.name"
-                width="1024"
-                height="341"
+                width="600"
+                height="200"
                 decoding="async"
                 :class="cn(wordmarkClass, 'dark:hidden')"
             />
             <img
-                src="/brand/logo-dark.png"
+                src="/brand/logo-dark-400.png"
+                :srcset="srcset('dark')"
+                :sizes="wordmarkSizes"
                 :alt="page.props.name"
-                width="1024"
-                height="341"
+                width="600"
+                height="200"
                 decoding="async"
                 :class="cn(wordmarkClass, 'hidden dark:block')"
             />

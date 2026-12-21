@@ -818,7 +818,7 @@ const handleFaqCategorySelect = (categoryId: number | null) => {
 
                     <template v-if="props.canSubmitTicket">
                         <div class="flex flex-col items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs md:flex-row">
-                            <div class="text-center text-sm text-muted-foreground md:text-left">
+                            <div v-if="ticketsMeta.total > 0" class="text-center text-sm text-muted-foreground md:text-left">
                                 {{ ticketsRangeLabel }}
                             </div>
                             <Pagination

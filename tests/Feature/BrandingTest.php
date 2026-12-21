@@ -48,6 +48,12 @@ class BrandingTest extends TestCase
         foreach ([
             'brand/logo-light.png' => [1024, 341],
             'brand/logo-dark.png' => [1024, 341],
+            'brand/logo-light-200.png' => [200, 67],
+            'brand/logo-light-400.png' => [400, 133],
+            'brand/logo-light-600.png' => [600, 200],
+            'brand/logo-dark-200.png' => [200, 67],
+            'brand/logo-dark-400.png' => [400, 133],
+            'brand/logo-dark-600.png' => [600, 200],
             'brand/mark.png' => [192, 192],
             'apple-touch-icon.png' => [180, 180],
             'android-chrome-192x192.png' => [192, 192],
@@ -89,7 +95,7 @@ class BrandingTest extends TestCase
             $this->markTestSkipped('The GD extension is needed to read the pixels.');
         }
 
-        foreach (['brand/logo-light.png', 'brand/logo-dark.png', 'brand/mark.png', 'apple-touch-icon.png', 'android-chrome-192x192.png', 'android-chrome-512x512.png', 'favicon-32x32.png', 'favicon-16x16.png'] as $file) {
+        foreach (['brand/logo-light.png', 'brand/logo-dark.png', 'brand/logo-light-200.png', 'brand/logo-dark-600.png', 'brand/mark.png', 'apple-touch-icon.png', 'android-chrome-192x192.png', 'android-chrome-512x512.png', 'favicon-32x32.png', 'favicon-16x16.png'] as $file) {
             $image = imagecreatefrompng(public_path($file));
 
             // The corners are empty in every one of them; a solid background would show as a box on the other colour scheme.
@@ -109,6 +115,12 @@ class BrandingTest extends TestCase
         // The two files are used by the colour scheme (AppLogo.vue), so a swap would show dark lettering on a dark page.
         $this->assertLessThan(0.25, $this->letteringBrightness('brand/logo-light.png'), 'The logo for light pages has light lettering.');
         $this->assertGreaterThan(0.75, $this->letteringBrightness('brand/logo-dark.png'), 'The logo for dark pages has dark lettering.');
+
+        // The smaller copies the site actually shows (AppLogo.vue's srcset) must not be swapped either.
+        foreach ([200, 400, 600] as $width) {
+            $this->assertLessThan(0.25, $this->letteringBrightness("brand/logo-light-{$width}.png"), "The {$width}px logo for light pages has light lettering.");
+            $this->assertGreaterThan(0.75, $this->letteringBrightness("brand/logo-dark-{$width}.png"), "The {$width}px logo for dark pages has dark lettering.");
+        }
     }
 
     #[Test]
@@ -142,11 +154,12 @@ class BrandingTest extends TestCase
     private function letteringBrightness(string $file): float
     {
         $image = imagecreatefrompng(public_path($file));
+        $scale = imagesx($image) / 1024;
         $sum = 0.0;
         $count = 0;
 
         for ($y = 0; $y < imagesy($image); $y++) {
-            for ($x = 265; $x < 560; $x++) {
+            for ($x = (int) round(265 * $scale); $x < (int) round(560 * $scale); $x++) {
                 $color = imagecolorat($image, $x, $y);
 
                 if ((($color >> 24) & 127) === 0) {
@@ -156,7 +169,7 @@ class BrandingTest extends TestCase
             }
         }
 
-        $this->assertGreaterThan(1000, $count, "No lettering found in {$file}.");
+        $this->assertGreaterThan(1000 * $scale ** 2, $count, "No lettering found in {$file}.");
 
         return $sum / $count;
     }
