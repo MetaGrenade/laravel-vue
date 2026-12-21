@@ -116,7 +116,7 @@ class DataExportTest extends TestCase
             'nickname' => 'Download Tester',
         ]);
 
-        $blog = Blog::factory()->for($user)->create();
+        $blog = Blog::factory()->create();
         BlogComment::factory()->for($blog)->for($user)->create();
         SupportTicket::factory()->for($user)->create();
 
