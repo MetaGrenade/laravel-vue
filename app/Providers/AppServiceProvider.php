@@ -325,6 +325,14 @@ class AppServiceProvider extends ServiceProvider
         // used up is turned away first and costs the place nothing.
         RateLimiter::for('api-sign-in', fn (Request $request) => Limit::perMinute(20)->by('api-sign-in-ip:'.$request->ip()));
 
+        // The sign-in form, the same way: LoginRequest counts wrong passwords per address and place (five, with the form's own words),
+        // and this counts the place alone, every request, so one machine cannot try a password against address after address.
+        RateLimiter::for('sign-in', fn (Request $request) => Limit::perMinute(20)->by('sign-in-ip:'.$request->ip()));
+
+        // A copy of a member's data reads everything they have and writes a zip that is kept until it runs out. Only one at a time
+        // is taken (DataExportController); this stops a script asking again the moment each one is done.
+        RateLimiter::for('data-exports', fn (Request $request) => Limit::perHour(3)->by('data-exports:'.$byUserOrIp($request)));
+
         // Files are big: a purchased download is limited per order and address, not just per person.
         RateLimiter::for('downloads', function (Request $request) use ($byUserOrIp) {
             $grant = $request->route('grant');

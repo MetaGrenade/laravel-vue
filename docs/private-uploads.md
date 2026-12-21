@@ -56,6 +56,10 @@ A row that has already forgotten its path does not show there. The [audit log](a
 
 Product pictures and blog covers are the pictures the shop and the blog show. They are decoded and saved again as WebP before they are stored, on the public disk. See [blog-covers.md](blog-covers.md) and [commerce.md](commerce.md#product-pictures).
 
+## The private disk has no route of its own
+
+Laravel can serve a local disk itself: with `'serve' => true` it adds `GET /storage/{path}` and `PUT /storage/{path}`, which read and write any file on the disk for a link signed with `APP_KEY`. The `local` disk in `config/filesystems.php` says `false`, because it holds the files above and every one of them already has a route that checks who is asking. Nothing in the site makes such a link. Do not switch it on: a leaked `APP_KEY` would then also be a way to read every file on it and to write new ones. `tests/Feature/PrivateDiskIsNotServedTest.php` fails if it is.
+
 ## A public disk is refused
 
 Support files, forum files and product downloads refuse a disk whose visibility is `public`. The ticket, the reply or the product file is not saved, and nothing is written. The command that moves old support files off a public disk will not copy them onto one.

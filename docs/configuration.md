@@ -22,7 +22,7 @@ These are the settings that are different on a live site from a machine that is 
 | `APP_KEY` | made once, and backed up | It encrypts licence keys and two-factor secrets. A new one cannot read what the old one wrote. |
 | `DB_CONNECTION` and `DB_*` | your MySQL or PostgreSQL | SQLite is for a laptop. |
 | `MAIL_MAILER`, `MAIL_FROM_ADDRESS` and the `MAIL_*` it needs | a real mailer | The default writes every email to the log and sends none. |
-| `SESSION_SECURE_COOKIE` | `true` | The session cookie is then sent only over HTTPS. |
+| `SESSION_SECURE_COOKIE` | left out, or `true` | Left out, the session cookie is marked `Secure` on every request that came over HTTPS; `true` sends it over HTTPS only. Never `false`. |
 | `APP_FORCE_HTTPS`, `TRUSTED_PROXIES` | set both when something other than the web server that runs PHP ends HTTPS | See [deployment.md](deployment.md#behind-a-proxy-or-a-load-balancer). |
 | `CACHE_STORE`, `QUEUE_CONNECTION`, `SESSION_DRIVER`, `REDIS_*` | `redis`, with a password | See [redis.md](redis.md). |
 | `STRIPE_KEY`, `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET` | your live keys and the signing secret of the live endpoint | Leave `STRIPE_CLI_WEBHOOK_SECRET` empty. |
@@ -109,7 +109,7 @@ These are the settings that are different on a live site from a machine that is 
 | `SESSION_COOKIE` | the slug of `APP_NAME`, then `-session` | The name of the session cookie. |
 | `SESSION_PATH` | `/` | The path the cookie is sent for. |
 | `SESSION_DOMAIN` | — | The domain the cookie is sent to, for sharing it with subdomains (`.example.com`). `.env.example` says `null`. |
-| `SESSION_SECURE_COOKIE` | — | Send the cookie only over HTTPS. Unset means `false`. **Set it to `true` on a live site.** |
+| `SESSION_SECURE_COOKIE` | — | Whether the session and XSRF cookies are marked `Secure` (sent over HTTPS only). Left out, they are marked on a request that came over HTTPS and not on plain HTTP, which is what a laptop and a live site both want (behind a proxy that ends HTTPS, only with `TRUSTED_PROXIES` set). `true` marks them always; `false` never, **so never `false` on a live site**. `.env.example` leaves it out. |
 | `SESSION_HTTP_ONLY` | `true` | Hide the cookie from JavaScript. |
 | `SESSION_SAME_SITE` | `lax` | `lax`, `strict`, `none` or `null`. |
 | `SESSION_PARTITIONED_COOKIE` | `false` | Tie the cookie to the site it was set from (CHIPS). Needs `SESSION_SECURE_COOKIE` and `none`. |
