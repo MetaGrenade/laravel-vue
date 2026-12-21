@@ -74,7 +74,7 @@ Follow [Setting up](tebex.md#setting-up) and [Payments: the webhook](tebex.md#pa
 1. `TEBEX_PUBLIC_TOKEN` and `TEBEX_PRIVATE_KEY` in `.env`, `php artisan config:clear`, then `php artisan tebex:sync`.
 2. **Admin → Commerce → Tebex → Test connection.** **Expect:** the store's name and currency.
 3. In the Tebex panel add the endpoint `https://your-site/webhooks/tebex` (the Tebex admin page shows the exact address), tick the payment, dispute and recurring payment events, and copy the secret it shows **once** into `TEBEX_WEBHOOK_SECRET`. Clear the config cache.
-4. Press **Validate** in the Tebex panel. **Expect:** Tebex accepts it, and a `validation.webhook` delivery is in the archive. That also shows that the validation delivery is signed, which the shop requires.
+4. Press **Validate** in the Tebex panel. **Expect:** Tebex says the endpoint is validated. The shop answers the validation delivery straight away and does not keep it, so it is not in the archive; the first delivery there is the payment in the next step. The signature is checked before the answer, so a validation that passes also shows that Tebex signs it, which the shop requires.
 5. Choose Tebex under **System settings → Payment Provider**. `/shop` now opens the packages.
 
 ### What to do and look for
@@ -122,7 +122,7 @@ Roadmap box: *Targets in section 5.2 met.* Everything else in it is met. What is
    npm run ttfb -- https://your-test-server
    ```
 
-3. Add a blog post and a product: `--path=/blogs/<a-post>` and `--path=/shop/<a-product>`.
+3. Add a blog post and a product: `--path=/blogs/<a-post>` and `--path=/shop/products/<a-product>`.
 
 **Expect:** the command exits 0. Every page's median is under 200 ms, and no page is reported as sent uncompressed. Read the medians, not a single request ([Measuring your own site](performance.md#measuring-your-own-site)).
 
