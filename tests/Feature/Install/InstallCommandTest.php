@@ -499,29 +499,73 @@ class InstallCommandTest extends TestCase
      */
     private function withoutAppEnv(callable $run): void
     {
-        $saved = [$_ENV['APP_ENV'] ?? null, $_SERVER['APP_ENV'] ?? null, getenv('APP_ENV')];
+        $this->withoutVariable('APP_ENV', function () use ($run) {
+            $this->asProduction();
+            $run();
+        });
+    }
 
-        unset($_ENV['APP_ENV'], $_SERVER['APP_ENV']);
-        putenv('APP_ENV');
-        $this->asProduction();
+    /**
+     * Run with the variable in none of the three places Laravel reads the environment from, and put back what was there afterwards.
+     */
+    private function withoutVariable(string $key, callable $run): void
+    {
+        $saved = [$_ENV[$key] ?? null, $_SERVER[$key] ?? null, getenv($key)];
+
+        unset($_ENV[$key], $_SERVER[$key]);
+        putenv($key);
 
         try {
             $run();
         } finally {
             [$env, $server, $process] = $saved;
+            unset($_ENV[$key], $_SERVER[$key]);
+            putenv($key);
 
             if ($env !== null) {
-                $_ENV['APP_ENV'] = $env;
+                $_ENV[$key] = $env;
             }
 
             if ($server !== null) {
-                $_SERVER['APP_ENV'] = $server;
+                $_SERVER[$key] = $server;
             }
 
             if ($process !== false) {
-                putenv("APP_ENV={$process}");
+                putenv("{$key}={$process}");
             }
         }
+    }
+
+    /**
+     * A clone with no `.env` whose environment says "production" and says nothing about debug: the `.env` made from the example would
+     * turn debug on, so the check is about that file, not about Laravel's default of off.
+     */
+    #[Test]
+    public function a_clone_with_no_env_fails_the_debug_check_when_the_example_would_turn_debug_on_a_live_site(): void
+    {
+        $this->withoutVariable('APP_DEBUG', fn () => $this->withoutAppEnv(function () {
+            $_SERVER['APP_ENV'] = 'production';
+
+            $this->install([...$this->adminOptions(), '--force' => true])
+                ->expectsOutputToContain('FAIL: APP_DEBUG=true with APP_ENV=production')
+                ->expectsOutputToContain('Nothing has been changed')
+                ->assertFailed();
+
+            $this->assertNothingWritten();
+        }));
+    }
+
+    #[Test]
+    public function a_clone_with_no_env_passes_the_debug_check_when_the_environment_turns_debug_off(): void
+    {
+        $this->withoutVariable('APP_DEBUG', fn () => $this->withoutAppEnv(function () {
+            $_SERVER['APP_ENV'] = 'production';
+            $_SERVER['APP_DEBUG'] = 'false';
+
+            $this->install([...$this->adminOptions(), '--force' => true])
+                ->expectsOutputToContain('APP_DEBUG is off')
+                ->assertSuccessful();
+        }));
     }
 
     #[Test]
