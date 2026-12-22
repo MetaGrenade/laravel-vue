@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dayInZone } from '@/lib/dateTime';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,7 +24,7 @@ const form = useForm({ amount: '', expires_at: '', note: '' });
 
 const submit = () => form.post(route('acp.commerce.gift-cards.store'));
 
-const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+const tomorrow = dayInZone(1);
 </script>
 
 <template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import { Badge } from '@/components/ui/badge';
 import { formatMoney } from '@/lib/money';
 import type { RecurringPayment } from '@/types/commerce';
@@ -15,7 +16,7 @@ withDefaults(
     { showOrder: true, staff: false },
 );
 
-const day = (value: string | null) => (value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' }) : null);
+const day = (value: string | null) => (value ? formatDay(value) : null);
 
 const variant = (state: RecurringPayment['state']) => {
     switch (state) {

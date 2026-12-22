@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment, formatDay } from '@/lib/dateTime';
 import { describeGiven } from '@/lib/entitlements';
 import { stripeAppearance, useStripeAppearanceSync } from '@/lib/stripeAppearance';
 import type { PlanGiven } from '@/types/entitlements';
@@ -571,10 +572,10 @@ onBeforeUnmount(() => {
                             </span>
                         </p>
                         <p v-if="props.subscription?.on_trial && props.subscription.trial_ends_at" class="mt-2 text-sm text-muted-foreground">
-                            Free trial until {{ new Date(props.subscription.trial_ends_at).toLocaleDateString() }}
+                            Free trial until {{ formatDay(props.subscription.trial_ends_at) }}
                         </p>
                         <p v-if="props.subscription?.ends_at" class="mt-2 text-sm text-muted-foreground">
-                            Scheduled to end on {{ new Date(props.subscription.ends_at).toLocaleString() }}
+                            Scheduled to end on {{ formatMoment(props.subscription.ends_at) }}
                         </p>
                         <div class="mt-4 flex flex-col gap-2">
                             <Button
@@ -647,8 +648,8 @@ onBeforeUnmount(() => {
                                 <TableCell class="font-mono text-xs">{{ invoice.stripe_id }}</TableCell>
                                 <TableCell class="capitalize">{{ invoice.status }}</TableCell>
                                 <TableCell>{{ formatCurrency(invoice.total, invoice.currency) }}</TableCell>
-                                <TableCell>{{ invoice.created_at ? new Date(invoice.created_at).toLocaleDateString() : '—' }}</TableCell>
-                                <TableCell>{{ invoice.paid_at ? new Date(invoice.paid_at).toLocaleDateString() : '—' }}</TableCell>
+                                <TableCell>{{ invoice.created_at ? formatDay(invoice.created_at) : '—' }}</TableCell>
+                                <TableCell>{{ invoice.paid_at ? formatDay(invoice.paid_at) : '—' }}</TableCell>
                             </TableRow>
                         </TableBody>
                     </Table>

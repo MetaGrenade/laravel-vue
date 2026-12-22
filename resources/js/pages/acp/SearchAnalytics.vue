@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import dayjs from '@/lib/dayjs';
+import { formatMoment } from '@/lib/dateTime';
 import { computed, reactive } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -97,7 +97,7 @@ const {
 
 const formatNumber = (value: number) => new Intl.NumberFormat().format(value);
 const formatPercent = (value: number) => `${value.toFixed(2)}%`;
-const formatDateTime = (value?: string | null) => (value ? dayjs(value).format('MMM D, YYYY h:mm A') : '—');
+const formatDateTime = (value?: string | null) => formatMoment(value) || '—';
 
 const applyFilters = (overrides: Record<string, unknown> = {}) => {
     router.get(

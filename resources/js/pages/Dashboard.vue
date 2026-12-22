@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import AccountCard from '@/components/dashboard/AccountCard.vue';
 import DigitalPurchasesCard from '@/components/dashboard/DigitalPurchasesCard.vue';
 import OnboardingCard from '@/components/dashboard/OnboardingCard.vue';
@@ -105,10 +106,9 @@ const displayName = computed(() => page.props.auth.user?.nickname.split(' ')[0] 
 const sections = computed(() => page.props.settings?.website_sections ?? { blog: true, forum: true, support: true, commerce: true });
 
 const numberFormatter = new Intl.NumberFormat();
-const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
 const formatNumber = (value: number | null | undefined) => numberFormatter.format(value ?? 0);
-const formatDate = (value: string | null | undefined) => (value ? dateFormatter.format(new Date(value)) : '—');
+const formatDate = (value: string | null | undefined) => (value ? formatDay(value) : '—');
 const pluralize = (count: number, singular: string, plural: string) => (count === 1 ? singular : plural);
 
 const statCards = computed(() => {

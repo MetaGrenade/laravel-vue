@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import { computed, ref, watch } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
@@ -685,13 +686,13 @@ const formatDate = (value: string | null) => {
         return '—';
     }
 
-    return new Intl.DateTimeFormat(undefined, {
+    return formatMoment(date, {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
-    }).format(date);
+    });
 };
 
 const formatRating = (rating: number | null) => (typeof rating === 'number' ? `${rating}/5` : '—');

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -202,7 +203,7 @@ const formatDateTime = (value: string | null) => {
 
     const date = new Date(value);
 
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+    return Number.isNaN(date.getTime()) ? value : formatMoment(date);
 };
 </script>
 

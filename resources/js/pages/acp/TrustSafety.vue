@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import { computed, reactive, ref, watch } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AdminLayout from '@/layouts/acp/AdminLayout.vue';
@@ -13,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'vue-sonner';
 import { shownByTheApp } from '@/lib/flashToast';
 import { useInertiaPagination, type PaginationMeta } from '@/composables/useInertiaPagination';
-import { instantFromInput } from '@/lib/localTime';
+import { inputFromInstant, instantFromInput } from '@/lib/localTime';
 import { useDebounceFn } from '@vueuse/core';
 import { ShieldCheck, FileDown } from '@lucide/vue';
 
@@ -194,29 +195,13 @@ const formatDateTime = (value: string | null) => {
         return '—';
     }
 
-    return new Intl.DateTimeFormat(undefined, {
+    return formatMoment(date, {
         dateStyle: 'medium',
         timeStyle: 'short',
-    }).format(date);
+    });
 };
 
-const toDateTimeLocal = (value: string | null) => {
-    if (!value) {
-        return '';
-    }
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return '';
-    }
-
-    const pad = (input: number) => `${input}`.padStart(2, '0');
-
-    return [`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`, `${pad(date.getHours())}:${pad(date.getMinutes())}`].join(
-        'T',
-    );
-};
+const toDateTimeLocal = (value: string | null) => inputFromInstant(value);
 
 const applyFilters = (overrides: Partial<{ export_page: number; erasure_page: number }> = {}) => {
     const query: QueryParams = {};

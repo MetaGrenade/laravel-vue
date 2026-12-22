@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import type { UsageSummary } from '@/types/usage';
 import { computed } from 'vue';
 
@@ -11,7 +12,7 @@ const props = defineProps<{ meter: UsageSummary }>();
 const number = (value: number) => new Intl.NumberFormat().format(value);
 
 /** The moment the count starts again, in the viewer's own time: the month ends at midnight in the site's time zone, which can be the evening before here. */
-const resets = computed(() => new Date(props.meter.resets_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }));
+const resets = computed(() => formatMoment(props.meter.resets_at));
 
 /** How much of the allowance is used, 0 to 100 (an allowance of nothing is all used). */
 const percent = computed(() => {

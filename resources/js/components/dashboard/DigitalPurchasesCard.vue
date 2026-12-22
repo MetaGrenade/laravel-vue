@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import OrderDigitalBadges from '@/components/dashboard/OrderDigitalBadges.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,7 +9,7 @@ import { PackageOpen } from '@lucide/vue';
 
 defineProps<{ items: DigitalPurchase[]; total: number }>();
 
-const boughtOn = (value: string | null) => (value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' }) : null);
+const boughtOn = (value: string | null) => (value ? formatDay(value) : null);
 
 /** What the button says it will do: the thing the customer most likely came for. */
 const action = (item: DigitalPurchase) => {

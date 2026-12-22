@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import { computed, reactive, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -192,7 +193,7 @@ const formatDateTime = (value: string | null) => {
         return value;
     }
 
-    return date.toLocaleString();
+    return formatMoment(date);
 };
 </script>
 

@@ -96,7 +96,8 @@ describe('order and payment statuses', () => {
         expect(formatDateTime(null)).toBe('—');
         expect(formatDateTime('')).toBe('—');
         expect(formatDateTime('soon')).toBe('soon');
-        expect(formatDateTime('2027-03-10T16:00:00Z')).toBe(new Date('2027-03-10T16:00:00Z').toLocaleString());
+        // Written in the page's zone (lib/dateTime.ts): Denver's here, where the tests run, for a guest.
+        expect(formatDateTime('2027-03-10T16:00:00Z')).toBe('Mar 10, 2027, 9:00 AM');
     });
 });
 

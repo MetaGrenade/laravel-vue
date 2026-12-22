@@ -44,6 +44,8 @@ export interface User {
     badges?: Array<UserBadge>;
     roles?: Array<{ id: number; name: string }>;
     timezone: string;
+    /** Where `timezone` came from: null (never set, the site's own), `browser` or `chosen` (docs/i18n.md, "Time zones"). */
+    timezone_source?: 'browser' | 'chosen' | null;
     locale: string;
     email_verified_at: string | null;
     created_at: string;
@@ -121,6 +123,10 @@ export interface SharedData extends PageProps {
     /** Active interface language (see config/i18n.php). */
     locale: string;
     locales: string[];
+    /** The zone every time on the page is written in: the member's saved zone. Null for a guest, and for a member with no zone yet. */
+    timeZone: string | null;
+    /** A signed-in member with no zone yet: the page sends the browser's to be stored (lib/dateTime.ts). */
+    detectTimeZone: boolean;
     /** Flattened translations for the shared groups, e.g. `{ 'ui.nav.home': 'Home' }`. */
     translations: Record<string, string>;
     quote: { message: string; author: string };

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dayInZone, formatDay, formatMoment } from '@/lib/dateTime';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,8 +38,8 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Moderation', href: route('acp.users.moderation.show', { user: props.member.id }) },
 ];
 
-const when = (value: string | null) => (value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
-const day = (value: string | null) => (value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '');
+const when = (value: string | null) => (value ? formatMoment(value) : '');
+const day = (value: string | null) => (value ? formatDay(value) : '');
 
 const dialog = ref<'warn' | 'ban' | 'unban' | 'cleanup' | null>(null);
 
@@ -110,12 +111,9 @@ function submitUnban() {
     });
 }
 
-/** The date this many days from now, as the date field takes it (the end of that day is where the ban stops). */
+/** The date this many days from now on the moderator's clock, as the date field takes it (the end of that day is where the ban stops). */
 function inDays(days: number): string {
-    const date = new Date();
-    date.setDate(date.getDate() + days);
-
-    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+    return dayInZone(days);
 }
 
 const tomorrow = computed(() => inDays(1));

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment, formatDay } from '@/lib/dateTime';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
@@ -48,9 +49,8 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
 ]);
 
 const money = (amount: string) => formatMoney(amount, props.currency);
-const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(iso)) : '');
-const when = (iso: string | null) =>
-    iso ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : '';
+const day = (iso: string | null) => (iso ? formatDay(iso) : '');
+const when = (iso: string | null) => (iso ? formatMoment(iso) : '');
 
 const statusLabels: Record<GiftCardStatus, string> = { active: 'Active', used_up: 'Used up', expired: 'Expired', disabled: 'Switched off' };
 const statusVariant = (status: GiftCardStatus) =>

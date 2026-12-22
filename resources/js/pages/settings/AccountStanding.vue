@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -25,7 +26,7 @@ defineProps<{ notices: Notice[] }>();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ title: 'Account standing', href: '/settings/account-standing' }];
 
-const day = (value: string | null) => (value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '');
+const day = (value: string | null) => (value ? formatDay(value) : '');
 
 const title = (notice: Notice) => {
     switch (notice.type) {

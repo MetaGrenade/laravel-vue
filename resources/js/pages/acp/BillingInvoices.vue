@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import { computed, ref } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AdminLayout from '@/layouts/acp/AdminLayout.vue';
@@ -196,10 +197,10 @@ const formatCurrency = (amount: number, currency: string) => {
                                 <TableCell>{{ invoice.plan?.name ?? '—' }}</TableCell>
                                 <TableCell>{{ formatCurrency(invoice.total, invoice.currency) }}</TableCell>
                                 <TableCell>
-                                    {{ invoice.created_at ? new Date(invoice.created_at).toLocaleString() : '—' }}
+                                    {{ invoice.created_at ? formatMoment(invoice.created_at) : '—' }}
                                 </TableCell>
                                 <TableCell>
-                                    {{ invoice.paid_at ? new Date(invoice.paid_at).toLocaleString() : '—' }}
+                                    {{ invoice.paid_at ? formatMoment(invoice.paid_at) : '—' }}
                                 </TableCell>
                             </TableRow>
                         </TableBody>

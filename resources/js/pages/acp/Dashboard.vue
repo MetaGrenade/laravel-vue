@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import { computed } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AdminLayout from '@/layouts/acp/AdminLayout.vue';
@@ -155,12 +156,12 @@ const formatDateTime = (value: string | null | undefined) => {
         return null;
     }
 
-    return new Intl.DateTimeFormat(undefined, {
+    return formatMoment(date, {
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
-    }).format(date);
+    });
 };
 
 const statCards = computed(() => [

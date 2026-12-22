@@ -8,13 +8,12 @@ use App\Models\SearchQuery;
 use App\Models\SearchQueryAggregate;
 use App\Support\Csv\CsvCell;
 use App\Support\Csv\CsvRow;
-use App\Support\Database\TimestampRange;
 use App\Support\Localization\DateFormatter;
+use App\Support\Localization\DayInZone;
 use App\Support\Search\LikePattern;
 use Generator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Carbon as SupportCarbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -262,11 +261,11 @@ class SearchAnalyticsController extends Controller
         }
 
         if (! empty($filters['date_from'])) {
-            $query->where('created_at', '>=', TimestampRange::nearest(SupportCarbon::parse($filters['date_from'])->startOfDay()));
+            $query->where('created_at', '>=', DayInZone::start($filters['date_from']));
         }
 
         if (! empty($filters['date_to'])) {
-            $query->where('created_at', '<=', TimestampRange::nearest(SupportCarbon::parse($filters['date_to'])->endOfDay()));
+            $query->where('created_at', '<=', DayInZone::end($filters['date_to']));
         }
 
         return $query;

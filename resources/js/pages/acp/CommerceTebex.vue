@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -110,8 +111,7 @@ const { meta, page, pageCount, rangeLabel } = useInertiaPagination({
     onNavigate: (newPage) => go({ page: newPage }),
 });
 
-const when = (iso: string | null) =>
-    iso ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : '';
+const when = (iso: string | null) => (iso ? formatMoment(iso) : '');
 
 const statusLabel = { running: 'Running', ok: 'Succeeded', failed: 'Failed' } as const;
 const statusVariant = { running: 'outline', ok: 'secondary', failed: 'destructive' } as const;

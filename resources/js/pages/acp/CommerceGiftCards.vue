@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -84,7 +85,7 @@ const { meta, page, pageCount, rangeLabel } = useInertiaPagination({
     onNavigate: (newPage) => go({ page: newPage }),
 });
 
-const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(iso)) : '');
+const day = (iso: string | null) => (iso ? formatDay(iso) : '');
 </script>
 
 <template>

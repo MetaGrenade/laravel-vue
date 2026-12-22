@@ -10,7 +10,7 @@ import type { CatalogueLookup } from '@/types/catalogue';
 import type { CouponDetails, CouponKind } from '@/types/coupons';
 import { Link, useForm } from '@inertiajs/vue3';
 import { Shuffle, X } from '@lucide/vue';
-import dayjs from 'dayjs';
+import { inputFromInstant, instantFromInput } from '@/lib/localTime';
 import { computed, onBeforeUnmount, ref } from 'vue';
 
 const props = defineProps<{
@@ -24,7 +24,7 @@ const props = defineProps<{
 const editing = computed(() => props.coupon !== undefined);
 
 /** A time from the server (ISO, with its zone) as the browser's own local time for a date field. */
-const toLocalInput = (value: string | null | undefined) => (value ? dayjs(value).local().format('YYYY-MM-DDTHH:mm') : '');
+const toLocalInput = (value: string | null | undefined) => inputFromInstant(value);
 
 const form = useForm({
     code: props.coupon?.code ?? '',
@@ -123,8 +123,8 @@ const submit = () => {
     form.transform((data) => ({
         ...data,
         // The browser's local time, with its zone, so it means the same moment whoever saves it.
-        starts_at: data.starts_at ? dayjs(data.starts_at).toISOString() : '',
-        ends_at: data.ends_at ? dayjs(data.ends_at).toISOString() : '',
+        starts_at: instantFromInput(data.starts_at),
+        ends_at: instantFromInput(data.ends_at),
         // Limits only mean something for codes that take money off items.
         product_ids: limitsItems.value ? data.product_ids : [],
         category_ids: limitsItems.value ? data.category_ids : [],

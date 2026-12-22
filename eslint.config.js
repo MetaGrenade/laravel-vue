@@ -13,6 +13,21 @@ const LIST_POSITION_IN_A_KEY = {
         'A key with a list position written into it (errors["features.0"]) reads that one item and never the rest. Use firstErrorUnder(errors, "features") from @/lib/formErrors, or build the key with the index (docs/development.md, "Errors under a list").',
 };
 
+// A date or a time written with the browser's clock. A signed-in member's times are written in their saved zone, on every page and in
+// every email (docs/i18n.md, "Time zones"), and these use whatever zone the computer is on: the same member saw 12:06 PM on a ticket and
+// 7:05 PM on a forum post. Write times with formatMoment / formatDay (resources/js/lib/dateTime.ts), and fill or read a datetime-local box
+// with inputFromInstant / instantFromInput (resources/js/lib/localTime.ts). A number's toLocaleString() is not reported.
+const DATES_IN_THE_BROWSER_ZONE_MESSAGE =
+    'This writes the time on the browser\'s clock, not the member\'s saved zone. Use formatMoment / formatDay from @/lib/dateTime (docs/i18n.md, "Time zones").';
+const DATES_IN_THE_BROWSER_ZONE = [
+    String.raw`CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]`,
+    "CallExpression[callee.property.name='toLocaleString'][callee.object.type='NewExpression'][callee.object.callee.name='Date']",
+    String.raw`CallExpression[callee.property.name='toLocaleString'][callee.object.name=/^(date|time|when|moment|day|at)$/i]`,
+    "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
+    "CallExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
+    String.raw`CallExpression[callee.property.name=/^(format|local)$/][callee.object.type='CallExpression'][callee.object.callee.name='dayjs']`,
+].map((selector) => ({ selector, message: DATES_IN_THE_BROWSER_ZONE_MESSAGE }));
+
 export default defineConfigWithVueTs(
     vue.configs['flat/essential'],
     vueTsConfigs.recommended,
@@ -67,12 +82,24 @@ export default defineConfigWithVueTs(
                     selector: LIST_POSITION_IN_A_KEY.selector,
                     message: LIST_POSITION_IN_A_KEY.message,
                 },
+                ...DATES_IN_THE_BROWSER_ZONE,
             ],
         },
     },
     {
         // The same, in a script: `errors['features.0']` is the first item and no other (docs/development.md, "Errors under a list").
         files: ['resources/js/**/*.{ts,vue}'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                { selector: LIST_POSITION_IN_A_KEY.selector, message: LIST_POSITION_IN_A_KEY.message },
+                ...DATES_IN_THE_BROWSER_ZONE,
+            ],
+        },
+    },
+    {
+        // The one place that writes times: it gives Intl.DateTimeFormat the zone.
+        files: ['resources/js/lib/dateTime.ts'],
         rules: {
             'no-restricted-syntax': ['error', { selector: LIST_POSITION_IN_A_KEY.selector, message: LIST_POSITION_IN_A_KEY.message }],
         },

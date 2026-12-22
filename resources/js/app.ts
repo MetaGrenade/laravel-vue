@@ -1,6 +1,7 @@
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
 import { ZiggyVue } from 'ziggy-js';
 import { initializeTheme } from './composables/useAppearance';
+import { sendBrowserTimeZone } from './lib/dateTime';
 import { initializeFlashToast, type FlashMessages } from './lib/flashToast';
 import { initializeZiggyRouteSync } from './lib/ziggy';
 
@@ -14,6 +15,7 @@ void createInertiaApp({
     serverHead: 'seoHead',
     withApp: (app, { page }) => {
         initialFlash = page.props.flash as FlashMessages | undefined;
+        void sendBrowserTimeZone(page.props as { detectTimeZone?: boolean });
 
         app.use(ZiggyVue);
         initializeZiggyRouteSync(page.props.ziggy?.group);
@@ -24,6 +26,9 @@ void createInertiaApp({
         delay: 150,
     },
 }).then(() => initializeFlashToast(initialFlash));
+
+// A member who signs in without a full page load is a member from the next page on: the browser's zone is stored then (lib/dateTime.ts).
+router.on('navigate', (event) => void sendBrowserTimeZone(event.detail.page.props as { detectTimeZone?: boolean }));
 
 // This will set light / dark mode on page load...
 initializeTheme();

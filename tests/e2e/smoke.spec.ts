@@ -85,7 +85,10 @@ function applicationKey(): string {
     const line = readFileSync(path.join(root, '.env'), 'utf8')
         .split(/\r?\n/)
         .find((entry) => entry.startsWith('APP_KEY='));
-    const key = line?.slice('APP_KEY='.length).trim().replace(/^["']|["']$/g, '');
+    const key = line
+        ?.slice('APP_KEY='.length)
+        .trim()
+        .replace(/^["']|["']$/g, '');
 
     if (!key) {
         throw new Error('There is no APP_KEY in the environment or in .env, so the test cannot sign a link the way the site does.');
@@ -984,7 +987,11 @@ test.describe('members', () => {
         // The same member, in another window, deletes the reply. This page still shows it.
         const other = await signInFromAnotherBrowser(browser, baseURL, member.email);
         await other.goto(page.url());
-        await other.locator('[id^="post-"]').filter({ hasText: reply }).getByRole('button', { name: /^Actions for the post/ }).click();
+        await other
+            .locator('[id^="post-"]')
+            .filter({ hasText: reply })
+            .getByRole('button', { name: /^Actions for the post/ })
+            .click();
         await other.getByRole('menuitem', { name: 'Delete' }).click();
         await other.getByRole('button', { name: 'Delete post' }).click();
         await expect(other.locator('[id^="post-"]').filter({ hasText: reply })).toHaveCount(0);
@@ -1376,6 +1383,39 @@ test.describe('staff', () => {
                 await expect(page.getByLabel('Starts at')).toHaveValue('2030-03-10T09:00');
                 await expect(page.getByLabel('Ends at')).toHaveValue('2030-03-11T09:00');
             }
+        });
+    });
+
+    test.describe('on a computer whose clock is in another zone than the one saved', () => {
+        // A member's saved zone wins over the browser's clock, on every page and in the admin's time boxes (docs/i18n.md, "Time zones").
+        // The bug bash found one member reading 12:06 PM on a ticket and 7:05 PM on a forum post: one page used the browser's clock.
+        test.use({ timezoneId: 'America/Denver' });
+
+        test('an administrator whose saved zone is Tokyo opens a poll at 09:00 Tokyo time, and every page says 09:00', async ({ page }) => {
+            await signIn(page, admin.email);
+            await page.goto('/settings/profile');
+            await page.getByLabel('Timezone').selectOption('Asia/Tokyo');
+            await page.getByRole('button', { name: 'Save' }).first().click();
+            await expect(page.getByText('Saved.')).toBeVisible();
+
+            await page.goto('/acp/polls/create');
+            const title = unique('Smoke poll zone');
+            await page.getByLabel('Title', { exact: true }).fill(title);
+            await page.getByLabel('Option 1').fill('Red');
+            await page.getByLabel('Option 2').fill('Blue');
+            await page.getByLabel('Starts at').fill('2030-03-10T09:00');
+            await page.getByLabel('Ends at').fill('2030-03-11T09:00');
+            await page.getByRole('button', { name: 'Save poll' }).first().click();
+            await expect(page).toHaveURL(/\/acp\/polls$/);
+
+            // 09:00 in Tokyo, not 09:00 in Denver (a day later there) and not what 09:00 Tokyo is in Denver (17:00 the day before).
+            const row = page.getByRole('row').filter({ hasText: title });
+            await expect(row).toContainText('Mar 10, 2030 9:00 AM');
+            await expect(row).toContainText('Mar 11, 2030 9:00 AM');
+
+            await row.getByRole('link', { name: 'Edit' }).click();
+            await expect(page.getByLabel('Starts at')).toHaveValue('2030-03-10T09:00');
+            await expect(page.getByLabel('Ends at')).toHaveValue('2030-03-11T09:00');
         });
     });
 

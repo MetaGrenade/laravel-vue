@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import OrderDigitalBadges from '@/components/dashboard/OrderDigitalBadges.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import { ShoppingBag } from '@lucide/vue';
 
 defineProps<{ orders: CustomerOrder[]; total: number }>();
 
-const placedOn = (value: string) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' });
+const placedOn = (value: string) => formatDay(value);
 
 /** "Pro Licence × 2, Editor and 1 more": enough to recognise an order without listing every line. */
 const summary = (order: CustomerOrder) => {
