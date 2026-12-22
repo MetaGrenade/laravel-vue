@@ -63,7 +63,7 @@ const formatStatus = (status: string) => statusLabels[status] ?? status;
     <Head title="Commerce ACP" />
 
     <AppLayout :breadcrumbs="breadcrumbs" title="Commerce" description="Manage products, pricing, and orders." sticky>
-        <AdminLayout>
+        <AdminLayout title="Commerce">
             <div class="w-full space-y-6">
                 <div class="flex flex-wrap gap-2">
                     <Button v-if="can.create" size="sm" as-child>

@@ -85,7 +85,7 @@ const remove = () => {
         <AdminLayout>
             <div class="space-y-6 pb-4">
                 <div>
-                    <h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight"><BadgeCheck class="size-5" /> Entitlements</h2>
+                    <h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight"><BadgeCheck class="size-5" /> Entitlements</h1>
                     <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
                         What a purchase or a plan can give an account: a feature switched on, or a limit raised. You choose which packages give which
                         on the <Link :href="route('acp.commerce.tebex.index')" class="underline">Tebex page</Link>, and which plans on

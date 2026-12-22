@@ -118,7 +118,7 @@ const customer = (order: OrderRow) => order.customer_name || order.customer_emai
         <AdminLayout>
             <div class="space-y-6 pb-4">
                 <div>
-                    <h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight"><ReceiptText class="size-5" /> Orders</h2>
+                    <h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight"><ReceiptText class="size-5" /> Orders</h1>
                     <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
                         Every order placed in the shop. Open one to ship it, refund it or leave a note.
                     </p>
@@ -211,7 +211,7 @@ const customer = (order: OrderRow) => order.customer_name || order.customer_emai
                 </Card>
 
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <p class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
+                    <p v-if="meta.total > 0" class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
                     <Pagination
                         v-if="pageCount > 1"
                         v-slot="{ page: currentPage }"

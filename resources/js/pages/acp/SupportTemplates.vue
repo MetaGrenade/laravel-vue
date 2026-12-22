@@ -204,7 +204,7 @@ const cancelDeleteTemplate = () => {
                         <PlaceholderPattern class="absolute inset-0 opacity-10" />
                         <div class="relative flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                             <div>
-                                <CardTitle class="flex items-center gap-2">
+                                <CardTitle as="h1" class="flex items-center gap-2">
                                     <FileText class="h-5 w-5" />
                                     Response templates
                                 </CardTitle>
@@ -311,7 +311,7 @@ const cancelDeleteTemplate = () => {
                         </div>
 
                         <div>
-                            <h3 class="mb-3 text-sm font-semibold tracking-wide text-muted-foreground uppercase">Existing templates</h3>
+                            <h2 class="mb-3 text-sm font-semibold tracking-wide text-muted-foreground uppercase">Existing templates</h2>
                             <div
                                 v-if="!hasTemplates"
                                 class="rounded-lg border border-dashed border-muted-foreground/40 p-6 text-center text-sm text-muted-foreground"

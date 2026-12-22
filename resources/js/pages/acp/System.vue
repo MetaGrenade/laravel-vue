@@ -83,7 +83,7 @@ const saveSettings = () => {
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="System Settings" />
-        <AdminLayout>
+        <AdminLayout title="System settings">
             <div class="flex h-full flex-1 flex-col gap-4 rounded-xl pb-4">
                 <!-- Settings Controls Section -->
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">

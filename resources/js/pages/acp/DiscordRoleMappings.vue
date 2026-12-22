@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
-import { CircleAlert } from '@lucide/vue';
+import { CircleAlert, Info } from '@lucide/vue';
 import { toast } from 'vue-sonner';
 
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -61,6 +61,10 @@ const discordRoleOptions = computed(() =>
 );
 
 const rolePlaceholder = computed(() => {
+    if (!props.discordConfigured) {
+        return 'Discord is not set up';
+    }
+
     if (rolesLoading.value) {
         return 'Loading Discord roles…';
     }
@@ -161,17 +165,25 @@ onMounted(() => {
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Discord role mappings" />
 
-        <AdminLayout>
+        <AdminLayout title="Discord role mappings">
             <div class="flex flex-col gap-6">
                 <Card v-if="canEdit">
                     <CardHeader>
                         <CardTitle>Add mapping</CardTitle>
-                        <CardDescription>
-                            Map Spatie roles to Discord guild roles for automated sync. Discord roles load when
-                            <code class="text-xs">DISCORD_BOT_TOKEN</code> and <code class="text-xs">DISCORD_GUILD_ID</code> are set.
-                        </CardDescription>
+                        <CardDescription>Map Spatie roles to Discord guild roles for automated sync.</CardDescription>
                     </CardHeader>
                     <CardContent class="grid gap-4 md:grid-cols-2">
+                        <Alert v-if="!discordConfigured" id="discord-not-set-up" class="md:col-span-2">
+                            <Info class="size-4" />
+                            <AlertTitle>Discord is not set up on this site</AlertTitle>
+                            <AlertDescription>
+                                <p>
+                                    A mapping names a role of your Discord server, and the list of those roles comes from Discord. Set
+                                    <code class="text-xs">DISCORD_BOT_TOKEN</code> and <code class="text-xs">DISCORD_GUILD_ID</code> in the site's
+                                    <code class="text-xs">.env</code>, then open this page again. docs/discord-companion.md says where to find both.
+                                </p>
+                            </AlertDescription>
+                        </Alert>
                         <div class="flex flex-col gap-2">
                             <Label for="spatie-role">Spatie role</Label>
                             <select
@@ -188,8 +200,11 @@ onMounted(() => {
                             <select
                                 id="discord-role"
                                 v-model="form.discord_role_id"
+                                :disabled="!discordConfigured"
                                 :aria-busy="rolesLoading"
-                                :aria-describedby="rolesError === null ? undefined : 'discord-roles-error'"
+                                :aria-describedby="
+                                    !discordConfigured ? 'discord-not-set-up' : rolesError === null ? undefined : 'discord-roles-error'
+                                "
                                 class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs"
                             >
                                 <option value="" disabled>{{ rolePlaceholder }}</option>
@@ -221,8 +236,10 @@ onMounted(() => {
                         <div class="md:col-span-2">
                             <Button
                                 type="button"
-                                :disabled="saving || !mappingsReady"
-                                :aria-describedby="mappingsError === null ? undefined : 'discord-mappings-error'"
+                                :disabled="saving || !mappingsReady || !discordConfigured"
+                                :aria-describedby="
+                                    !discordConfigured ? 'discord-not-set-up' : mappingsError === null ? undefined : 'discord-mappings-error'
+                                "
                                 @click="createMapping"
                             >
                                 Add mapping
