@@ -93,7 +93,7 @@ const usesLabel = (coupon: CouponRow) => (coupon.max_redemptions === null ? `${c
             <div class="space-y-6 pb-4">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight"><TicketPercent class="size-5" /> Discount codes</h2>
+                        <h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight"><TicketPercent class="size-5" /> Discount codes</h1>
                         <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
                             Codes customers type at checkout: a percentage or an amount off, or free shipping. One code can be used per order.
                         </p>
@@ -169,7 +169,7 @@ const usesLabel = (coupon: CouponRow) => (coupon.max_redemptions === null ? `${c
                 </Card>
 
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <p class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
+                    <p v-if="meta.total > 0" class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
                     <Pagination
                         v-if="pageCount > 1"
                         v-slot="{ page: currentPage }"

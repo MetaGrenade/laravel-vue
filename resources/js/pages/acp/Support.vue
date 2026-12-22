@@ -940,7 +940,7 @@ const unpublishFaq = (faq: FaqItem) => {
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Support ACP" />
-        <AdminLayout>
+        <AdminLayout title="Support desk">
             <div class="flex h-full flex-1 flex-col gap-4 rounded-xl pb-4">
                 <!-- Stats Cards -->
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -1358,7 +1358,7 @@ const unpublishFaq = (faq: FaqItem) => {
                                 </Table>
                             </div>
                             <div class="flex flex-col items-center justify-between gap-4 md:flex-row">
-                                <div class="text-center text-sm text-muted-foreground md:text-left">
+                                <div v-if="ticketsMeta.total > 0" class="text-center text-sm text-muted-foreground md:text-left">
                                     {{ ticketsRangeLabel }}
                                 </div>
                                 <Pagination
@@ -1487,7 +1487,7 @@ const unpublishFaq = (faq: FaqItem) => {
                                 </Table>
                             </div>
                             <div class="flex flex-col items-center justify-between gap-4 md:flex-row">
-                                <div class="text-center text-sm text-muted-foreground md:text-left">
+                                <div v-if="faqsMeta.total > 0" class="text-center text-sm text-muted-foreground md:text-left">
                                     {{ faqsRangeLabel }}
                                 </div>
                                 <Pagination

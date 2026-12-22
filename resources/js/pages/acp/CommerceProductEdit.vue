@@ -89,7 +89,7 @@ const remove = () => {
             <div class="space-y-6 pb-4">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div class="space-y-2">
-                        <h2 class="text-xl font-semibold tracking-tight">{{ product.name }}</h2>
+                        <h1 class="text-2xl font-semibold tracking-tight">{{ product.name }}</h1>
                         <div class="flex flex-wrap items-center gap-2">
                             <Badge :variant="product.is_active ? 'default' : 'secondary'">{{ product.is_active ? 'On sale' : 'Archived' }}</Badge>
                             <Badge v-if="!ready" variant="outline">Not ready to sell</Badge>

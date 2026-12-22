@@ -3,6 +3,10 @@
 namespace App\Support\Security;
 
 use App\Models\User;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -68,6 +72,18 @@ class TwoFactorAuthenticator
         $accountName = rawurlencode($user->email ?? $user->nickname);
 
         return sprintf('otpauth://totp/%s:%s?secret=%s&issuer=%s', $issuer, $accountName, $secret, $issuer);
+    }
+
+    /**
+     * The setup link as a QR code for an authenticator app to scan: an SVG drawn here, as a `data:` address for an `<img>`. The link holds
+     * the secret, so the code is never made by a QR website or a script from elsewhere, which would be handed the secret. Dark modules on
+     * white with a quiet zone, which every app reads on a light or a dark page.
+     */
+    public static function makeQrCodeSvg(string $otpauthUrl, int $size = 192): string
+    {
+        $svg = (new Writer(new ImageRenderer(new RendererStyle($size, 2), new SvgImageBackEnd)))->writeString($otpauthUrl);
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 
     /**

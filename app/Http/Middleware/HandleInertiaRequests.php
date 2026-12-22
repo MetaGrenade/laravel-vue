@@ -176,6 +176,12 @@ class HandleInertiaRequests extends Middleware
             'settings' => [
                 'website_sections' => $websiteSections,
                 'oauth_providers' => OAuthProviders::all(),
+                // The names of the providers a member can sign in with now (switched on and set up), for the "Signed up with … and never
+                // chose a password?" hints: none is shown on a site that offers none, and a provider the site does not offer is not named.
+                'sign_in_providers' => fn () => array_map(
+                    static fn (array $option): string => (string) $option['label'],
+                    OAuthProviders::availableOptions(),
+                ),
             ],
             'legal' => fn () => [
                 'pages' => app(LegalPages::class)->publishedSlugs(),

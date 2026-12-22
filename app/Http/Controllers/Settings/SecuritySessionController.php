@@ -15,13 +15,11 @@ use Illuminate\Support\Str;
 class SecuritySessionController extends Controller
 {
     /**
-     * Revoke an active session.
+     * Revoke an active session, named by the key the Security page gave it (`BrowserSessions::key`), never by its id.
      */
-    public function destroy(Request $request, string $sessionId): RedirectResponse
+    public function destroy(Request $request, string $session): RedirectResponse
     {
-        $currentSessionId = $request->session()->getId();
-
-        if ($sessionId === $currentSessionId) {
+        if (hash_equals(BrowserSessions::key($request->session()->getId()), $session)) {
             return back()->with('status', 'current-session-retained');
         }
 
@@ -30,7 +28,10 @@ class SecuritySessionController extends Controller
             return back()->with('status', 'sessions-not-listed');
         }
 
-        BrowserSessions::forget($request->user(), $sessionId);
+        // A key that matches none of the account's sessions: it ended already (the page was old), or it was never theirs.
+        if (! BrowserSessions::forget($request->user(), $session)) {
+            return back()->with('status', 'session-not-found');
+        }
 
         return back()->with('status', 'session-revoked');
     }

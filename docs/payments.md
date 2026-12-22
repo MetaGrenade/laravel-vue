@@ -47,6 +47,8 @@ STRIPE_SECRET=sk_test_...
 
 Clear the config cache (`php artisan config:clear`) if the site caches its configuration. Stripe moves its menus about from time to time; the words to look for are *API keys* and *Webhooks*.
 
+Until `STRIPE_KEY` is set, Pricing, *Settings → Billing* and *Settings → Payment methods* show no card form. Staff who can see the billing admin (`billing.acp.view`, and administrators) read which setting is missing there; visitors and members read only "Card payments are not available yet. Please check back later."
+
 ### 2. The webhook
 
 The shop never marks an order paid because a buyer came back to its page; it waits for Stripe to say so. One endpoint serves shop orders and subscriptions.

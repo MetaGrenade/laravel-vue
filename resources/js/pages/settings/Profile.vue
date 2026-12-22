@@ -2,6 +2,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { useI18n } from '@/composables/useI18n';
+import { useSignInProviders } from '@/composables/useSignInProviders';
 
 import DeleteUser from '@/components/DeleteUser.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
@@ -29,6 +30,9 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+
+// The hint for members who signed up with a provider names only the ones this site offers, and is not shown when it offers none.
+const { names: signInProviders } = useSignInProviders();
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -150,9 +154,11 @@ const removeSocialLink = (index: number) => {
                             placeholder="Your current password"
                         />
                         <p class="text-xs text-muted-foreground">
-                            A new address is where password reset links are sent, so changing it asks for your password. Signed up with Google,
-                            Discord or Steam and never chose one? Sign out, use "Forgot your password?" on the sign-in page to set one, then come
-                            back.
+                            A new address is where password reset links are sent, so changing it asks for your password.
+                            <template v-if="signInProviders">
+                                Signed up with {{ signInProviders }} and never chose one? Sign out, use "Forgot your password?" on the sign-in page to
+                                set one, then come back.
+                            </template>
                         </p>
                         <InputError class="mt-2" :message="form.errors.current_password" />
                     </div>

@@ -39,7 +39,7 @@ const activity = [
             class="relative overflow-hidden rounded-2xl border bg-card shadow-[0_30px_80px_-36px_hsl(232_55%_18%/0.45)] dark:shadow-[0_30px_90px_-32px_hsl(230_80%_2%/0.85)]"
         >
             <div class="flex items-center gap-3 border-b px-3 py-2.5 sm:px-4">
-                <AppLogoIcon class="size-6" />
+                <AppLogoIcon class="size-6" sizes="24px" />
                 <span class="text-sm font-semibold tracking-tight">{{ page.props.name }}</span>
                 <div
                     class="ml-4 hidden h-8 min-w-0 flex-1 items-center gap-2 rounded-full border bg-muted/60 px-3 text-xs text-muted-foreground md:flex"

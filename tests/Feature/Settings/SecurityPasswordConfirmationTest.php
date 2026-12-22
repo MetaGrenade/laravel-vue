@@ -3,6 +3,7 @@
 namespace Tests\Feature\Settings;
 
 use App\Models\User;
+use App\Support\Security\BrowserSessions;
 use App\Support\Security\TwoFactorAuthenticator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -236,7 +237,7 @@ class SecurityPasswordConfirmationTest extends TestCase
         ]);
 
         $this->actingAs($member)
-            ->delete(route('security.sessions.destroy', $sessionId))
+            ->delete(route('security.sessions.destroy', BrowserSessions::key($sessionId)))
             ->assertRedirect()
             ->assertSessionHas('status', 'session-revoked');
 

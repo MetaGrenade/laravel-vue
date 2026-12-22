@@ -35,15 +35,41 @@ class BrowserSessions
     }
 
     /**
-     * End one of the account's sessions. It does nothing for a driver that cannot name them.
+     * The name the Security page gives a session. The id itself is what a browser shows to be signed in, so it never goes into a page,
+     * where any script could read it: the page gets an HMAC of it made with the app key, which says nothing about the id and cannot be
+     * turned back into it.
      */
-    public static function forget(User $user, string $sessionId): void
+    public static function key(string $sessionId): string
     {
-        if (! self::canList()) {
-            return;
+        $appKey = (string) config('app.key');
+
+        if (str_starts_with($appKey, 'base64:')) {
+            $appKey = (string) base64_decode(substr($appKey, 7), true);
         }
 
-        self::table()->where('id', $sessionId)->where('user_id', $user->getKey())->delete();
+        return hash_hmac('sha256', 'browser-session|'.$sessionId, $appKey);
+    }
+
+    /**
+     * End the account's session that has this key. False when the account has none with it (already ended, or not theirs). It does
+     * nothing for a driver that cannot name sessions.
+     */
+    public static function forget(User $user, string $key): bool
+    {
+        if (! self::canList()) {
+            return false;
+        }
+
+        $sessionId = self::table()
+            ->where('user_id', $user->getKey())
+            ->pluck('id')
+            ->first(fn ($id) => hash_equals(self::key((string) $id), $key));
+
+        if ($sessionId === null) {
+            return false;
+        }
+
+        return self::table()->where('id', $sessionId)->where('user_id', $user->getKey())->delete() > 0;
     }
 
     /**

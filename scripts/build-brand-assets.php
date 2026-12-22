@@ -32,6 +32,9 @@ const MARK_MARGIN = 0.12;
 /** The widths of the smaller wordmark copies the site serves (the full 1024 x 341 one is kept for the README). */
 const LOGO_WIDTHS = [200, 400, 600];
 
+/** The sizes of the smaller mark copies (the site shows the mark 20 to 64 px wide; mark.png, 192 px, is kept for the web manifest). */
+const MARK_SIZES = [32, 64, 128];
+
 /** What is left of a pixel that is not there: fully transparent, in the form GD keeps it (alpha 127 is transparent, 0 opaque). */
 const NOTHING = 0x7F000000;
 
@@ -208,6 +211,11 @@ printf("  the mark is %dx%d at %d,%d in the drawing, and the icons are cut from 
 $icon = static fn (int $size): string => draw($light, $square, $size, $size);
 
 save('brand/mark.png', $icon(192));
+
+// AppLogoIcon.vue picks one of these from a srcset, so a 20 px mark does not cost the 192 px file.
+foreach (MARK_SIZES as $size) {
+    save("brand/mark-{$size}.png", $icon($size));
+}
 save('apple-touch-icon.png', $icon(180));
 save('android-chrome-192x192.png', $icon(192));
 save('android-chrome-512x512.png', $icon(512));

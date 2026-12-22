@@ -143,6 +143,8 @@ export interface SharedData extends PageProps {
     settings: {
         website_sections: Record<'blog' | 'forum' | 'support' | 'commerce', boolean>;
         oauth_providers: Record<string, boolean>;
+        /** The labels of the sign-in providers a member can use now (switched on and set up), for the "Signed up with…" hints. */
+        sign_in_providers: string[];
     };
     /** Published legal pages, and the visitor's cookie choice (docs/legal-pages.md). */
     legal: {
