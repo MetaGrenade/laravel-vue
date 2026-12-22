@@ -18,6 +18,10 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useSignInProviders } from '@/composables/useSignInProviders';
+
+// The hint for members who signed up with a provider names only the ones this site offers, and is not shown when it offers none.
+const { names: signInProviders } = useSignInProviders();
 
 defineProps<{
     /** A member whose address the site made up has no password to give (docs/account-deletion.md). */
@@ -81,9 +85,9 @@ const closeModal = () => {
                             <Label for="password" class="sr-only">Password</Label>
                             <Input id="password" type="password" name="password" ref="passwordInput" v-model="form.password" placeholder="Password" />
                             <InputError :message="form.errors.password" />
-                            <p class="text-xs text-muted-foreground">
-                                Signed up with Google, Discord or Steam and never chose one? Sign out, use "Forgot your password?" on the sign-in page
-                                to set one, then come back.
+                            <p v-if="signInProviders" class="text-xs text-muted-foreground">
+                                Signed up with {{ signInProviders }} and never chose one? Sign out, use "Forgot your password?" on the sign-in page to
+                                set one, then come back.
                             </p>
                         </div>
 

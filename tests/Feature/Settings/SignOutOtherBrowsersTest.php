@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Http\Middleware\ApplyImpersonation;
 use App\Models\User;
+use App\Support\Security\BrowserSessions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
@@ -294,7 +295,7 @@ class SignOutOtherBrowsersTest extends TestCase
         $this->actingAs($user)->get(route('security.edit'))
             ->assertInertia(fn (Assert $page) => $page->where('canListSessions', false)->where('sessions', []));
 
-        $this->delete(route('security.sessions.destroy', $row['id']))->assertSessionHas('status', 'sessions-not-listed');
+        $this->delete(route('security.sessions.destroy', BrowserSessions::key($row['id'])))->assertSessionHas('status', 'sessions-not-listed');
         $this->assertDatabaseHas('sessions', ['id' => $row['id']]);
     }
 
@@ -324,7 +325,7 @@ class SignOutOtherBrowsersTest extends TestCase
         $this->actingAs($user)->get(route('security.edit'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('canListSessions', true)
-                ->where('sessions', fn ($sessions) => collect($sessions)->pluck('id')->contains($mine['id']) && ! collect($sessions)->pluck('id')->contains($someoneElses['id'])));
+                ->where('sessions', fn ($sessions) => collect($sessions)->pluck('key')->contains(BrowserSessions::key($mine['id'])) && ! collect($sessions)->pluck('key')->contains(BrowserSessions::key($someoneElses['id']))));
     }
 
     #[Test]
@@ -337,10 +338,10 @@ class SignOutOtherBrowsersTest extends TestCase
         $someoneElses = $this->sessionRow(User::factory()->create());
         DB::table('sessions')->insert([$mine, $someoneElses]);
 
-        $this->actingAs($user)->delete(route('security.sessions.destroy', $someoneElses['id']))->assertRedirect();
+        $this->actingAs($user)->delete(route('security.sessions.destroy', BrowserSessions::key($someoneElses['id'])))->assertRedirect();
         $this->assertDatabaseHas('sessions', ['id' => $someoneElses['id']]);
 
-        $this->delete(route('security.sessions.destroy', $mine['id']))->assertSessionHas('status', 'session-revoked');
+        $this->delete(route('security.sessions.destroy', BrowserSessions::key($mine['id'])))->assertSessionHas('status', 'session-revoked');
         $this->assertDatabaseMissing('sessions', ['id' => $mine['id']]);
     }
 
