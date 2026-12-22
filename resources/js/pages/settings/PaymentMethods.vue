@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { usePaymentSetupNotice } from '@/composables/usePaymentSetupNotice';
 
 interface PaymentMethodPayload {
     id: string;
@@ -33,6 +34,8 @@ const props = defineProps<Props>();
 const page = usePage<{ billing?: { stripeKey?: string | null } }>();
 const stripeKey = computed(() => page.props.billing?.stripeKey ?? null);
 const isStripeConfigured = computed(() => Boolean(stripeKey.value));
+// What to say when there is no card form: which setting is missing is for billing staff, not for the visitor.
+const { notSetUp: paymentsNotSetUp, couldNotStart: paymentsCouldNotStart } = usePaymentSetupNotice();
 
 const stripe = shallowRef<StripeInstance | null>(null);
 const elements = shallowRef<StripeElementsInstance | null>(null);
@@ -115,7 +118,7 @@ const mountPaymentElement = async (secret: string) => {
     }
 
     if (!stripeInstance) {
-        errorMessage.value = 'Stripe.js could not be initialised. Check your publishable key.';
+        errorMessage.value = paymentsCouldNotStart.value;
         return;
     }
 
@@ -135,7 +138,7 @@ const mountPaymentElement = async (secret: string) => {
 
 const fetchSetupIntent = async () => {
     if (!stripeKey.value) {
-        errorMessage.value = 'Stripe publishable key is not configured.';
+        errorMessage.value = paymentsNotSetUp.value;
         return;
     }
 
@@ -386,7 +389,7 @@ onBeforeUnmount(() => {
                             v-if="!isStripeConfigured"
                             class="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground"
                         >
-                            Add your Stripe publishable key to the environment to enable the payment form.
+                            {{ paymentsNotSetUp }}
                         </div>
                         <template v-else>
                             <div class="grid gap-2">

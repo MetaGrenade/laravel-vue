@@ -2,6 +2,7 @@
 import { computed, ref, toRefs, watch } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { useI18n } from '@/composables/useI18n';
+import { useSignInProviders } from '@/composables/useSignInProviders';
 
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import InputError from '@/components/InputError.vue';
@@ -17,7 +18,8 @@ import { type BreadcrumbItem, type SharedData } from '@/types';
 import { LoaderCircle } from '@lucide/vue';
 
 interface ActiveSession {
-    id: string;
+    // Not the session id, which is what makes a browser signed in: a key made from it, for ending this one.
+    key: string;
     ip_address: string | null;
     user_agent: string | null;
     last_active_at: string;
@@ -37,6 +39,8 @@ interface Props {
     signOutOthersAsksFor: 'password' | 'code' | 'nothing';
     pendingSecret: string | null;
     qrCodeUrl: string | null;
+    // The setup link as a QR code, drawn by the server (a `data:` SVG): it holds the secret, so nothing outside the site draws it.
+    qrCodeSvg: string | null;
     // The codes themselves, only for the one load after a set was made or after the password was asked for them; otherwise empty.
     recoveryCodes: string[];
     // How many are stored, always sent (it says nothing a thief could use).
@@ -65,6 +69,9 @@ const { t } = useI18n();
 const replaceRecoveryCodes = computed(() => page.props.auth.replaceRecoveryCodes === true);
 
 const props = defineProps<Props>();
+
+// The hint for members who signed up with a provider names only the ones this site offers, and is not shown when it offers none.
+const { names: signInProviders } = useSignInProviders();
 // What turning two-factor off and the recovery codes ask for first: the password, or, from a member who has none to give, a code.
 const asksFor = computed(() => (props.twoFactorSetupAsksForPassword ? 'your password' : 'an authentication or recovery code'));
 const {
@@ -75,6 +82,7 @@ const {
     twoFactorSetupAsksForPassword,
     pendingSecret,
     qrCodeUrl,
+    qrCodeSvg,
     recoveryCodes,
     recoveryCodesLeft,
     status,
@@ -118,6 +126,12 @@ const statusDetails = computed(() => {
                 description: 'The selected session has been signed out.',
                 variant: 'default' as const,
             };
+        case 'session-not-found':
+            return {
+                title: 'That session has already ended',
+                description: 'The browser was signed out already, or the list was out of date. The list below is up to date now.',
+                variant: 'warning' as const,
+            };
         case 'current-session-retained':
             return {
                 title: 'Active session preserved',
@@ -139,7 +153,7 @@ const statusDetails = computed(() => {
         case 'two-factor-secret-generated':
             return {
                 title: 'Verification required',
-                description: 'Scan the secret with your authenticator app and confirm using a 6-digit code to finish enrolling.',
+                description: 'Scan the QR code with your authenticator app and confirm using a 6-digit code to finish enrolling.',
                 variant: 'default' as const,
             };
         case 'two-factor-confirmed':
@@ -214,8 +228,8 @@ const hasRecoveryCodes = computed(() => recoveryCodes.value && recoveryCodes.val
 const linkedAccounts = computed(() => socialAccounts.value ?? []);
 const providerMetadata = computed(() => availableSocialProviders.value ?? []);
 
-const revokeSession = (sessionId: string) => {
-    revokeForm.delete(route('security.sessions.destroy', sessionId), {
+const revokeSession = (key: string) => {
+    revokeForm.delete(route('security.sessions.destroy', key), {
         preserveScroll: true,
     });
 };
@@ -354,9 +368,9 @@ const providerAccount = (provider: string) => linkedAccounts.value.find((account
                                 <Button type="submit" variant="outline" :disabled="signOutOthersForm.processing || signOutOthersUnfilled">
                                     Sign out other browsers
                                 </Button>
-                                <p v-if="signOutOthersAsksFor === 'password'" class="text-xs text-muted-foreground">
-                                    Signed up with Google, Discord or Steam and never chose a password? Sign out, then use "Forgot your password?" on
-                                    the sign-in page to set one: that signs every browser out too. It works when your account has a verified email
+                                <p v-if="signOutOthersAsksFor === 'password' && signInProviders" class="text-xs text-muted-foreground">
+                                    Signed up with {{ signInProviders }} and never chose a password? Sign out, then use "Forgot your password?" on the
+                                    sign-in page to set one: that signs every browser out too. It works when your account has a verified email
                                     address.
                                 </p>
                             </form>
@@ -364,11 +378,11 @@ const providerAccount = (provider: string) => linkedAccounts.value.find((account
                     </Card>
 
                     <div v-if="canListSessions" class="grid gap-4 lg:grid-cols-2">
-                        <Card v-for="session in sessions" :key="session.id">
+                        <Card v-for="session in sessions" :key="session.key">
                             <CardHeader>
                                 <CardTitle class="flex flex-col space-y-1">
                                     <span>{{ session.ip_address ?? 'Unknown location' }}</span>
-                                    <span v-if="session.is_current_device" class="text-sm font-normal text-primary"> Current device </span>
+                                    <span v-if="session.is_current_device" class="text-sm font-normal text-primary"> This browser </span>
                                 </CardTitle>
                                 <CardDescription> Last active {{ session.last_active_for_humans }} </CardDescription>
                             </CardHeader>
@@ -377,14 +391,13 @@ const providerAccount = (provider: string) => linkedAccounts.value.find((account
                                     {{ session.user_agent ?? 'No user agent information recorded.' }}
                                 </p>
                             </CardContent>
-                            <CardFooter class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                <span class="text-xs break-all text-muted-foreground"> Session ID: {{ session.id }} </span>
+                            <CardFooter class="flex justify-end">
                                 <Button
                                     v-if="!session.is_current_device"
                                     variant="outline"
                                     size="sm"
                                     :disabled="revokeForm.processing"
-                                    @click="revokeSession(session.id)"
+                                    @click="revokeSession(session.key)"
                                 >
                                     Revoke
                                 </Button>
@@ -502,24 +515,38 @@ const providerAccount = (provider: string) => linkedAccounts.value.find((account
                                         {{
                                             twoFactorConfirmed
                                                 ? 'Your authenticator app codes are required during sign-in. Store the recovery codes safely.'
-                                                : 'Scan the secret or enter it manually in your authenticator app, then confirm with a 6-digit code.'
+                                                : 'Scan the QR code or type the key into your authenticator app, then confirm with a 6-digit code.'
                                         }}
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent class="space-y-4">
                                     <div v-if="hasPendingSecret" class="space-y-3">
+                                        <figure v-if="qrCodeSvg" class="space-y-2">
+                                            <img
+                                                :src="qrCodeSvg"
+                                                alt="QR code for setting up your authenticator app"
+                                                width="192"
+                                                height="192"
+                                                class="size-48 rounded-lg border bg-white p-2"
+                                                data-testid="two-factor-qr-code"
+                                            />
+                                            <figcaption class="text-xs text-muted-foreground">
+                                                Scan this with your authenticator app, or type the key below into it.
+                                            </figcaption>
+                                        </figure>
                                         <div class="space-y-1">
                                             <Label for="authenticator-secret">Authenticator secret</Label>
                                             <Input id="authenticator-secret" :model-value="pendingSecret ?? ''" readonly />
                                             <p class="text-xs text-muted-foreground">
-                                                Manually add this key to your authenticator app if you cannot scan a QR code.
+                                                Can't scan? Type this key into your authenticator app (its "enter a setup key" option).
                                             </p>
                                         </div>
                                         <div v-if="qrCodeUrl" class="space-y-1">
-                                            <Label for="authenticator-url">otpauth URL</Label>
+                                            <Label for="authenticator-url">Setup link</Label>
                                             <Input id="authenticator-url" :model-value="qrCodeUrl" readonly />
                                             <p class="text-xs text-muted-foreground">
-                                                Use this URL with any QR code generator to produce a scannable code for your authenticator.
+                                                Some authenticator apps can be set up from this link. It holds your secret: do not paste it into a
+                                                website.
                                             </p>
                                         </div>
                                         <form @submit.prevent="confirmTwoFactor" class="space-y-3">

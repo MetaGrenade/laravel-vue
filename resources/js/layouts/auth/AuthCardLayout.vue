@@ -16,7 +16,7 @@ defineProps<{
         <div class="relative flex w-full max-w-md flex-col gap-6">
             <Link :href="route('home')" class="flex items-center gap-2 self-center font-medium">
                 <div class="flex h-9 w-9 items-center justify-center">
-                    <AppLogoIcon class="size-9" />
+                    <AppLogoIcon class="size-9" sizes="36px" />
                 </div>
             </Link>
 
