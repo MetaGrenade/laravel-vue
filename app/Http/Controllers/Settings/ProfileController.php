@@ -11,6 +11,7 @@ use App\Support\Billing\SubscriptionCancellationFailed;
 use App\Support\Billing\SubscriptionManager;
 use App\Support\EmailVerification;
 use App\Support\Localization\PreferenceOptions;
+use App\Support\Members\Avatars;
 use App\Support\Security\EmailChange;
 use App\Support\Security\SignInMethods;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -36,6 +37,7 @@ class ProfileController extends Controller
             'status' => $request->session()->get('status'),
             'timezoneOptions' => PreferenceOptions::timezoneOptions(),
             'localeOptions' => PreferenceOptions::localeOptions(),
+            'avatarMaxKilobytes' => Avatars::maxKilobytes(),
         ]);
     }
 

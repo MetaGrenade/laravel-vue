@@ -59,6 +59,5 @@ class AccessibilitySignedInFlowSeeder extends Seeder
         Faq::factory()->count(2)->create();
         User::factory()->count(6)->create();
 
-        AccessibilityFlowSeeder::keepPicturesLocal();
     }
 }

@@ -37,7 +37,7 @@ class BlogCommentController extends Controller
 
         $comments = $blog->comments()
             ->with([
-                'user:id,nickname,avatar_url,profile_bio',
+                'user:id,nickname,avatar_path,profile_bio',
                 'reactions' => function ($query) use ($request) {
                     $userId = optional($request->user())->id ?? 0;
                     $query->where('user_id', $userId);
@@ -98,7 +98,7 @@ class BlogCommentController extends Controller
         ]);
 
         $comment->load([
-            'user:id,nickname,avatar_url,profile_bio',
+            'user:id,nickname,avatar_path,profile_bio',
             'reactions' => function ($query) use ($user) {
                 $query->where('user_id', $user?->id ?? 0);
             },
@@ -131,7 +131,7 @@ class BlogCommentController extends Controller
         ])->save();
 
         $comment->load([
-            'user:id,nickname,avatar_url,profile_bio',
+            'user:id,nickname,avatar_path,profile_bio',
             'reactions' => function ($query) use ($request) {
                 $query->where('user_id', optional($request->user())->id ?? 0);
             },
@@ -179,7 +179,7 @@ class BlogCommentController extends Controller
         $comment->refresh();
 
         $comment->load([
-            'user:id,nickname,avatar_url,profile_bio',
+            'user:id,nickname,avatar_path,profile_bio',
             'reactions' => function ($query) use ($user) {
                 $query->where('user_id', $user?->id ?? 0);
             },
@@ -270,7 +270,7 @@ class BlogCommentController extends Controller
 
     private function transformComment(BlogComment $comment, DateFormatter $formatter, Request $request): array
     {
-        $comment->loadMissing(['user:id,nickname,avatar_url,profile_bio']);
+        $comment->loadMissing(['user:id,nickname,avatar_path,profile_bio']);
 
         $user = $comment->user;
 

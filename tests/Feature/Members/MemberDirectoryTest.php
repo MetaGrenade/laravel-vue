@@ -161,7 +161,6 @@ class MemberDirectoryTest extends TestCase
             'email' => 'ada-secret@example.test',
             'profile_bio' => "Writes notes.\n<script>alert(1)</script>",
             'forum_signature' => 'First programmer',
-            'avatar_url' => 'javascript:alert(1)',
             'reputation_points' => 40,
             'social_links' => [
                 ['label' => 'Notes', 'url' => 'https://notes.example/ada'],

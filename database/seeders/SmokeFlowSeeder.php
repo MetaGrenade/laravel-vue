@@ -25,7 +25,6 @@ class SmokeFlowSeeder extends Seeder
         User::factory()->create([
             'nickname' => 'Site Admin',
             'email' => 'admin@example.com',
-            'avatar_url' => null,
         ])->assignRole('admin');
 
         $this->call(AccessibilityFlowSeeder::class);
@@ -37,6 +36,5 @@ class SmokeFlowSeeder extends Seeder
             'description' => 'A free guide to getting started.',
         ]);
 
-        AccessibilityFlowSeeder::keepPicturesLocal();
     }
 }

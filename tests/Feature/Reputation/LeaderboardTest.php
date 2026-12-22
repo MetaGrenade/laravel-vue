@@ -15,6 +15,7 @@ use App\Support\Reputation\Leaderboard;
 use App\Support\WebsiteSections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\Test;
@@ -105,13 +106,12 @@ class LeaderboardTest extends TestCase
         $ada = User::factory()->create([
             'nickname' => 'Ada',
             'reputation_points' => 50,
-            'avatar_url' => 'javascript:alert(1)',
         ]);
         $bea = User::factory()->create([
             'nickname' => 'Bea',
             'reputation_points' => 50,
-            'avatar_url' => 'https://example.com/bea.png',
         ]);
+        $bea->forceFill(['avatar_path' => 'avatars/'.str_repeat('a', 40).'.webp'])->save();
         User::factory()->create(['nickname' => 'Cara', 'reputation_points' => 40]);
         User::factory()->create(['nickname' => 'Quiet', 'reputation_points' => 0]);
         User::factory()->create(['nickname' => 'Banned Spammer', 'reputation_points' => 1000, 'is_banned' => true]);
@@ -145,7 +145,7 @@ class LeaderboardTest extends TestCase
                 ->where('standings.0.badges.0.name', 'Regular')
                 ->where('standings.1.nickname', 'Bea')
                 ->where('standings.1.rank', 2)
-                ->where('standings.1.avatar_url', 'https://example.com/bea.png')
+                ->where('standings.1.avatar_url', Storage::disk('public')->url('avatars/'.str_repeat('a', 40).'.webp'))
                 ->where('standings.2.nickname', 'Cara')
                 ->where('standings.2.rank', 3)
                 ->where('standings.2.reputation', 40)

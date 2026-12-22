@@ -34,7 +34,7 @@ class Members
     {
         $query = User::query()
             ->where('is_banned', false)
-            ->select(['id', 'nickname', 'avatar_url', 'profile_bio', 'reputation_points', 'created_at']);
+            ->select(['id', 'nickname', 'avatar_path', 'profile_bio', 'reputation_points', 'created_at']);
 
         if ($search !== '') {
             $query->whereRaw(LikePattern::clause('nickname'), [LikePattern::contains($search)]);
@@ -60,7 +60,7 @@ class Members
             'id' => $member->id,
             'nickname' => (string) $member->nickname,
             'url' => route('members.show', $member),
-            'avatar_url' => $this->publicHttpUrl($member->avatar_url),
+            'avatar_url' => $member->avatar_url,
             'bio' => $this->excerpt($member->profile_bio, 160),
             'reputation' => (int) $member->reputation_points,
             'joined_at' => $formatter->date($member->created_at),
@@ -99,7 +99,7 @@ class Members
         return [
             'id' => $member->id,
             'nickname' => (string) $member->nickname,
-            'avatar_url' => $this->publicHttpUrl($member->avatar_url),
+            'avatar_url' => $member->avatar_url,
             'bio' => $this->text($member->profile_bio),
             'signature' => $forum ? $this->text($member->forum_signature) : null,
             'role' => $this->role($member),

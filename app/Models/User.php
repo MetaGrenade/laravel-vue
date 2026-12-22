@@ -7,6 +7,7 @@ use App\Support\Entitlements\Entitlements;
 use App\Support\Entitlements\EntitlementSet;
 use App\Support\Forum\ForumAttachments;
 use App\Support\Localization\Locales;
+use App\Support\Members\Avatars;
 use App\Support\Notifications\EmailDigest;
 use App\Support\Notifications\RecordsForDigest;
 use App\Support\Notifications\SplitDelivery;
@@ -20,6 +21,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -36,6 +38,8 @@ use Spatie\Permission\Traits\HasRoles;
 use Throwable;
 
 /**
+ * @property string|null $avatar_path The member's picture on the public disk (App\Support\Members\Avatars).
+ * @property-read string|null $avatar_url Its address, or null: the page shows initials.
  * @property CarbonInterface|null $banned_at
  * @property CarbonInterface|null $banned_until
  * @property string|null $ban_reason
@@ -192,7 +196,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'email',
         'password',
         'email_verified_at',
-        'avatar_url',
         'forum_signature',
         'reputation_points',
         'profile_bio',
@@ -211,11 +214,31 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      * @var list<string>
      */
     protected $hidden = [
+        'avatar_path',
         'password',
         'remember_token',
         'two_factor_secret',
         'two_factor_recovery_codes',
     ];
+
+    /**
+     * A member's picture is sent as its address (`avatar_url`), which is null for no picture. The path it is kept at is not.
+     *
+     * @var list<string>
+     */
+    protected $appends = ['avatar_url'];
+
+    /**
+     * The address of the member's picture, a file of the site's own; null when they have none, or when `avatar_path` was not selected.
+     *
+     * @return Attribute<string|null, never>
+     */
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(fn (mixed $value, array $attributes): ?string => Avatars::addressOf(
+            is_string($attributes['avatar_path'] ?? null) ? $attributes['avatar_path'] : null,
+        ));
+    }
 
     /**
      * Get the attributes that should be cast.

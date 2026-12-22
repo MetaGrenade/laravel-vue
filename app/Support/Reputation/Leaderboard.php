@@ -40,7 +40,7 @@ class Leaderboard
             ->orderBy('nickname')
             ->orderBy('id')
             ->limit(self::STANDINGS)
-            ->get(['id', 'nickname', 'avatar_url', 'reputation_points']);
+            ->get(['id', 'nickname', 'avatar_path', 'reputation_points']);
 
         $rows = [];
 
@@ -59,7 +59,7 @@ class Leaderboard
                 'id' => $member->id,
                 'nickname' => (string) $member->nickname,
                 'url' => route('members.show', $member),
-                'avatar_url' => $this->publicHttpUrl($member->avatar_url),
+                'avatar_url' => $member->avatar_url,
                 'reputation' => (int) $member->reputation_points,
                 'badges' => $badges,
             ];
@@ -91,7 +91,7 @@ class Leaderboard
                 });
             })
             ->with([
-                'user:id,nickname,avatar_url,is_banned',
+                'user:id,nickname,avatar_path,is_banned',
                 'source' => function (MorphTo $relation): void {
                     $relation->morphWith([
                         ForumPost::class => ['thread:id,forum_board_id,title,slug,is_published', 'thread.board:id,title,slug'],
@@ -146,7 +146,7 @@ class Leaderboard
                 'id' => $member->id,
                 'nickname' => (string) $member->nickname,
                 'url' => route('members.show', $member),
-                'avatar_url' => $this->publicHttpUrl($member->avatar_url),
+                'avatar_url' => $member->avatar_url,
             ],
             'post' => [
                 'excerpt' => $this->excerpt($post->body),
@@ -189,32 +189,5 @@ class Leaderboard
         $text = PlainText::of($value);
 
         return $text === '' ? null : Str::limit($text, 180);
-    }
-
-    /**
-     * An address a browser may open. Anything else is dropped.
-     */
-    private function publicHttpUrl(?string $url): ?string
-    {
-        $url = trim((string) $url);
-
-        if ($url === '') {
-            return null;
-        }
-
-        $parts = parse_url($url);
-
-        if (! is_array($parts)) {
-            return null;
-        }
-
-        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
-        $host = (string) ($parts['host'] ?? '');
-
-        if (! in_array($scheme, ['http', 'https'], true) || $host === '' || isset($parts['user']) || isset($parts['pass'])) {
-            return null;
-        }
-
-        return $url;
     }
 }

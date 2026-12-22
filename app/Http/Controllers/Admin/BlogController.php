@@ -339,7 +339,7 @@ class BlogController extends Controller
      */
     public function edit(Blog $blog)
     {
-        $blog->load(['categories:id,name,slug', 'tags:id,name,slug', 'user:id,nickname,avatar_url,profile_bio,social_links']);
+        $blog->load(['categories:id,name,slug', 'tags:id,name,slug', 'user:id,nickname,avatar_path,profile_bio,social_links']);
 
         if (! $blog->preview_token) {
             $blog->forceFill([
@@ -777,11 +777,6 @@ class BlogController extends Controller
         }
 
         $payload = [];
-
-        if (array_key_exists('avatar_url', $input)) {
-            $avatar = is_string($input['avatar_url']) ? trim($input['avatar_url']) : '';
-            $payload['avatar_url'] = $avatar !== '' ? $avatar : null;
-        }
 
         if (array_key_exists('profile_bio', $input)) {
             $bio = is_string($input['profile_bio']) ? trim($input['profile_bio']) : '';

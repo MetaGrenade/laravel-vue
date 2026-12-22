@@ -71,7 +71,6 @@ type BlogForm = {
     tag_ids: number[];
     scheduled_for: string;
     author: {
-        avatar_url: string;
         profile_bio: string;
         social_links: AuthorSocialLink[];
     };
@@ -87,7 +86,6 @@ const form = useForm<BlogForm>({
     tag_ids: [],
     scheduled_for: '',
     author: {
-        avatar_url: props.author?.avatar_url ?? '',
         profile_bio: props.author?.profile_bio ?? '',
         social_links:
             props.author?.social_links?.map((link) => ({
@@ -590,17 +588,6 @@ const handleSubmit = () => {
                             <CardDescription> Curate how {{ props.author?.nickname ?? 'the author' }} is presented to readers. </CardDescription>
                         </CardHeader>
                         <CardContent class="space-y-4">
-                            <div class="grid gap-2">
-                                <Label for="create_author_avatar_url">Avatar URL</Label>
-                                <Input
-                                    id="create_author_avatar_url"
-                                    v-model="form.author.avatar_url"
-                                    type="url"
-                                    placeholder="https://example.com/avatar.png"
-                                />
-                                <InputError :message="form.errors['author.avatar_url']" />
-                            </div>
-
                             <div class="grid gap-2">
                                 <Label for="create_author_profile_bio">Author bio</Label>
                                 <Textarea

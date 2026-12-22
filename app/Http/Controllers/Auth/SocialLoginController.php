@@ -7,6 +7,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Rules\UniqueIgnoringCase;
 use App\Support\Commerce\GuestCarryOver;
+use App\Support\Members\Avatars;
 use App\Support\Members\EmailLookup;
 use App\Support\Moderation\Moderation;
 use App\Support\OAuth\Exceptions\OAuthException;
@@ -89,6 +90,9 @@ class SocialLoginController extends Controller
         $account->provider_id = $oauthUser->id;
         $account->save();
 
+        // A member with no picture of their own is given the provider's, copied to the site (docs/members.md#pictures).
+        app(Avatars::class)->copyFromProvider($user, $provider, $oauthUser->avatar);
+
         return redirect($redirect)->with('status', 'social-account-linked');
     }
 
@@ -163,8 +167,10 @@ class SocialLoginController extends Controller
             // Verified only if the provider vouches for the address; otherwise the person confirms it by email as usual.
             'email_verified_at' => $oauthUser->emailVerified && $email === $oauthUser->email ? now() : null,
             'password' => Hash::make(Str::random(40)),
-            'avatar_url' => $oauthUser->avatar,
         ]);
+
+        // The provider's picture is copied to the site, never shown from the provider's address: a failure leaves initials.
+        app(Avatars::class)->copyFromProvider($user, $provider, $oauthUser->avatar);
 
         event(new Registered($user));
 

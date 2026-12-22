@@ -30,9 +30,6 @@ class BlogRequest extends FormRequest
         }
 
         if (is_array($author)) {
-            if (! array_key_exists('avatar_url', $author) || ! is_string($author['avatar_url']) || trim($author['avatar_url']) === '') {
-                $author['avatar_url'] = null;
-            }
 
             if (! array_key_exists('profile_bio', $author) || ! is_string($author['profile_bio']) || trim($author['profile_bio']) === '') {
                 $author['profile_bio'] = null;
@@ -69,7 +66,6 @@ class BlogRequest extends FormRequest
             'tag_ids' => 'array',
             'tag_ids.*' => 'integer|exists:blog_tags,id',
             'author' => 'nullable|array',
-            'author.avatar_url' => 'nullable|url|max:2048',
             'author.profile_bio' => 'nullable|string|max:16000',
             'author.social_links' => 'nullable|array',
             'author.social_links.*.label' => 'nullable|string|max:255',

@@ -17,11 +17,6 @@ class ProfileUpdateRequest extends FormRequest
     {
         $payload = [];
 
-        if ($this->exists('avatar_url')) {
-            $avatar = is_string($this->input('avatar_url')) ? trim($this->input('avatar_url')) : '';
-            $payload['avatar_url'] = $avatar !== '' ? $avatar : null;
-        }
-
         if ($this->exists('profile_bio')) {
             $bio = is_string($this->input('profile_bio')) ? trim($this->input('profile_bio')) : '';
             $payload['profile_bio'] = $bio !== '' ? $bio : null;
@@ -80,11 +75,6 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 new NotAMadeUpAddress(keeping: $this->user()->email),
                 UniqueIgnoringCase::in('users', 'email')->ignore($this->user()->id),
-            ],
-            'avatar_url' => [
-                'nullable',
-                'url',
-                'max:2048',
             ],
             'forum_signature' => [
                 'nullable',

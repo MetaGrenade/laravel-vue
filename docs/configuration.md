@@ -209,7 +209,7 @@ Every notification is queued on `mail`, so a queue worker must be running ([redi
 
 ## Files and uploads
 
-Public pictures (blog covers, product pictures) are served from `storage/app/public`, linked into `public/storage` by `php artisan storage:link`. Support attachments, forum attachments and digital downloads are on private disks and are only handed out through routes that check who is asking ([private-uploads.md](private-uploads.md): a public disk is refused for them).
+Public pictures (blog covers, product pictures, members' pictures) are served from `storage/app/public`, linked into `public/storage` by `php artisan storage:link`. Support attachments, forum attachments and digital downloads are on private disks and are only handed out through routes that check who is asking ([private-uploads.md](private-uploads.md): a public disk is refused for them).
 
 | Key | Default | What it does |
 | --- | --- | --- |
@@ -218,6 +218,7 @@ Public pictures (blog covers, product pictures) are served from `storage/app/pub
 | `COMMERCE_IMAGE_DISK` | `public` | The disk of product pictures. It has to be served by the web. |
 | `COMMERCE_DOWNLOAD_DISK` | `local` | The disk of digital downloads. It has to be private. |
 | `FORUM_ATTACHMENT_DISK` | `local` | The disk of forum attachments ([forum-attachments.md](forum-attachments.md)). Private. |
+| `AVATAR_MAX_KILOBYTES` | `2048` | The largest picture a member may upload, in kilobytes, and the largest a sign-in provider's picture may be to be copied ([members.md](members.md#pictures)). It cannot be more than PHP's `upload_max_filesize` and `post_max_size` let through. |
 | `SUPPORT_ATTACHMENT_DISK` | `local` | The disk of support-ticket attachments ([support-attachments.md](support-attachments.md)). Private. |
 | `AWS_ACCESS_KEY_ID` | — | **Secret.** One key for everything that uses Amazon: an S3 disk, SQS, DynamoDB and SES. |
 | `AWS_SECRET_ACCESS_KEY` | — | **Secret.** |

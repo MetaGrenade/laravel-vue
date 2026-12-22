@@ -548,7 +548,6 @@ const renderPostBody = (post: ThreadPost): string => {
 const resolveForumProfileDefaults = (user: User | null) => ({
     nickname: user?.nickname ?? '',
     email: user?.email ?? '',
-    avatar_url: user?.avatar_url ?? '',
     forum_signature: user?.forum_signature ?? '',
 });
 
@@ -573,15 +572,6 @@ watch(forumProfileDialogOpen, (open) => {
         forumProfileForm.clearErrors();
     }
 });
-
-watch(
-    () => forumProfileForm.avatar_url,
-    () => {
-        if (forumProfileForm.errors.avatar_url) {
-            forumProfileForm.clearErrors('avatar_url');
-        }
-    },
-);
 
 watch(
     () => forumProfileForm.forum_signature,
@@ -1354,28 +1344,21 @@ const submitReply = () => {
             <DialogContent class="sm:max-w-lg">
                 <DialogHeader>
                     <DialogTitle>Forum profile</DialogTitle>
-                    <DialogDescription> Update your avatar and signature. These details appear next to every post you make. </DialogDescription>
+                    <DialogDescription> Update your signature. It appears below every post you make. </DialogDescription>
                 </DialogHeader>
                 <form class="space-y-5" @submit.prevent="submitForumProfile">
                     <div class="flex items-center gap-4">
                         <Avatar class="h-16 w-16 overflow-hidden rounded-full">
-                            <AvatarImage v-if="forumProfileForm.avatar_url" :src="forumProfileForm.avatar_url" alt="Avatar preview" />
+                            <AvatarImage v-if="authUser?.avatar_url" :src="authUser.avatar_url" alt="Your picture" />
                             <AvatarFallback class="flex h-full w-full items-center justify-center bg-muted text-lg font-semibold uppercase">
                                 {{ getInitials(authUser?.nickname ?? 'User') }}
                             </AvatarFallback>
                         </Avatar>
-                        <p class="text-sm text-muted-foreground">Paste a direct link to an image to use as your avatar. Square images look best.</p>
-                    </div>
-                    <div class="space-y-2">
-                        <Label for="forum_profile_avatar">Avatar URL</Label>
-                        <Input
-                            id="forum_profile_avatar"
-                            v-model="forumProfileForm.avatar_url"
-                            type="url"
-                            placeholder="https://example.com/avatar.png"
-                        />
-                        <p v-if="forumProfileForm.errors.avatar_url" class="text-sm text-destructive">
-                            {{ forumProfileForm.errors.avatar_url }}
+                        <p class="text-sm text-muted-foreground">
+                            Your picture is shown next to your posts. Upload or remove it in
+                            <Link :href="route('profile.edit')" class="font-medium text-primary underline-offset-4 hover:underline"
+                                >profile settings</Link
+                            >.
                         </p>
                     </div>
                     <div class="space-y-2">

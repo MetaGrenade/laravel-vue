@@ -21,7 +21,7 @@ The stored name is generated. The name the person chose is used only when the fi
 
 | Part of `export.json` | What is in it |
 |---|---|
-| `user`, `profile` | Nickname, email address, time zone and language; picture, bio, forum signature and social links |
+| `user`, `profile` | Nickname, email address, time zone and language; picture (`avatar_url`, its address, and `avatar_file`, the file on the public disk, which is not copied into the zip), bio, forum signature and social links |
 | `linked_accounts` | Each provider they sign in with: who they are there, and the name, address and picture it gave |
 | `sessions` | The browsers signed in now: address, browser and when last used. Never the session's id or what it holds. Only the `database` session driver keeps these where they can be read |
 | `notification_settings`, `discord_notifications` | What they chose to be told about, and how (Discord only with the Discord companion installed) |

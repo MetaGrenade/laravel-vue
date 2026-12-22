@@ -75,7 +75,7 @@ type UserForm = {
     nickname: string;
     email: string;
     roles: string[];
-    avatar_url: string;
+    remove_avatar: boolean;
     profile_bio: string;
     social_links: Array<{ label: string; url: string }>;
 };
@@ -107,7 +107,7 @@ const form = useForm<UserForm>({
     nickname: props.user.nickname,
     email: props.user.email,
     roles: props.user.roles.map((role) => role.name),
-    avatar_url: props.user.avatar_url ?? '',
+    remove_avatar: false,
     profile_bio: props.user.profile_bio ?? '',
     social_links:
         props.user.social_links?.map((link) => ({
@@ -309,12 +309,24 @@ const removeSocialLink = (index: number) => {
                                 </div>
 
                                 <div class="grid gap-2">
-                                    <Label for="avatar_url">Avatar URL</Label>
-                                    <Input id="avatar_url" v-model="form.avatar_url" type="url" placeholder="https://example.com/avatar.png" />
+                                    <span class="text-sm leading-none font-medium">Picture</span>
+                                    <div v-if="props.user.avatar_url" class="flex items-center gap-3">
+                                        <img :src="props.user.avatar_url" alt="" class="size-12 rounded-full object-cover" />
+                                        <div class="flex items-center gap-2">
+                                            <Checkbox
+                                                id="remove_avatar"
+                                                :model-value="form.remove_avatar"
+                                                :disabled="props.locked !== null"
+                                                @update:model-value="(value) => (form.remove_avatar = value === true)"
+                                            />
+                                            <Label for="remove_avatar">Remove this picture when saving</Label>
+                                        </div>
+                                    </div>
+                                    <p v-else class="text-sm text-muted-foreground">No picture: their initials are shown.</p>
                                     <p class="text-xs text-muted-foreground">
-                                        Provide a direct link to an image that will represent the author across the blog.
+                                        Members upload their own picture in their profile settings. Staff can only take one away.
                                     </p>
-                                    <InputError :message="form.errors.avatar_url" />
+                                    <InputError :message="form.errors.remove_avatar" />
                                 </div>
 
                                 <div class="grid gap-2">

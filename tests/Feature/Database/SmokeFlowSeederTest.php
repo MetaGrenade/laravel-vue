@@ -74,13 +74,13 @@ class SmokeFlowSeederTest extends TestCase
     #[DataProvider('seedersOfTheBrowserSuites')]
     public function no_member_has_a_picture_at_somebody_elses_site(string $seeder): void
     {
-        // The factory gives one at pravatar.cc. A test browser may reach the site and nothing else (tests/e2e/server.ts), and a page that waits
-        // for a picture from a third party fails when that site is down.
+        // A picture is a file of the site's own (docs/members.md#pictures), and the seeded members have none: the browser suites have no
+        // link from public/ to the public disk, so a stored picture would not be served there, and they are shown with their initials.
+        // A test browser may reach the site and nothing else (tests/e2e/server.ts).
         $this->seed($seeder);
 
-        $this->assertSame(0, User::where('avatar_url', 'like', 'http%')->count());
-        $this->assertSame(AccessibilityFlowSeeder::AVATAR, User::where('email', 'avery@example.com')->value('avatar_url'));
-        $this->assertFileExists(public_path(AccessibilityFlowSeeder::AVATAR), 'the picture the members have is a file of the site');
+        $this->assertGreaterThan(0, User::query()->count());
+        $this->assertSame(0, User::query()->whereNotNull('avatar_path')->count());
     }
 
     #[Test]

@@ -33,7 +33,6 @@ class ProfileUpdateTest extends TestCase
                 'nickname' => 'Test User',
                 'email' => 'test@example.com',
                 'current_password' => 'password',
-                'avatar_url' => ' https://cdn.example.com/avatar.png ',
                 'profile_bio' => ' Passionate about testing. ',
             ]);
 
@@ -47,7 +46,6 @@ class ProfileUpdateTest extends TestCase
         $this->assertSame('Test User', $user->nickname);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
-        $this->assertSame('https://cdn.example.com/avatar.png', $user->avatar_url);
         $this->assertSame('Passionate about testing.', $user->profile_bio);
     }
 
