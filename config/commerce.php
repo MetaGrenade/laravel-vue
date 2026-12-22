@@ -144,6 +144,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Address book
+    |--------------------------------------------------------------------------
+    |
+    | A signed-in customer's saved addresses (Settings → Addresses, and "save for next time" at checkout).
+    |
+    */
+
+    'addresses' => [
+        // Most addresses one customer can save.
+        'max' => max(1, EnvNumber::integer('COMMERCE_ADDRESSES_MAX', 20)),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Product reviews
     |--------------------------------------------------------------------------
     |

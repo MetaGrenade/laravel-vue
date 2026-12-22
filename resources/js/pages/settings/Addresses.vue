@@ -21,6 +21,10 @@ import { computed, ref } from 'vue';
 const props = defineProps<{
     addresses: SavedAddress[];
     countries: string[];
+    /** The most addresses the book holds (COMMERCE_ADDRESSES_MAX). */
+    limit: number;
+    /** No room for another: Add is off. The server refuses one anyway. */
+    full: boolean;
 }>();
 
 const dialogOpen = ref(false);
@@ -113,8 +117,15 @@ const remove = () => {
                         title="Addresses"
                         description="Saved addresses make checkout faster. Orders keep their own copy, so changing one here never alters an order."
                     />
-                    <Button @click="openNew"><Plus class="size-4" /> Add address</Button>
+                    <Button :disabled="props.full" :aria-describedby="props.full ? 'address-book-full' : undefined" @click="openNew">
+                        <Plus class="size-4" /> Add address
+                    </Button>
                 </div>
+
+                <p v-if="props.full" id="address-book-full" class="rounded-md border bg-muted/50 p-3 text-sm" data-test="address-book-full">
+                    Your address book is full: it holds {{ props.limit === 1 ? 'one address' : `${props.limit} addresses` }}. Remove one to add
+                    another. You can still edit the ones you have.
+                </p>
 
                 <div v-if="props.addresses.length" class="grid gap-4 sm:grid-cols-2">
                     <Card v-for="address in props.addresses" :key="address.id">
@@ -159,6 +170,8 @@ const remove = () => {
                     </DialogHeader>
 
                     <form id="address-form" class="space-y-5" @submit.prevent="save">
+                        <InputError :message="errors.address_book" />
+
                         <div class="grid gap-2">
                             <Label for="address-label">Label <span class="text-muted-foreground">(optional, for example Home or Work)</span></Label>
                             <Input id="address-label" v-model="form.label" maxlength="60" />

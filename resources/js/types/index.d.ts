@@ -126,6 +126,8 @@ export interface SharedData extends PageProps {
     quote: { message: string; author: string };
     auth: Auth;
     impersonation: Impersonation | null;
+    /** APP_DEBUG is on and APP_ENV is production; only ever true for staff (DebugModeBanner, docs/security.md). */
+    debugModeExposed?: boolean;
     notifications: NotificationBag;
     /** `routes` is only present when the route map must be (re)loaded; see HandleInertiaRequests::ziggy(). */
     ziggy: Partial<Config> & { location: string; group: 'public' | 'staff' };

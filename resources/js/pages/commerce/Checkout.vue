@@ -32,6 +32,8 @@ interface Props {
     /** Countries a billing address can be in: all of them. */
     billingCountries: string[];
     addresses: SavedAddress[];
+    /** The address book holds as many as it may (COMMERCE_ADDRESSES_MAX): a typed address is used for the order but not saved. */
+    addressBookFull: boolean;
     quote: CheckoutQuote;
     /** Whether the shop takes gift cards (the box is hidden when it does not). */
     giftCardsEnabled: boolean;
@@ -450,7 +452,11 @@ const submit = () => {
                         </CardContent>
                     </Card>
 
-                    <div v-if="!props.isGuest && savesAnAddress" class="flex items-center gap-2">
+                    <p v-if="!props.isGuest && savesAnAddress && props.addressBookFull" class="text-sm text-muted-foreground">
+                        Your address book is full, so an address typed here is used for this order but not saved. Remove one under Settings →
+                        Addresses to save more.
+                    </p>
+                    <div v-else-if="!props.isGuest && savesAnAddress" class="flex items-center gap-2">
                         <Checkbox id="save_addresses" v-model="form.save_addresses" />
                         <Label for="save_addresses" class="font-normal">
                             {{

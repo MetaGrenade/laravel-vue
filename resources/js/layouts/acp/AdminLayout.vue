@@ -40,7 +40,7 @@ import {
     Vote,
     Webhook,
 } from '@lucide/vue';
-import { computed, type Component } from 'vue';
+import { computed, defineAsyncComponent, type Component } from 'vue';
 
 interface AdminNavItem {
     title: string;
@@ -65,6 +65,9 @@ const { hasRole } = useRoles();
 const { hasPermission } = usePermissions();
 
 const page = usePage<SharedData>();
+
+// Almost no one ever sees the debug-mode banner, so its code downloads only when the server says to show it (docs/bundle-budget.md).
+const DebugModeBanner = defineAsyncComponent(() => import('@/components/acp/DebugModeBanner.vue'));
 
 const sections = computed(() => {
     const settings = page.props.settings?.website_sections;
@@ -237,6 +240,7 @@ const linkClass = (href: string) =>
 
             <!-- min-w-0 + a minmax(0,1fr) column let wide tables scroll within their own container instead of stretching the page -->
             <section class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start">
+                <DebugModeBanner v-if="page.props.debugModeExposed === true" />
                 <header v-if="title" class="mb-6 space-y-1">
                     <h1 class="text-2xl font-semibold tracking-tight">{{ title }}</h1>
                     <p v-if="description" class="text-sm text-muted-foreground">{{ description }}</p>

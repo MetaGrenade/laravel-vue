@@ -69,6 +69,7 @@ Each kind of change below is grouped by area. A site that ran an earlier commit 
 - Variants have an on/off switch (`is_active`): a variant that is off is not shown, cannot be added to a cart and stops a cart that holds it at checkout. A product that has variants is only sold as one of them, and always keeps a default variant.
 - The shop shows only prices that can be charged and tells the storefront whether a product can be bought, so the displayed price and the add-to-cart button always agree with checkout. Stock that orders have used cannot be untracked, and archived products and switched-off variants no longer appear as shortages.
 - Customers see refunds and tracking details on their order, and are emailed when an order ships and when a refund goes through.
+- **The address book holds 20 addresses (M7).** It had no limit, so one account could fill the table. `COMMERCE_ADDRESSES_MAX` (default 20) sets it. When the book is full, **Settings → Addresses** says so and turns **Add address** off, a new address sent anyway is refused with *Your address book is full*, and editing, deleting and choosing the default still work. Two adds at once into the last place save one: the count is taken again inside the transaction after the member's row is locked. Checkout still takes the order with a typed address when the book is full, and says the address is used but not saved instead of offering to save it. `AddressBookLimitTest`. See [docs/commerce.md](docs/commerce.md#addresses).
 
 #### Tebex
 
@@ -604,6 +605,10 @@ Each kind of change below is grouped by area. A site that ran an earlier commit 
 #### Email and notifications
 
 - **Anything a member typed could become a link or a picture in an email from the site (M7).** The lines of an email are read as Markdown, and most of the emails that carry typed text did not make it safe: a nickname, a direct message, a blog comment, a forum post or thread title, a ticket subject and message, and (for a guest checkout, which anybody can make with any address) the name and address on an order. A nickname of `[Verify your account](https://example.org/login)` sent a direct message was a link with those words in the email the other member received, and `![](https://example.org/pixel.png)` was a picture fetched from that address when the email was opened, which tells the sender when it was read. They are now shown as what was typed. The names of plans, shipping methods, taxes and carriers, which staff type, are shown the same way. The plain-text copy of an email no longer has the backslashes that make text safe, and `&`, `<` and `>` in the reason of a ban, a warning or a digest line are no longer shown as `&amp;`, `&lt;` and `&gt;`. A new test gives every typed field of every email a link of its own, and fails for an email that is added without being listed.
+
+#### Running a site: install, performance and operations
+
+- **A live site with `APP_DEBUG=true` is called out (M7).** Debug mode shows anyone who makes a page fail the code, the stack trace and the settings, and nothing said so. With `APP_ENV=production` and `APP_DEBUG=true`, staff now see a red banner across the admin area (what it exposes, how to turn it off; it cannot be closed, and only staff are sent it), `php artisan metaforger:install` fails its *Debug mode off on a live site* line and changes nothing, and `php artisan about` says FAIL under MetaForger. The site still starts. `DebugModeWarningTest`, `RequirementsTest`, `InstallCommandTest`. See [docs/security.md](docs/security.md#what-the-server-sends-and-refuses) and [docs/deployment.md](docs/deployment.md#when-something-is-wrong).
 
 #### Dependencies
 
