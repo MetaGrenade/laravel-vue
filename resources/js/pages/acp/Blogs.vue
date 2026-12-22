@@ -527,7 +527,7 @@ const confirmDeletePost = (post: BlogRow) => {
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Blogs ACP" />
-        <AdminLayout>
+        <AdminLayout title="Blogs">
             <div class="flex h-full flex-1 flex-col gap-4 rounded-xl pb-4">
                 <!-- Blog Stats Section -->
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -801,7 +801,7 @@ const confirmDeletePost = (post: BlogRow) => {
 
                 <!-- Bottom Pagination -->
                 <div class="flex flex-col items-center justify-between gap-4 md:flex-row">
-                    <div class="text-center text-sm text-muted-foreground md:text-left">
+                    <div v-if="blogsMeta.total > 0" class="text-center text-sm text-muted-foreground md:text-left">
                         {{ blogsRangeLabel }}
                     </div>
                     <Pagination

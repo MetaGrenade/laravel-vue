@@ -115,7 +115,7 @@ const submit = () => {
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Manage support SLA thresholds" />
 
-        <AdminLayout>
+        <AdminLayout title="Support SLA thresholds">
             <form class="flex w-full flex-col gap-6" @submit.prevent="submit">
                 <Card>
                     <CardHeader>

@@ -57,10 +57,8 @@ const selectClass =
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Metered usage" />
 
-        <AdminLayout>
+        <AdminLayout title="Metered usage" description="What accounts have used of each metered thing, month by month.">
             <section class="flex w-full flex-col space-y-6">
-                <HeadingSmall title="Metered usage" description="What accounts have used of each metered thing, month by month." />
-
                 <div v-if="!current" class="rounded-lg border border-dashed border-border bg-card p-6 text-sm text-muted-foreground">
                     No meters are set up. They are listed under <code class="font-mono">usage.meters</code> in
                     <code class="font-mono">config/billing.php</code>.

@@ -565,7 +565,7 @@ const hasReports = computed(() => (props.reports.data?.length ?? 0) > 0);
                     </Table>
 
                     <div class="flex flex-col items-center justify-between gap-4 border-t px-4 py-3 sm:flex-row">
-                        <p class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
+                        <p v-if="paginationMeta.total > 0" class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
                         <Pagination
                             v-if="paginationMeta.total > 0"
                             v-slot="{ page, pageCount }"

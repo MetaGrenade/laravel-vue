@@ -226,7 +226,7 @@ const deleteRate = () => {
             <div class="space-y-6 pb-4">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight"><Truck class="size-5" /> Shipping</h2>
+                        <h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Truck class="size-5" /> Shipping</h1>
                         <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
                             Zones say where you deliver; each zone's rates say what delivery costs. A customer's address picks the zone, and they
                             choose among its rates. A zone that names a country is used before the "everywhere else" zone.

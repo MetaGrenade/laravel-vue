@@ -199,7 +199,7 @@ onMounted(load);
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Discord sync" />
 
-        <AdminLayout>
+        <AdminLayout title="Discord sync">
             <div class="flex flex-col gap-6">
                 <Card>
                     <CardHeader>

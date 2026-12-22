@@ -27,7 +27,7 @@ const breadcrumbs: BreadcrumbItem[] = [
         <AdminLayout>
             <div class="space-y-6 pb-4">
                 <div>
-                    <h2 class="text-xl font-semibold tracking-tight">New product</h2>
+                    <h1 class="text-2xl font-semibold tracking-tight">New product</h1>
                     <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
                         Start with the details. You will add the price, options and stock on the next page.
                     </p>

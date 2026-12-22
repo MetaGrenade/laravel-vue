@@ -48,10 +48,10 @@ const remove = () => {
             <div class="space-y-6 pb-4">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h2 class="flex flex-wrap items-center gap-3 text-xl font-semibold tracking-tight">
+                        <h1 class="flex flex-wrap items-center gap-3 text-2xl font-semibold tracking-tight">
                             <span class="font-mono">{{ coupon.code }}</span>
                             <Badge :variant="couponStatusVariant(coupon.status)">{{ couponStatusLabels[coupon.status] }}</Badge>
-                        </h2>
+                        </h1>
                         <p class="mt-1 text-sm text-muted-foreground">{{ describeCoupon(coupon.type, coupon.value, coupon.currency) }}</p>
                     </div>
                     <Button v-if="can.delete" variant="outline" class="text-destructive" @click="confirmingDelete = true">

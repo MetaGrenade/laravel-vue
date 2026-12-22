@@ -253,7 +253,7 @@ const lastAggregatedAt = computed(() => formatDateTime(searchInsights.value.last
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Dashboard ACP" />
-        <AdminLayout>
+        <AdminLayout title="Dashboard">
             <div class="flex h-full flex-1 flex-col gap-4 rounded-xl pb-4">
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <div

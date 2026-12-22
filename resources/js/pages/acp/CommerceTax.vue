@@ -126,7 +126,7 @@ const remove = () => {
             <div class="space-y-6 pb-4">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight"><Percent class="size-5" /> Tax rates</h2>
+                        <h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Percent class="size-5" /> Tax rates</h1>
                         <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
                             Prices are tax-exclusive: tax is added at checkout for where the order goes. Every active rate for a country applies, and
                             several rates add together (for example a federal and a provincial tax). A rate for "everywhere else" is the fallback for
