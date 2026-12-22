@@ -119,6 +119,10 @@ return [
         'address_missing' => 'That saved address could not be found.',
         'country_not_served' => "Sorry, we can't ship to that country.",
     ],
+    // The address book (COMMERCE_ADDRESSES_MAX). :max is how many addresses it holds.
+    'addresses' => [
+        'full' => '{1} Your address book is full: it holds one address. Remove it to add another.|[2,*] Your address book is full: it holds :max addresses. Remove one to add another.',
+    ],
 
     // A file that the rules of a request refused, on a ticket or a forum post (app/Support/AttachmentMessages.php). :position is the place of the
     // file among the ones that were chosen (the second is "File 2"), :size how large a file may be, :max how many files.

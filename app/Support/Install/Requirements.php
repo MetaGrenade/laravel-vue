@@ -39,9 +39,11 @@ class Requirements
      * @param  list<string>  $writable  Folders the application writes to.
      * @param  list<string>  $redisFor  What is set to use Redis (`cache`, `queue`, `session`), which needs the extension.
      * @param  int  $uploadBytes  The largest file staff may upload (the digital download limit).
+     * @param  bool  $live  Whether this is, or is about to become, a live site (`APP_ENV=production`).
+     * @param  bool  $debug  Whether `APP_DEBUG` is on.
      * @return list<Requirement>
      */
-    public function check(string $driver, array $writable, array $redisFor = [], int $uploadBytes = 0): array
+    public function check(string $driver, array $writable, array $redisFor = [], int $uploadBytes = 0, bool $live = false, bool $debug = false): array
     {
         $results = [];
 
@@ -91,6 +93,19 @@ class Requirements
                 $this->php->writable($path) ? 'yes' : 'the web server and the queue worker must be able to write here',
             );
         }
+
+        // Not about the machine, but this is where an operator looks first. The site itself still starts with it (staff see a banner
+        // across the admin area instead, App\Support\Security\DebugMode): refusing to boot would take a live site down for a setting.
+        $results[] = new Requirement(
+            'Debug mode off on a live site',
+            ! ($live && $debug),
+            true,
+            match (true) {
+                $live && $debug => 'APP_DEBUG=true with APP_ENV=production shows the code, the stack trace and the settings to anyone who makes a page fail: set APP_DEBUG=false',
+                $live => 'APP_DEBUG is off',
+                default => 'not a live site, so not needed',
+            },
+        );
 
         $results[] = new Requirement(
             'exif',

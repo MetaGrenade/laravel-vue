@@ -12,6 +12,7 @@ use App\Support\Localization\DateFormatter;
 use App\Support\Localization\FrontendTranslations;
 use App\Support\OAuth\OAuthProviders;
 use App\Support\Routing\ZiggyRouteGroup;
+use App\Support\Security\DebugMode;
 use App\Support\Security\TwoFactorAuthenticator;
 use App\Support\Seo\Seo;
 use App\Support\WebsiteSections;
@@ -126,6 +127,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // Set while a staff member is viewing as this customer (docs/impersonation.md): the bar at the top of every page.
             'impersonation' => fn () => app(Impersonation::class)->banner($request),
+            // APP_DEBUG on a live site: the banner across the admin area. Only ever true for staff (docs/security.md).
+            'debugModeExposed' => fn (): bool => DebugMode::warns($user),
             'notifications' => fn () => $user ? (function () use ($user, $formatter) {
                 // The relation is already newest first (`HasDatabaseNotifications::notifications()`); a second `latest()` repeats the
                 // term in the ORDER BY, and SQLite sorts the rows for the repeat even when the index delivers them in order.

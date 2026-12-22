@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\Address;
 use App\Support\Commerce\AddressBook;
+use App\Support\Commerce\AddressBookFull;
 use App\Support\Commerce\AddressRules;
 use App\Support\Commerce\Countries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,12 +39,28 @@ class AddressController extends Controller
                 'phone' => $address->phone,
             ])->values(),
             'countries' => Countries::codes(),
+            // The page says the book is full and turns Add off; the server refuses the 21st whatever the page shows.
+            'limit' => $this->addresses->limit(),
+            'full' => $this->addresses->isFull($request->user()),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $this->addresses->create($request->user(), $this->validated($request), makeDefault: (bool) $request->boolean('is_default'));
+        // A full book is said first, not after the member has put right a field of an address that cannot be saved anyway. Under its
+        // own key, shown at the top of the form: no field of the address is wrong.
+        if ($this->addresses->isFull($request->user())) {
+            throw ValidationException::withMessages(['address_book' => (new AddressBookFull($this->addresses->limit()))->getMessage()]);
+        }
+
+        $attributes = $this->validated($request);
+
+        try {
+            // Counted again under a lock: two adds at once into a book with room for one save one.
+            $this->addresses->create($request->user(), $attributes, makeDefault: (bool) $request->boolean('is_default'));
+        } catch (AddressBookFull $full) {
+            throw ValidationException::withMessages(['address_book' => $full->getMessage()]);
+        }
 
         return back()->with('success', 'Address saved.');
     }

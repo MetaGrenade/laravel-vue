@@ -273,7 +273,7 @@ HTTPS can end in two places.
 | --- | --- |
 | `curl -I https://example.com/up` | `200`. It says the application starts; it does not look at the database. |
 | `curl -sI https://example.com/ \| grep -i strict-transport` | A line is printed. If not, see [Behind a proxy or a load balancer](#behind-a-proxy-or-a-load-balancer). |
-| `php artisan about` | Environment `production`, debug mode `OFF`, config, routes, events and views `CACHED`. |
+| `php artisan about` | Environment `production`, debug mode `OFF`, config, routes, events and views `CACHED`, and under MetaForger, *Debug mode on a live site* `OK`. |
 | `php artisan schedule:list` | The jobs of [What a live site is made of](#what-a-live-site-is-made-of) are listed. |
 | `php artisan queue:failed` | Nothing, or only what you know. |
 | A registration, if verification is required | The email arrives and its link opens. |
@@ -286,6 +286,7 @@ HTTPS can end in two places.
 | --- | --- |
 | A blank page or a 500 right after a deploy | `storage/logs/laravel.log`. Usually a folder `storage` or `bootstrap/cache` that PHP cannot write to, or a package missing because `composer install` did not run. |
 | A change to `.env` does nothing | The configuration is cached. `php artisan optimize`, then `php artisan queue:restart`. |
+| A red **Debug mode is on for this live site** banner across the admin area, or `metaforger:install` stops at *Debug mode off on a live site* | `APP_DEBUG=true` with `APP_ENV=production`: every visitor who makes a page fail sees the code and the settings. Set `APP_DEBUG=false`, then `php artisan optimize` and `php artisan queue:restart`. The banner goes when the setting does; only staff see it. |
 | The page has no styles, or looks for `localhost:5173` | `npm run build` was not run, or `public/hot` exists. Delete it. |
 | No email arrives | `MAIL_MAILER` is still `log`, or no worker is running (`sudo supervisorctl status`), or the job failed (`php artisan queue:failed`). |
 | Unpaid orders never expire; no digests | The cron line is missing or runs as the wrong user. |

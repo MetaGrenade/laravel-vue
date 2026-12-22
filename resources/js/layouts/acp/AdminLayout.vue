@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DebugModeBanner from '@/components/acp/DebugModeBanner.vue';
 import { usePermissions } from '@/composables/usePermissions';
 import { useRoles } from '@/composables/useRoles';
 import { cn } from '@/lib/utils';
@@ -229,6 +230,7 @@ const linkClass = (href: string) =>
 
             <!-- min-w-0 + a minmax(0,1fr) column let wide tables scroll within their own container instead of stretching the page -->
             <section class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start">
+                <DebugModeBanner />
                 <slot />
             </section>
         </div>

@@ -17,7 +17,7 @@ These are the settings that are different on a live site from a machine that is 
 
 | Setting | On a live site | Why |
 | --- | --- | --- |
-| `APP_ENV`, `APP_DEBUG` | `production`, `false` | A site in debug mode shows its settings and code to anyone who makes it fail. `production` also turns on HSTS and search-engine indexing. |
+| `APP_ENV`, `APP_DEBUG` | `production`, `false` | A site in debug mode shows its settings and code to anyone who makes it fail. `production` also turns on HSTS and search-engine indexing. With both `production` and `true`, staff see a red banner across the admin area, and `metaforger:install` and `php artisan about` fail a line ([Security](security.md#what-the-server-sends-and-refuses)). |
 | `APP_URL` | `https://` and the real address, no trailing slash | Emails, queued jobs and the sitemap build their links from it. |
 | `APP_KEY` | made once, and backed up | It encrypts licence keys and two-factor secrets. A new one cannot read what the old one wrote. |
 | `DB_CONNECTION` and `DB_*` | your MySQL or PostgreSQL | SQLite is for a laptop. |
@@ -37,7 +37,7 @@ These are the settings that are different on a live site from a machine that is 
 | --- | --- | --- |
 | `APP_NAME` | `Laravel` | The name of the site in emails and, through `SEO_SITE_NAME`, in page titles. It is also what the default names of the session cookie and of the cache and Redis prefixes are made from, so **renaming a live site signs everybody out**. The browser takes its copy from `VITE_APP_NAME`. `.env.example` says `MetaForger`. |
 | `APP_ENV` | `production` | `production`, `staging`, `local` or `testing`. `production` turns on HSTS and indexing by default, makes the installer refuse `--demo`, and keeps the log of lazily loaded queries (which only `local` writes) off. `.env.example` says `local`. |
-| `APP_DEBUG` | `false` | Shows the detailed error page, with code and settings, to whoever triggers an error. Only on your own machine. |
+| `APP_DEBUG` | `false` | Shows the detailed error page, with code and settings, to whoever triggers an error. Only on your own machine. A live site (`APP_ENV=production`) with it on still starts, but staff see a banner across the admin area that cannot be closed, `metaforger:install` stops at a FAIL line, and `php artisan about` says FAIL under MetaForger. |
 | `APP_KEY` | — | **Secret.** Encrypts cookies and everything the site stores encrypted (licence keys, two-factor secrets). Made by `php artisan metaforger:install` or `php artisan key:generate`. Never replace the key of a live site without putting the old one in `APP_PREVIOUS_KEYS`. |
 | `APP_PREVIOUS_KEYS` | empty | **Secret.** Old application keys, separated by commas. What was encrypted under them is still read, so a key can be replaced without making stored secrets unreadable. |
 | `APP_URL` | `http://localhost` | The address of the site, with `http://` or `https://` and no trailing slash. Anything made without a request uses it: queued emails, the scheduler, the console, the sitemap, the address of public uploads. |
@@ -318,6 +318,7 @@ The shop is [commerce.md](commerce.md). Taking payment needs Stripe or Tebex, a 
 | `COMMERCE_DOWNLOAD_EXPIRY_DAYS` | `0` | How many days after payment downloads stop working. `0` is never. An end after 2037 is stored as the end of 2037. |
 | `COMMERCE_DOWNLOAD_LINK_MINUTES` | `30` | How long a download link on the order page works. The page makes a new one each time it is opened. |
 | `COMMERCE_WISHLIST_MAX` | `200` | The most products one customer can save. |
+| `COMMERCE_ADDRESSES_MAX` | `20` | The most addresses one customer can keep in their address book. At least 1. A book that holds more (the setting was lowered) keeps them; only adding is refused until it is under the limit. |
 | `COMMERCE_REVIEWS` | `true` | Allow and show product reviews. |
 | `COMMERCE_REVIEWS_REQUIRE_PURCHASE` | `false` | Only a customer who bought the product can review it. |
 | `COMMERCE_REVIEWS_APPROVAL` | `unverified` | Which reviews wait for staff to publish them: `all`, `unverified` (those not from a buyer) or `none`. |

@@ -43,6 +43,10 @@ class InstallCommandTest extends TestCase
 
         $this->app->useEnvironmentPath($this->dir);
         $this->app->loadEnvironmentFrom('.env');
+
+        // CI's `.env` is a copy of `.env.example`, which has APP_DEBUG on; a test that calls the site "production" would then fail the
+        // debug line. The tests that are about that line turn it on themselves.
+        config(['app.debug' => false]);
     }
 
     protected function tearDown(): void
@@ -424,6 +428,30 @@ class InstallCommandTest extends TestCase
             ->assertFailed();
 
         $this->assertNothingWritten();
+    }
+
+    #[Test]
+    public function a_live_site_with_debug_on_fails_the_check_and_nothing_is_written(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+        config(['app.debug' => true]);
+
+        $this->install([...$this->adminOptions(), '--force' => true])
+            ->expectsOutputToContain('FAIL: APP_DEBUG=true with APP_ENV=production')
+            ->expectsOutputToContain('Nothing has been changed')
+            ->assertFailed();
+
+        $this->assertNothingWritten();
+    }
+
+    #[Test]
+    public function debug_on_away_from_a_live_site_passes_the_check(): void
+    {
+        config(['app.debug' => true]);
+
+        $this->install($this->adminOptions())
+            ->expectsOutputToContain('not a live site, so not needed')
+            ->assertSuccessful();
     }
 
     #[Test]
