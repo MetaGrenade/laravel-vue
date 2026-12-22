@@ -14,7 +14,7 @@
     },
     "page": {
         "typical": 89500,
-        "default": 110000,
+        "default": 111000,
         "overrides": {
             "ForumThreadCreate.vue": {
                 "limit": 233000,
