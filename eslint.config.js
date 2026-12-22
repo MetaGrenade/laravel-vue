@@ -98,8 +98,8 @@ export default defineConfigWithVueTs(
         },
     },
     {
-        // The one place that writes times: it gives Intl.DateTimeFormat the zone.
-        files: ['resources/js/lib/dateTime.ts'],
+        // The two places that read a clock: they give Intl.DateTimeFormat the zone (localTime.ts imports nothing, for scripts/local-time.test.mjs).
+        files: ['resources/js/lib/dateTime.ts', 'resources/js/lib/localTime.ts'],
         rules: {
             'no-restricted-syntax': ['error', { selector: LIST_POSITION_IN_A_KEY.selector, message: LIST_POSITION_IN_A_KEY.message }],
         },

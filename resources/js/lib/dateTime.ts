@@ -8,24 +8,17 @@
 // Format with these, never with `toLocaleString()`, `toLocaleDateString()` or `Intl.DateTimeFormat` on their own: those use the browser's
 // clock (eslint.config.js reports them).
 import { csrfHeaders } from '@/lib/http';
+import { browserTimeZone, clockAt, instantFromWallClock, pad, readPageTimeZoneFrom, toDate, wallClock, type DateInput } from '@/lib/localTime';
 import { usePage } from '@inertiajs/vue3';
 
-export type DateInput = Date | string | number | null | undefined;
+export { browserTimeZone, instantFromWallClock, wallClock };
+export type { DateInput };
 
 /** A day and a time: "Mar 10, 2027, 9:00 AM". */
 export const DATE_AND_TIME: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
 
 /** A day: "Mar 10, 2027". */
 export const DAY: Intl.DateTimeFormatOptions = { dateStyle: 'medium' };
-
-/** The zone the browser's clock is on, or UTC when it does not say. */
-export function browserTimeZone(): string {
-    try {
-        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    } catch {
-        return 'UTC';
-    }
-}
 
 /** The zone this page writes times in: the member's saved zone, or the browser's. */
 export function displayTimeZone(): string {
@@ -34,15 +27,8 @@ export function displayTimeZone(): string {
     return props?.timeZone || browserTimeZone();
 }
 
-const toDate = (value: DateInput): Date | null => {
-    if (value === null || value === undefined || value === '') {
-        return null;
-    }
-
-    const date = value instanceof Date ? value : new Date(value);
-
-    return Number.isNaN(date.getTime()) ? null : date;
-};
+// Boxes for a time (lib/localTime.ts) read the same clock.
+readPageTimeZoneFrom(displayTimeZone);
 
 /**
  * A moment written in the page's zone (or the one given), in the browser's language. Empty for no moment or a value that is not a date,
@@ -66,89 +52,6 @@ export function formatMoment(value: DateInput, options: Intl.DateTimeFormatOptio
 /** The day of a moment in the page's zone (or the one given): "Mar 10, 2027". */
 export function formatDay(value: DateInput, timeZone?: string): string {
     return formatMoment(value, DAY, timeZone);
-}
-
-const pad = (value: number): string => String(value).padStart(2, '0');
-
-type Clock = { year: number; month: number; day: number; hour: number; minute: number; second: number };
-
-const clockFormats = new Map<string, Intl.DateTimeFormat>();
-
-/** The wall clock in `timeZone` at a moment, to the second. */
-function clockAt(time: number, timeZone: string): Clock {
-    let format = clockFormats.get(timeZone);
-
-    if (format === undefined) {
-        format = new Intl.DateTimeFormat('en-US', {
-            timeZone,
-            hourCycle: 'h23',
-            year: 'numeric',
-            month: 'numeric',
-            day: 'numeric',
-            hour: 'numeric',
-            minute: 'numeric',
-            second: 'numeric',
-        });
-        clockFormats.set(timeZone, format);
-    }
-
-    const parts: Record<string, number> = {};
-
-    for (const part of format.formatToParts(new Date(time))) {
-        if (part.type !== 'literal') {
-            parts[part.type] = Number(part.value);
-        }
-    }
-
-    return { year: parts.year, month: parts.month, day: parts.day, hour: parts.hour % 24, minute: parts.minute, second: parts.second };
-}
-
-const asUtc = (clock: Clock): number => Date.UTC(clock.year, clock.month - 1, clock.day, clock.hour, clock.minute, clock.second);
-
-/** How far `timeZone` is ahead of UTC at a moment, in milliseconds. */
-const offsetAt = (time: number, timeZone: string): number =>
-    asUtc(clockAt(Math.floor(time / 1000) * 1000, timeZone)) - Math.floor(time / 1000) * 1000;
-
-/**
- * What a `datetime-local` box shows for a moment, in `timeZone`: `2027-03-10T09:00`. Empty for no moment or a value that is not a date.
- */
-export function wallClock(value: DateInput, timeZone: string): string {
-    const date = toDate(value);
-
-    if (date === null) {
-        return '';
-    }
-
-    const clock = clockAt(date.getTime(), timeZone);
-
-    return `${String(clock.year).padStart(4, '0')}-${pad(clock.month)}-${pad(clock.day)}T${pad(clock.hour)}:${pad(clock.minute)}`;
-}
-
-/**
- * The moment a wall clock (`2027-03-10T09:00`, what a `datetime-local` box holds) names in `timeZone`, or null when it is not one. As a
- * browser reads its own clock: an hour that happens twice when the clocks go back is the first of the two, and one that never happens when
- * they go forward is moved on by the hour skipped.
- */
-export function instantFromWallClock(value: string, timeZone: string): Date | null {
-    const match = /^(\d{4,})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(value);
-
-    if (match === null) {
-        return null;
-    }
-
-    const [, year, month, day, hour, minute, second] = match;
-    const guess = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second ?? 0));
-
-    if (Number.isNaN(guess)) {
-        return null;
-    }
-
-    // The zone's offset a day either side of the clock covers both offsets of a change; whichever reads back as this clock is the moment.
-    const before = offsetAt(guess - 86_400_000, timeZone);
-    const after = offsetAt(guess + 86_400_000, timeZone);
-    const moments = [...new Set([before, after])].map((offset) => guess - offset).filter((time) => asUtc(clockAt(time, timeZone)) === guess);
-
-    return new Date(moments.length > 0 ? Math.min(...moments) : guess - before);
 }
 
 /** The date (`2027-03-10`, what a date box holds) a number of days from today, on the clock of `timeZone`. */
