@@ -75,6 +75,16 @@ There are two browser suites. They share the server script and the browser, and 
 | An administrator | Reports a post and opens Admin → Forum reports: the reason is shown by its name and not also by the key it is stored under, the board of a thread that is neither unpublished nor locked has no "·" after it, and one post is "1 post" |
 | An administrator | Writes a review of the hoodie and publishes it: the shop's card says "(1 review)" to a screen reader, not "(1 reviews)" |
 
+`tests/e2e/member-pages.spec.ts` holds the member and visitor pages' loose ends that the bug bash and the design sweep left:
+
+| Who | Path |
+|---|---|
+| A member | The security page lists their browsers with **This browser** and no session id ([two-factor.md](two-factor.md#the-list)) |
+| A member | On a site with no sign-in provider, Security, Profile, API keys and the Delete account dialog say nothing about signing up with Google, Discord or Steam ([social-login.md](social-login.md#the-signed-up-with-hint)) |
+| A new member | The support page says "No tickets found." once, with no empty bar above the table |
+| A member, then an administrator | *Settings → Billing* with no Stripe key: the member reads that card payments are not available yet and nothing about keys; the administrator is told to set `STRIPE_KEY` ([payments.md](payments.md)) |
+| A visitor | The home page's brand mark comes from the sized copies (`mark-32.png` at 24 px), not the 192-pixel file |
+
 The records come from `SmokeFlowSeeder`: the accessibility records (a member, a hoodie that costs 10.00, a board with a thread, a blog post), an administrator, the roles and permissions, the support categories, and a free digital product. The two people sign in with the factory's password, `password`; the accounts exist only in this throwaway database. The administrator is given the role by name: `RolePermissionSeeder` gives it to the account with id 1, which a MySQL or PostgreSQL database that has held users before does not have (they keep counting after a rollback). `SmokeFlowSeederTest` fails in `php artisan test`, on all three databases, when the seeder stops giving the suite what it asks for, so that is found in a minute and not in the browser job.
 
 ## Running it

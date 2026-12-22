@@ -40,7 +40,7 @@ import {
     Vote,
     Webhook,
 } from '@lucide/vue';
-import { computed, type Component } from 'vue';
+import { computed, defineAsyncComponent, type Component } from 'vue';
 
 interface AdminNavItem {
     title: string;
@@ -54,10 +54,20 @@ interface AdminNavGroup {
     items: AdminNavItem[];
 }
 
+// Every admin page has one h1, and it names the page (tests/a11y/signed-in-flows.spec.ts and tests/js/layouts/adminHeadings.test.ts check
+// it). A page that draws its own title makes that the h1; a page that has none hands its name here and the layout draws it above the page.
+defineProps<{
+    title?: string;
+    description?: string;
+}>();
+
 const { hasRole } = useRoles();
 const { hasPermission } = usePermissions();
 
 const page = usePage<SharedData>();
+
+// Almost no one ever sees the debug-mode banner, so its code downloads only when the server says to show it (docs/bundle-budget.md).
+const DebugModeBanner = defineAsyncComponent(() => import('@/components/acp/DebugModeBanner.vue'));
 
 const sections = computed(() => {
     const settings = page.props.settings?.website_sections;
@@ -185,7 +195,8 @@ const linkClass = (href: string) =>
                 <Shield class="size-5" />
             </span>
             <div>
-                <h1 class="text-xl font-semibold tracking-tight">Admin control panel</h1>
+                <!-- The name of the area, on every admin page: not the page's heading, which is the page's own name. -->
+                <p class="text-xl font-semibold tracking-tight">Admin control panel</p>
                 <p class="text-sm text-muted-foreground">Manage the platform, its content and its members.</p>
             </div>
         </div>
@@ -229,6 +240,11 @@ const linkClass = (href: string) =>
 
             <!-- min-w-0 + a minmax(0,1fr) column let wide tables scroll within their own container instead of stretching the page -->
             <section class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start">
+                <DebugModeBanner v-if="page.props.debugModeExposed === true" />
+                <header v-if="title" class="mb-6 space-y-1">
+                    <h1 class="text-2xl font-semibold tracking-tight">{{ title }}</h1>
+                    <p v-if="description" class="text-sm text-muted-foreground">{{ description }}</p>
+                </header>
                 <slot />
             </section>
         </div>

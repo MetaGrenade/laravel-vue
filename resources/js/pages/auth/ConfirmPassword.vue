@@ -4,9 +4,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useI18n } from '@/composables/useI18n';
+import { useSignInProviders } from '@/composables/useSignInProviders';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { LoaderCircle } from '@lucide/vue';
+
+// The hint for members who signed up with a provider names only the ones this site offers, and is not shown when it offers none.
+const { names: signInProviders } = useSignInProviders();
 
 defineProps<{
     /** 'code' for a member who has no password to give and has two-factor on. */
@@ -67,8 +71,8 @@ const submit = () => {
                     </Button>
                 </div>
 
-                <p v-if="confirmsWith === 'password'" class="text-center text-xs text-muted-foreground">
-                    {{ t('auth.confirm_password.no_password') }}
+                <p v-if="confirmsWith === 'password' && signInProviders" class="text-center text-xs text-muted-foreground">
+                    {{ t('auth.confirm_password.no_password', { providers: signInProviders }) }}
                 </p>
             </div>
         </form>

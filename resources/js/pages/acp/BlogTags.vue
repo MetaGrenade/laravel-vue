@@ -93,7 +93,7 @@ const confirmDeleteTag = () => {
                     <PlaceholderPattern class="absolute inset-0 opacity-10" />
                     <div class="relative flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <CardTitle class="flex items-center gap-2">
+                            <CardTitle as="h1" class="flex items-center gap-2">
                                 <TagIcon class="h-5 w-5" />
                                 Blog tags
                             </CardTitle>

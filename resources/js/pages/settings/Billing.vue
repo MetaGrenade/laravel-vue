@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Separator } from '@/components/ui/separator';
 import { ExternalLink } from '@lucide/vue';
+import { usePaymentSetupNotice } from '@/composables/usePaymentSetupNotice';
 type StripeInstance = any;
 type StripeElementsInstance = any;
 type StripePaymentElementInstance = any;
@@ -96,6 +97,8 @@ const lastStripeKey = ref<string | null>(null);
 const page = usePage<{ billing?: { stripeKey?: string | null } }>();
 const stripeKey = computed(() => page.props.billing?.stripeKey ?? null);
 const isStripeConfigured = computed(() => Boolean(stripeKey.value));
+// What to say when there is no card form: which setting is missing is for billing staff, not for the visitor.
+const { notSetUp: paymentsNotSetUp, couldNotStart: paymentsCouldNotStart } = usePaymentSetupNotice();
 
 let stripeScriptPromise: Promise<void> | null = null;
 
@@ -202,7 +205,7 @@ const mountPaymentElement = async (secret: string) => {
     }
 
     if (!stripeInstance) {
-        paymentError.value = 'Stripe.js could not be initialised. Check your publishable key.';
+        paymentError.value = paymentsCouldNotStart.value;
         return;
     }
 
@@ -222,7 +225,7 @@ const mountPaymentElement = async (secret: string) => {
 
 const fetchSetupIntent = async () => {
     if (!stripeKey.value) {
-        paymentError.value = 'Stripe publishable key is not configured.';
+        paymentError.value = paymentsNotSetUp.value;
         return;
     }
 
@@ -519,7 +522,7 @@ onBeforeUnmount(() => {
                             v-if="!isStripeConfigured"
                             class="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground"
                         >
-                            Add your Stripe publishable key to the environment to enable the payment form.
+                            {{ paymentsNotSetUp }}
                         </div>
                         <template v-else>
                             <div class="grid gap-2">

@@ -683,7 +683,8 @@ test.describe('members', () => {
 
         await page.goto('/settings/security');
         const signOutOthers = page.getByRole('button', { name: 'Sign out other browsers' });
-        const listed = page.getByText('Session ID:');
+        // Each signed-in browser is a card that says when it was last active (the session id itself is not shown).
+        const listed = page.getByText(/Last active /);
 
         // Two browsers are signed in, and both are listed (the test site keeps its sessions in the database).
         await expect(listed).toHaveCount(2);

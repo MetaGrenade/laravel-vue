@@ -818,8 +818,13 @@ const handleFaqCategorySelect = (categoryId: number | null) => {
                     </div>
 
                     <template v-if="props.canSubmitTicket">
-                        <div class="flex flex-col items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs md:flex-row">
-                            <div v-if="ticketsMeta.total > 0" class="text-center text-sm text-muted-foreground md:text-left">
+                        <!-- With no tickets the table says so once; this bar would only be an empty box above it. -->
+                        <div
+                            v-if="ticketsMeta.total > 0"
+                            data-testid="tickets-range-bar"
+                            class="flex flex-col items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs md:flex-row"
+                        >
+                            <div class="text-center text-sm text-muted-foreground md:text-left">
                                 {{ ticketsRangeLabel }}
                             </div>
                             <Pagination

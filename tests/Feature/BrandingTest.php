@@ -55,6 +55,10 @@ class BrandingTest extends TestCase
             'brand/logo-dark-400.png' => [400, 133],
             'brand/logo-dark-600.png' => [600, 200],
             'brand/mark.png' => [192, 192],
+            // The mark is shown 20 to 64 px wide: these copies are what the srcset in AppLogoIcon.vue picks from.
+            'brand/mark-32.png' => [32, 32],
+            'brand/mark-64.png' => [64, 64],
+            'brand/mark-128.png' => [128, 128],
             'apple-touch-icon.png' => [180, 180],
             'android-chrome-192x192.png' => [192, 192],
             'android-chrome-512x512.png' => [512, 512],
@@ -95,7 +99,7 @@ class BrandingTest extends TestCase
             $this->markTestSkipped('The GD extension is needed to read the pixels.');
         }
 
-        foreach (['brand/logo-light.png', 'brand/logo-dark.png', 'brand/logo-light-200.png', 'brand/logo-dark-600.png', 'brand/mark.png', 'apple-touch-icon.png', 'android-chrome-192x192.png', 'android-chrome-512x512.png', 'favicon-32x32.png', 'favicon-16x16.png'] as $file) {
+        foreach (['brand/logo-light.png', 'brand/logo-dark.png', 'brand/logo-light-200.png', 'brand/logo-dark-600.png', 'brand/mark.png', 'brand/mark-32.png', 'brand/mark-64.png', 'brand/mark-128.png', 'apple-touch-icon.png', 'android-chrome-192x192.png', 'android-chrome-512x512.png', 'favicon-32x32.png', 'favicon-16x16.png'] as $file) {
             $image = imagecreatefrompng(public_path($file));
 
             // The corners are empty in every one of them; a solid background would show as a box on the other colour scheme.

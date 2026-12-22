@@ -36,8 +36,9 @@ class SecurityController extends Controller
                 ->map(function ($session) use ($formatter, $request) {
                     $lastActive = Carbon::createFromTimestamp($session->last_activity);
 
+                    // The id is what makes a browser signed in: only a key made from it goes into the page (BrowserSessions::key).
                     return [
-                        'id' => $session->id,
+                        'key' => BrowserSessions::key($session->id),
                         'ip_address' => $session->ip_address,
                         'user_agent' => $session->user_agent,
                         'last_active_at' => $formatter->iso($lastActive),
@@ -50,10 +51,13 @@ class SecurityController extends Controller
 
         $pendingSecret = null;
         $qrCodeUrl = null;
+        $qrCodeSvg = null;
 
         if ($user->two_factor_secret && is_null($user->two_factor_confirmed_at)) {
             $pendingSecret = TwoFactorAuthenticator::decryptSecret($user->two_factor_secret);
             $qrCodeUrl = $pendingSecret ? TwoFactorAuthenticator::makeQrCodeUrl($user, $pendingSecret) : null;
+            // Drawn here: the link holds the secret, which must not go to anyone who would draw it for us.
+            $qrCodeSvg = $qrCodeUrl !== null ? TwoFactorAuthenticator::makeQrCodeSvg($qrCodeUrl) : null;
         }
 
         // The codes are a second way into the account that outlasts a session, so the page does not carry them on every load: a browser
@@ -110,6 +114,7 @@ class SecurityController extends Controller
             'signOutOthersAsksFor' => SignInMethods::signsOutOthersWith($user),
             'pendingSecret' => $pendingSecret,
             'qrCodeUrl' => $qrCodeUrl,
+            'qrCodeSvg' => $qrCodeSvg,
             'recoveryCodes' => $recoveryCodes,
             'recoveryCodesLeft' => count($stored),
             'status' => $request->session()->get('status'),

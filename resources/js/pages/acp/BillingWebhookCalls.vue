@@ -4,7 +4,6 @@ import { computed, reactive, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AdminLayout from '@/layouts/acp/AdminLayout.vue';
-import HeadingSmall from '@/components/HeadingSmall.vue';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -201,13 +200,11 @@ const formatDateTime = (value: string | null) => {
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Billing webhooks" />
 
-        <AdminLayout>
+        <AdminLayout
+            title="Webhook archive"
+            description="Audit the webhook deliveries from Stripe and Tebex, and reprocess one that failed. A delivery that needs a look is one the shop understood but could not act on, or that failed and is waiting to be sent again."
+        >
             <section class="flex w-full flex-col space-y-6">
-                <HeadingSmall
-                    title="Webhook archive"
-                    description="Audit the webhook deliveries from Stripe and Tebex, and reprocess one that failed. A delivery that needs a look is one the shop understood but could not act on, or that failed and is waiting to be sent again."
-                />
-
                 <form
                     class="grid gap-3 rounded-lg border border-border bg-card p-4 shadow-xs md:grid-cols-3 md:items-end lg:grid-cols-5"
                     @submit.prevent="applyFilters()"
@@ -326,7 +323,7 @@ const formatDateTime = (value: string | null) => {
                 </div>
 
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <p class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
+                    <p v-if="meta.total > 0" class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
                     <Pagination
                         v-if="pageCount > 1"
                         v-slot="{ page: currentPage }"

@@ -124,7 +124,7 @@ const selectClass = 'h-10 rounded-md border border-input bg-background px-3 py-2
             <div class="space-y-6 pb-4">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight"><Package class="size-5" /> Products</h2>
+                        <h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Package class="size-5" /> Products</h1>
                         <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
                             Everything you sell. Open a product to change its details, price, options, variants and stock.
                         </p>
@@ -234,7 +234,7 @@ const selectClass = 'h-10 rounded-md border border-input bg-background px-3 py-2
                 </Card>
 
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <p class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
+                    <p v-if="meta.total > 0" class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
                     <Pagination
                         v-if="pageCount > 1"
                         v-slot="{ page: currentPage }"

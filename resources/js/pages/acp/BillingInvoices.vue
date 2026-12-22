@@ -20,7 +20,6 @@ import {
     PaginationPrev,
 } from '@/components/ui/pagination';
 import { useInertiaPagination, type PaginationMeta } from '@/composables/useInertiaPagination';
-import HeadingSmall from '@/components/HeadingSmall.vue';
 
 interface InvoiceUser {
     id: number;
@@ -126,10 +125,8 @@ const formatCurrency = (amount: number, currency: string) => {
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Billing invoices" />
 
-        <AdminLayout>
+        <AdminLayout title="Stripe invoices" description="Monitor webhook-synced invoice activity across the community.">
             <section class="flex w-full flex-col space-y-6">
-                <HeadingSmall title="Stripe invoices" description="Monitor webhook-synced invoice activity across the community." />
-
                 <div class="space-y-4 rounded-lg border border-border bg-card p-4 shadow-xs">
                     <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                         <div class="space-y-2">
@@ -208,7 +205,7 @@ const formatCurrency = (amount: number, currency: string) => {
                 </div>
 
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <p class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
+                    <p v-if="meta.total > 0" class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
                     <Pagination
                         v-if="pageCount > 1"
                         v-slot="{ page: currentPage }"

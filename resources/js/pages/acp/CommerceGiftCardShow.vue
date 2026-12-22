@@ -132,11 +132,11 @@ const selectClass = 'rounded-md border border-input bg-background px-3 py-2 text
             <div class="space-y-6 pb-4">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h2 class="flex flex-wrap items-center gap-3 text-xl font-semibold tracking-tight">
+                        <h1 class="flex flex-wrap items-center gap-3 text-2xl font-semibold tracking-tight">
                             <Gift class="size-5" />
                             <span class="font-mono">{{ card.masked }}</span>
                             <Badge :variant="statusVariant(card.status)">{{ statusLabels[card.status] }}</Badge>
-                        </h2>
+                        </h1>
                         <p class="mt-1 text-sm text-muted-foreground">
                             Made {{ day(card.created_at) }}<template v-if="card.issued_by"> by {{ card.issued_by }}</template
                             >. Spent on {{ card.orders }} {{ card.orders === 1 ? 'order' : 'orders' }}.

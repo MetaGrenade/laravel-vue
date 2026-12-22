@@ -148,7 +148,7 @@ const selectClass = 'rounded-md border border-input bg-background px-3 py-2 text
         <AdminLayout>
             <div class="space-y-6 pb-4">
                 <div>
-                    <h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight"><Star class="size-5" /> Reviews</h2>
+                    <h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Star class="size-5" /> Reviews</h1>
                     <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
                         What customers wrote about your products. Only published reviews are shown, or counted in a rating. {{ approvalText }}
                     </p>
@@ -282,7 +282,7 @@ const selectClass = 'rounded-md border border-input bg-background px-3 py-2 text
                 </Card>
 
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <p class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
+                    <p v-if="meta.total > 0" class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
                     <Pagination
                         v-if="pageCount > 1"
                         v-slot="{ page: currentPage }"

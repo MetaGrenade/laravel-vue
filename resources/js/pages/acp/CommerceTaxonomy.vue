@@ -27,7 +27,7 @@ const breadcrumbs: BreadcrumbItem[] = [
         <AdminLayout>
             <div class="space-y-6 pb-4">
                 <div>
-                    <h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight"><Tags class="size-5" /> Brands, categories and tags</h2>
+                    <h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Tags class="size-5" /> Brands, categories and tags</h1>
                     <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
                         The ways products are grouped. Customers can filter the shop by all three; you assign them on each product.
                     </p>

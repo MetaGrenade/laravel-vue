@@ -12,6 +12,7 @@ use App\Support\Localization\DateFormatter;
 use App\Support\Localization\FrontendTranslations;
 use App\Support\OAuth\OAuthProviders;
 use App\Support\Routing\ZiggyRouteGroup;
+use App\Support\Security\DebugMode;
 use App\Support\Security\TwoFactorAuthenticator;
 use App\Support\Seo\Seo;
 use App\Support\WebsiteSections;
@@ -130,6 +131,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // Set while a staff member is viewing as this customer (docs/impersonation.md): the bar at the top of every page.
             'impersonation' => fn () => app(Impersonation::class)->banner($request),
+            // APP_DEBUG on a live site: the banner across the admin area. Only ever true for staff (docs/security.md).
+            'debugModeExposed' => fn (): bool => DebugMode::warns($user),
             'notifications' => fn () => $user ? (function () use ($user, $formatter) {
                 // The relation is already newest first (`HasDatabaseNotifications::notifications()`); a second `latest()` repeats the
                 // term in the ORDER BY, and SQLite sorts the rows for the repeat even when the index delivers them in order.
@@ -177,6 +180,12 @@ class HandleInertiaRequests extends Middleware
             'settings' => [
                 'website_sections' => $websiteSections,
                 'oauth_providers' => OAuthProviders::all(),
+                // The names of the providers a member can sign in with now (switched on and set up), for the "Signed up with … and never
+                // chose a password?" hints: none is shown on a site that offers none, and a provider the site does not offer is not named.
+                'sign_in_providers' => fn () => array_map(
+                    static fn (array $option): string => (string) $option['label'],
+                    OAuthProviders::availableOptions(),
+                ),
             ],
             'legal' => fn () => [
                 'pages' => app(LegalPages::class)->publishedSlugs(),

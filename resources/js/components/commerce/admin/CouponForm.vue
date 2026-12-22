@@ -144,7 +144,7 @@ const selectClass =
 <template>
     <form class="space-y-8" @submit.prevent="submit">
         <section class="space-y-5">
-            <h3 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">The code</h3>
+            <h2 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">The code</h2>
 
             <div class="grid gap-2">
                 <Label for="coupon-code">Code</Label>
@@ -191,7 +191,7 @@ const selectClass =
         </section>
 
         <section class="space-y-5">
-            <h3 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">What it does</h3>
+            <h2 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">What it does</h2>
 
             <div class="grid gap-2 sm:max-w-xs">
                 <Label for="coupon-type">Kind</Label>
@@ -229,7 +229,7 @@ const selectClass =
         </section>
 
         <section class="space-y-5">
-            <h3 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">When it can be used</h3>
+            <h2 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">When it can be used</h2>
 
             <div class="grid gap-5 sm:grid-cols-2">
                 <div class="grid gap-2">
@@ -294,7 +294,7 @@ const selectClass =
         </section>
 
         <section v-if="limitsItems" class="space-y-5">
-            <h3 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">What it applies to</h3>
+            <h2 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">What it applies to</h2>
             <p class="text-sm text-muted-foreground">
                 Leave both empty to apply to everything in the cart. Otherwise only the products picked and the products in the categories ticked are
                 discounted.

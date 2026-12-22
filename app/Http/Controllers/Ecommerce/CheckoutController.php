@@ -106,6 +106,8 @@ class CheckoutController extends Controller
             // shipping to GB can bill a US address even if the shop only delivers to GB.
             'billingCountries' => Countries::codes(),
             'addresses' => $saved->map(fn (Address $address) => $this->presentAddress($address))->values(),
+            // A full address book: "save for next time" is not offered (and a typed address is not saved: AddressBook::remember()).
+            'addressBookFull' => $user !== null && $addressBook->isFull($user),
             // Recalculated by partial reloads as the shopper fills in their address and picks a method.
             // The page pre-selects the default saved address (the first one), so it is priced from the start.
             'quote' => fn () => $this->quote($request, $cart, $pricer, $saved->first()),

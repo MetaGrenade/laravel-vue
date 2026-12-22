@@ -79,7 +79,8 @@ class ForumDemoSeeder extends Seeder
                 $board = ForumBoard::create([
                     'forum_category_id' => $category->id,
                     'title' => $boardDefinition['title'],
-                    'slug' => Str::slug($boardDefinition['title']).'-'.Str::random(5),
+                    // The tables were emptied above, so the plain address is free: `/forum/announcements`, not `announcements-Fj9TS`.
+                    'slug' => Str::slug($boardDefinition['title']),
                     'description' => $boardDefinition['description'],
                     'position' => $boardIndex,
                 ]);
@@ -97,7 +98,22 @@ class ForumDemoSeeder extends Seeder
                         ? 'Read First: '.$board->title.' Guidelines'
                         : Str::headline(Str::words($primaryBody, 6, ''));
 
-                    $threadStartedAt = $now->copy()->subDays(random_int(0, 10));
+                    $postTotal = random_int(2, 5);
+                    if ($categoryIndex === 0 && $boardIndex === 0 && $threadIndex === 0) {
+                        // Guarantee at least one thread spans multiple pages of posts for pagination testing.
+                        $postTotal = max($postTotal, 22);
+                    }
+
+                    // The minutes between one post and the next. The thread is started far enough back for all of them to fit, so the
+                    // last reply is at the latest a few minutes ago and nothing is dated in the future.
+                    $gaps = [0];
+                    for ($postIndex = 1; $postIndex < $postTotal; $postIndex++) {
+                        $gaps[] = random_int(15, 240);
+                    }
+
+                    $threadStartedAt = $now->copy()
+                        ->subMinutes(array_sum($gaps) + random_int(5, 90))
+                        ->subDays(random_int(0, 10));
                     $currentTimestamp = $threadStartedAt->copy();
 
                     $threadAttributes = [
@@ -119,17 +135,10 @@ class ForumDemoSeeder extends Seeder
 
                     $thread = ForumThread::create($threadAttributes);
 
-                    $postTotal = random_int(2, 5);
-                    if ($categoryIndex === 0 && $boardIndex === 0 && $threadIndex === 0) {
-                        // Guarantee at least one thread spans multiple pages of posts for pagination testing.
-                        $postTotal = max($postTotal, 22);
-                    }
                     $lastPost = null;
 
                     for ($postIndex = 0; $postIndex < $postTotal; $postIndex++) {
-                        if ($postIndex > 0) {
-                            $currentTimestamp = $currentTimestamp->copy()->addMinutes(random_int(15, 240));
-                        }
+                        $currentTimestamp = $currentTimestamp->copy()->addMinutes($gaps[$postIndex]);
 
                         $postAuthor = $postIndex === 0 ? $author : $users->random();
                         $body = $postIndex === 0 ? $primaryBody : $threadSeedBodies[array_rand($threadSeedBodies)];

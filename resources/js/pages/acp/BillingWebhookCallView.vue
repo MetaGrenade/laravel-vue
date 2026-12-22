@@ -4,7 +4,6 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AdminLayout from '@/layouts/acp/AdminLayout.vue';
-import HeadingSmall from '@/components/HeadingSmall.vue';
 import { Button } from '@/components/ui/button';
 import type { BreadcrumbItem } from '@/types';
 
@@ -145,10 +144,8 @@ onBeforeUnmount(() => {
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head :title="pageTitle" />
 
-        <AdminLayout>
+        <AdminLayout :title="pageTitle" description="Inspect the payload and metadata kept when the webhook was received.">
             <section class="flex w-full flex-col space-y-6">
-                <HeadingSmall :title="pageTitle" description="Inspect the payload and metadata kept when the webhook was received." />
-
                 <div v-if="props.call.error" class="rounded-lg border border-warning/50 bg-warning/10 p-4 text-sm" role="alert">
                     <p class="font-medium">This delivery needs a look</p>
                     <p class="mt-1 text-muted-foreground">{{ props.call.error }}</p>

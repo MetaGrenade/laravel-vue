@@ -18,9 +18,11 @@ Sizes are **gzipped bytes**, which is what every host can send (brotli is smalle
 | Stylesheet every page loads | `resources/css/app.css` | 26,124 | 29,500 |
 | Largest script | Any one script the build makes, loaded at once or on demand, apart from one that [has a limit of its own](#a-script-that-is-allowed-more) | 140,588 | 155,000 |
 | The typical page | What the middle page of the 137 adds to the first two (its own chunk, its stylesheet, the chunks it shares with other pages such as the layout), counted once | 83,109 | 89,500 |
-| Any one page | The same for each page | 110,000 or its own limit | |
+| Any one page | The same for each page | 111,000 or its own limit | |
 
 *Now* is what a clean build of `main` weighed on 2026-12-13 (commit `e7aaaff2`, `npm run build` with no Pusher key). It is a snapshot and moves with every change; `npm run bundle:check` prints today's numbers for your build, and CI prints them on every run. The stylesheet is built from the project's own files only (`StylesheetSourcesTest` fails on an `@source` line that points into `storage/`), so a checkout where the site and its tests have run builds the same CSS as a clean one. It did not: the compiled Blade views Laravel keeps in `storage/framework/views` were read too, and added about 3 kB gzipped (29,119 against 26,124 bytes) from classes of the framework's own error pages and mail templates that no page of the site uses.
+
+The limit for any one page was 110,000 until 2026-12-22. The banner that tells staff a live site runs with `APP_DEBUG=true` ([security.md](security.md)) is part of the admin layout, so every admin page pays for it, and `acp/Tokens.vue`, then 325 bytes under, went over by 112. The banner is loaded with `defineAsyncComponent` and fetched only when the server says to show it, so each page pays about 440 bytes for the loader and the 700 bytes of the banner itself only when it is shown. The limit is now 111,000.
 
 Pages are loaded on demand, so a heavy library that one page uses costs that page and no other. A first visit to the home page is the 127,105 every page loads plus the 104,665 `Welcome.vue` adds: about 232 kB needed before it appears (a signed-in user's browser also prefetches the rest of the build, see the end of this page, and a visitor's does not).
 

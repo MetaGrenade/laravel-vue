@@ -34,7 +34,7 @@ const tomorrow = dayInZone(1);
         <AdminLayout>
             <div class="max-w-2xl space-y-6 pb-4">
                 <div>
-                    <h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight"><Gift class="size-5" /> Make a gift card</h2>
+                    <h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Gift class="size-5" /> Make a gift card</h1>
                     <p class="mt-1 text-sm text-muted-foreground">
                         You will be shown the card's code once, on the next page. It is not kept anywhere, so copy it then: if it is lost, the card
                         can be given a new code.

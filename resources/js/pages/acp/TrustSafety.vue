@@ -420,7 +420,7 @@ const submitErasureForm = () => {
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Trust &amp; Safety Console" />
 
-        <AdminLayout>
+        <AdminLayout title="Trust & safety">
             <div class="flex w-full flex-1 flex-col gap-6 pb-6">
                 <div class="grid gap-4 md:grid-cols-2">
                     <div class="rounded-lg border bg-card p-4 shadow-xs">
@@ -554,7 +554,7 @@ const submitErasureForm = () => {
                                 <h2 class="text-lg font-semibold text-foreground">Erasure requests</h2>
                                 <p class="text-sm text-muted-foreground">Track account deletion requests and document their processing.</p>
                             </div>
-                            <p class="text-sm text-muted-foreground">
+                            <p v-if="erasurePagination.meta.total > 0" class="text-sm text-muted-foreground">
                                 {{ erasurePagination.rangeLabel }}
                             </p>
                         </header>
@@ -624,7 +624,7 @@ const submitErasureForm = () => {
                         <footer
                             class="flex flex-col items-start justify-between gap-4 border-t px-4 py-4 text-sm text-muted-foreground sm:flex-row sm:items-center"
                         >
-                            <span>{{ erasurePagination.rangeLabel }}</span>
+                            <span v-if="erasurePagination.meta.total > 0">{{ erasurePagination.rangeLabel }}</span>
                             <div class="flex items-center gap-2">
                                 <Button
                                     size="sm"
@@ -652,7 +652,7 @@ const submitErasureForm = () => {
                                 <h2 class="text-lg font-semibold text-foreground">Data export requests</h2>
                                 <p class="text-sm text-muted-foreground">Review user export requests and update their fulfillment status.</p>
                             </div>
-                            <p class="text-sm text-muted-foreground">
+                            <p v-if="exportPagination.meta.total > 0" class="text-sm text-muted-foreground">
                                 {{ exportPagination.rangeLabel }}
                             </p>
                         </header>
@@ -726,7 +726,7 @@ const submitErasureForm = () => {
                         <footer
                             class="flex flex-col items-start justify-between gap-4 border-t px-4 py-4 text-sm text-muted-foreground sm:flex-row sm:items-center"
                         >
-                            <span>{{ exportPagination.rangeLabel }}</span>
+                            <span v-if="exportPagination.meta.total > 0">{{ exportPagination.rangeLabel }}</span>
                             <div class="flex items-center gap-2">
                                 <Button
                                     size="sm"
