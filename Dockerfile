@@ -20,8 +20,14 @@ FROM ${COMPOSER_IMAGE} AS composer-binary
 # bcmath (money), exif (sideways photos), gd with WebP (pictures), intl (the list of languages in Settings → Profile), the MySQL and
 # PostgreSQL drivers, pcntl (without it a queue worker cannot finish its job when it is told to stop, nor enforce --timeout), phpredis
 # and zip (account exports). OPcache and the rest of what README.md lists are in the PHP image already.
+#
+# phpredis is held at 6.3.0. 6.4.0 (2026-12-22) asks PECL one more question (phpser), and the install-php-extensions in the PHP image
+# (2.13.2) does not know it: its answers slip by one, phpser gets "yes" and the build stops with "Cannot find php_phpser_api.h". The
+# installer answers it from 2.13.3 on. Drop the "-6.3.0" once `docker run --rm dunglas/frankenphp:1-php8.4 install-php-extensions
+# --version` says 2.13.3 or later; if the image has moved to the new mlocati/install-php-extensions instead, a version is written
+# "redis:6.3.0" there, and plain "redis" works.
 FROM ${PHP_IMAGE} AS php
-RUN install-php-extensions bcmath exif gd intl pcntl pdo_mysql pdo_pgsql redis zip
+RUN install-php-extensions bcmath exif gd intl pcntl pdo_mysql pdo_pgsql redis-6.3.0 zip
 
 # --- The PHP packages, without the test tools -----------------------------------------------------------------------------------------
 FROM php AS vendor
