@@ -14,6 +14,7 @@ use App\Support\Billing\SubscriptionManager;
 use App\Support\Http\RequestText;
 use App\Support\Impersonation\Impersonation;
 use App\Support\Localization\DateFormatter;
+use App\Support\Members\Avatars;
 use App\Support\Moderation\ContentTakenDown;
 use App\Support\Moderation\MemberContent;
 use App\Support\Moderation\Moderation;
@@ -262,8 +263,12 @@ class UsersController extends Controller
         Administrators::authorizeAccount($request->user(), $user);
         Administrators::authorizeGrant($request->user(), $user, $request->roles ?? []);
 
-        $user->update($request->validated());
+        $user->update($request->safe()->except('remove_avatar'));
         app(Audit::class)->tracking($user, 'roles', fn () => $user->syncRoles($this->rolesNamed($request->roles ?? [])));
+
+        if ($request->boolean('remove_avatar')) {
+            app(Avatars::class)->remove($user);
+        }
 
         return redirect()->route('acp.users.index')
             ->with('success', 'User updated.');

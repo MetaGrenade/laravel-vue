@@ -209,7 +209,6 @@ return [
         'social_links.*.url' => 'link address',
         'author.social_links.*.label' => 'link label',
         'author.social_links.*.url' => 'link address',
-        'author.avatar_url' => 'author picture address',
         'author.profile_bio' => 'author bio',
 
         // The rules of the forum's automatic moderation (docs/automod.md).

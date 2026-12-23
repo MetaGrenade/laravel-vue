@@ -229,7 +229,9 @@ class GenerateUserDataExport implements ShouldQueue
             'updated_at' => $user->updated_at?->toIso8601String(),
         ]);
         $document->member('profile', [
+            // Their picture: where it is shown from, and the file on the site's public disk (listed, not copied into the zip).
             'avatar_url' => $user->avatar_url,
+            'avatar_file' => $user->avatar_path,
             'profile_bio' => $user->profile_bio,
             'forum_signature' => $user->forum_signature,
             'social_links' => $user->social_links,

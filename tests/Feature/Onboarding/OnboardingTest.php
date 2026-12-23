@@ -33,7 +33,7 @@ class OnboardingTest extends TestCase
      */
     private function newcomer(array $attributes = []): User
     {
-        return User::factory()->create($attributes + ['email_verified_at' => null, 'avatar_url' => null, 'profile_bio' => null]);
+        return User::factory()->create($attributes + ['email_verified_at' => null, 'profile_bio' => null]);
     }
 
     /**
@@ -154,7 +154,7 @@ class OnboardingTest extends TestCase
         $user->forceFill(['profile_bio' => 'I build things.'])->save();
         $this->assertTrue($this->steps($user)['profile']);
 
-        $user->forceFill(['profile_bio' => null, 'avatar_url' => 'https://cdn.example.com/a.png'])->save();
+        $user->forceFill(['profile_bio' => null, 'avatar_path' => 'avatars/'.str_repeat('a', 40).'.webp'])->save();
         $this->assertTrue($this->steps($user)['profile']);
     }
 

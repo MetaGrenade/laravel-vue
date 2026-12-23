@@ -106,6 +106,38 @@ class ImageProcessor
     }
 
     /**
+     * One square WebP of at most $side pixels: the middle of the picture, as wide as its shorter side, for a member's picture (which is
+     * drawn in a circle, and would be squeezed if it were not square). A smaller picture is not enlarged.
+     *
+     * @throws ImageRejected
+     */
+    public function square(string $bytes, int $side): string
+    {
+        [$source, $turn] = $this->decode($bytes);
+
+        $width = imagesx($source);
+        $height = imagesy($source);
+        $edge = min($width, $height);
+
+        if ($width !== $height) {
+            imagepalettetotruecolor($source);
+            imagealphablending($source, false);
+            imagesavealpha($source, true);
+
+            // The middle square of the picture as stored is the middle square of the picture turned upright, so the turn can wait.
+            $cropped = imagecrop($source, ['x' => intdiv($width - $edge, 2), 'y' => intdiv($height - $edge, 2), 'width' => $edge, 'height' => $edge]);
+
+            if (! $cropped instanceof GdImage) {
+                throw new ImageRejected(__('forms.images.resize_failed'));
+            }
+
+            $source = $cropped;
+        }
+
+        return $this->encode($this->turned($this->fit($source, max(1, $side)), $turn));
+    }
+
+    /**
      * One WebP whose longest side is at most $longest, and the same picture again at each of the given
      * widths, for a picture that is shown across a column of the page (a blog cover). Decoded once. A width
      * is measured on the large picture, not the upload, and never enlarges it: a narrow picture comes back

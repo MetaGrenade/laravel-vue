@@ -31,7 +31,7 @@ class ForumPostCreated implements ShouldBroadcastNow, ShouldRescue
         public ForumPost $post,
     ) {
         $this->thread->loadMissing('board:id,slug');
-        $this->post->loadMissing('author:id,nickname,avatar_url');
+        $this->post->loadMissing('author:id,nickname,avatar_path');
     }
 
     public function broadcastOn(): array

@@ -29,7 +29,6 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
-            'avatar_url' => sprintf('https://i.pravatar.cc/150?img=%d', fake()->numberBetween(1, 70)),
             'profile_bio' => fake()->sentences(2, true),
             'timezone' => config('app.timezone'),
             'locale' => config('app.locale'),

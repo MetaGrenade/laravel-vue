@@ -144,7 +144,7 @@ class ForumController extends Controller
         $begins = LikePattern::startsWith($query);
 
         $users = User::query()
-            ->select('id', 'nickname', 'avatar_url')
+            ->select('id', 'nickname', 'avatar_path')
             ->whereNotNull('nickname')
             ->where('id', '!=', $user->id)
             ->where(function ($builder) use ($begins, $query) {
@@ -368,7 +368,7 @@ class ForumController extends Controller
         $board->load('category');
 
         $thread->load([
-            'author:id,nickname,avatar_url,forum_signature',
+            'author:id,nickname,avatar_path,forum_signature',
             'prefix:id,name,slug,color',
             'board.category:id,title,slug',
             'latestPost' => function ($query) {
@@ -421,7 +421,7 @@ class ForumController extends Controller
 
         $posts = (clone $visiblePosts)
             ->with(['author' => function ($query) {
-                $query->select('id', 'nickname', 'created_at', 'avatar_url', 'forum_signature', 'reputation_points')
+                $query->select('id', 'nickname', 'created_at', 'avatar_path', 'forum_signature', 'reputation_points')
                     ->with('roles')
                     ->withCount('forumPosts')
                     ->with(['badges' => function ($badgeQuery) {

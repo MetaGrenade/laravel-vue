@@ -27,7 +27,6 @@ class StoreUserRequest extends FormRequest
         }
 
         $this->merge([
-            'avatar_url' => $this->filled('avatar_url') ? $this->input('avatar_url') : null,
             'profile_bio' => $this->filled('profile_bio') ? $this->input('profile_bio') : null,
             'social_links' => $socialLinks,
         ]);
@@ -40,7 +39,6 @@ class StoreUserRequest extends FormRequest
             'email' => ['required', 'email', 'max:255', UniqueIgnoringCase::in('users', 'email')],
             'roles' => 'nullable|array',
             'roles.*' => 'string|exists:roles,name',
-            'avatar_url' => 'nullable|url|max:2048',
             'profile_bio' => 'nullable|string|max:16000',
             'social_links' => 'nullable|array',
             'social_links.*.label' => 'nullable|string|max:255',

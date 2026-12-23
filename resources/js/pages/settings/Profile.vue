@@ -5,6 +5,7 @@ import { useI18n } from '@/composables/useI18n';
 import { useSignInProviders } from '@/composables/useSignInProviders';
 
 import DeleteUser from '@/components/DeleteUser.vue';
+import ProfilePicture from '@/components/settings/ProfilePicture.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,7 @@ interface Props {
     status?: string;
     timezoneOptions: PreferenceOption[];
     localeOptions: PreferenceOption[];
+    avatarMaxKilobytes: number;
 }
 
 const props = defineProps<Props>();
@@ -52,7 +54,6 @@ const form = useForm({
     nickname: user.nickname,
     email: user.email,
     current_password: '',
-    avatar_url: user.avatar_url ?? '',
     profile_bio: user.profile_bio ?? '',
     social_links: user.social_links ? user.social_links.map((link) => ({ ...link })) : [],
     forum_signature: user.forum_signature ?? '',
@@ -114,6 +115,8 @@ const removeSocialLink = (index: number) => {
                         {{ t('members.profile.view_public') }}
                     </Link>
                 </div>
+
+                <ProfilePicture :max-kilobytes="props.avatarMaxKilobytes" />
 
                 <form @submit.prevent="submit" class="space-y-6">
                     <div class="grid gap-2">
@@ -195,20 +198,6 @@ const removeSocialLink = (index: number) => {
                             </option>
                         </select>
                         <InputError class="mt-2" :message="form.errors.locale" />
-                    </div>
-
-                    <div class="grid gap-2">
-                        <Label for="avatar_url">Avatar URL</Label>
-                        <Input
-                            id="avatar_url"
-                            v-model="form.avatar_url"
-                            type="url"
-                            class="mt-1 block w-full"
-                            autocomplete="off"
-                            placeholder="https://example.com/avatar.png"
-                        />
-                        <p class="text-xs text-muted-foreground">Provide a direct link to an image (PNG, JPG, or GIF) to use as your avatar.</p>
-                        <InputError class="mt-2" :message="form.errors.avatar_url" />
                     </div>
 
                     <div class="grid gap-2">

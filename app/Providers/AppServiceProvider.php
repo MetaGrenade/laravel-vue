@@ -299,6 +299,9 @@ class AppServiceProvider extends ServiceProvider
         // Reports, reactions, subscriptions and other lightweight interactions.
         RateLimiter::for('interactions', fn (Request $request) => Limit::perMinute(30)->by('interact:'.$byUserOrIp($request)));
 
+        // A member's picture is decoded and drawn again on the server.
+        RateLimiter::for('avatars', fn (Request $request) => Limit::perMinute(10)->by('avatars:'.$byUserOrIp($request)));
+
         RateLimiter::for('search', fn (Request $request) => Limit::perMinute(60)->by('search:'.$byUserOrIp($request)));
 
         // Each of these is a call to Stripe: starting or changing a subscription, opening the portal, cancelling or resuming one, and

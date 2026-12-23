@@ -21,6 +21,8 @@ What the application does not send has them only if the web server adds them: th
 
 A page also gets a content security policy with a fresh nonce on each response. Inline scripts in the page carry that nonce. `object-src` is `none` and `base-uri` is `'self'`.
 
+`img-src` takes the site itself, `data:`, `blob:` and any `https:` address. Members' pictures do not need it: since 1.0 they are files of the site's own, never an address a member typed ([members.md](members.md#pictures)), and a forum or blog post cannot hold a picture. It is that wide for the pictures that do come from elsewhere: Tebex's package pictures (from Tebex's own CDN, [tebex.md](tebex.md)), and the public disk or the product picture disk when `PUBLIC_DISK_URL` or the disk's own address puts a CDN or a bucket in front of them ([images.md](images.md#using-a-cdn)). A site that uses none of those can narrow it in `config/security.php` to `'self'`, `data:` and `blob:`.
+
 It goes on an HTML answer from a route in the `web` or `api` group, and on the error page of an address no route has. An answer that is not HTML, such as the sitemap, the web manifest, `security.txt` or the API's JSON, does not get it. Nor does a route outside those two groups. Those are Laravel's own and Cashier's payment page, and two of them are pages the policy would break:
 
 | Address | What the policy would refuse |

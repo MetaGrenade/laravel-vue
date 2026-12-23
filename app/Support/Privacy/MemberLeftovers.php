@@ -10,6 +10,7 @@ use App\Models\SupportTicketMessageAttachment;
 use App\Models\TokenLog;
 use App\Models\User;
 use App\Support\Blog\BlogCovers;
+use App\Support\Members\Avatars;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ use Throwable;
  *    entitlements, browser sessions, a password reset that was asked for and not used (a row keyed by the address), and the Discord
  *    rows of the Discord package;
  *  - files on a disk. A cascade runs inside the database and fires no model event, so the `deleting` hooks that unlink a file never
- *    run: the zip of a data export, the attachments of the member's support tickets and the covers of the posts they wrote stayed for
+ *    run: the zip of a data export, the attachments of the member's support tickets, the covers of the posts they wrote and their picture stayed for
  *    good (the forum's attachments are handled in User::booted() already).
  *
  * `filesOf()` has to run BEFORE the account is deleted, because the cascade takes the rows that name the files with it; `forget()`
@@ -84,6 +85,13 @@ class MemberLeftovers
             foreach ($covers->filesOf($path) as $file) {
                 $files[] = ['disk' => 'public', 'path' => $file];
             }
+        }
+
+        // Their picture, read from the row rather than the model in hand, which may not have selected it.
+        $avatar = User::query()->whereKey($user->getKey())->value('avatar_path');
+
+        if (is_string($avatar) && app(Avatars::class)->isAvatarPath($avatar)) {
+            $files[] = ['disk' => 'public', 'path' => $avatar];
         }
 
         return $files;

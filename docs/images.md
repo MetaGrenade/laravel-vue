@@ -10,6 +10,7 @@ Every picture the site shows from its own storage is a WebP the site made, never
 |----------|-------|--------|
 | Blog covers | `blog-covers/{id}-{width}x{height}-large.webp`, `{id}-medium.webp`, `{id}-small.webp` | 1600 pixels on the longest side, then 960 and 480 pixels wide |
 | Product pictures | `products/{product}/{id}-large.webp`, `-medium.webp`, `-thumb.webp` | 1600, 800 and 320 pixels on the longest side (see [commerce.md](commerce.md#product-pictures)) |
+| Members' pictures | `avatars/{40 random letters and digits}.webp` | A square of 256 pixels from the middle of the picture (see [members.md](members.md#pictures)) |
 
 No size is ever larger than the picture that was uploaded: a 300 pixel cover is kept three times at 300 pixels.
 

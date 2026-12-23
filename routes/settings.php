@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\AccountStandingController;
 use App\Http\Controllers\Settings\AddressController;
 use App\Http\Controllers\Settings\ApiKeyController;
+use App\Http\Controllers\Settings\AvatarController;
 use App\Http\Controllers\Settings\DataErasureRequestController;
 use App\Http\Controllers\Settings\DataExportController;
 use App\Http\Controllers\Settings\DetectedTimeZoneController;
@@ -31,6 +32,10 @@ Route::middleware(['auth', 'translations:settings'])->group(function () {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->middleware('throttle:current-password')->name('profile.destroy');
     // The browser's zone, for a member the site has none for yet (docs/i18n.md, "Time zones").
     Route::post('settings/time-zone', DetectedTimeZoneController::class)->middleware('throttle:interactions')->name('settings.time-zone.detected');
+
+    // The member's picture: drawn again on the server, so each upload is counted ('avatars').
+    Route::post('settings/profile/avatar', [AvatarController::class, 'update'])->middleware('throttle:avatars')->name('profile.avatar.update');
+    Route::delete('settings/profile/avatar', [AvatarController::class, 'destroy'])->middleware('throttle:avatars')->name('profile.avatar.destroy');
 
     Route::get('settings/password', [PasswordController::class, 'edit'])->name('password.edit');
     // The current password is checked, so a stolen session must not be able to guess it ('current-password' counts each member's tries).

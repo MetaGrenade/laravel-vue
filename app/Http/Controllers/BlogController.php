@@ -56,7 +56,7 @@ class BlogController extends Controller
                     });
             })
             ->with([
-                'user:id,nickname,avatar_url,profile_bio,social_links',
+                'user:id,nickname,avatar_path,profile_bio,social_links',
                 'categories:id,name,slug',
                 'tags:id,name,slug',
             ]);
@@ -237,7 +237,7 @@ class BlogController extends Controller
     public function show(Request $request, $slug): Response
     {
         $blog = Blog::with([
-            'user:id,nickname,avatar_url,profile_bio,social_links',
+            'user:id,nickname,avatar_path,profile_bio,social_links',
             'categories:id,name,slug',
             'tags:id,name,slug',
         ])
@@ -272,7 +272,7 @@ class BlogController extends Controller
         // The ones a moderator has rejected are not shown, here as in the list that pages through them (BlogCommentController).
         $comments = $blog->approvedComments()
             ->with([
-                'user:id,nickname,avatar_url,profile_bio',
+                'user:id,nickname,avatar_path,profile_bio',
                 'reactions' => function ($query) use ($request) {
                     $query->where('user_id', optional($request->user())->id ?? 0);
                 },
@@ -282,7 +282,7 @@ class BlogController extends Controller
 
         $commentItems = $comments->getCollection()
             ->map(function (BlogComment $comment) use ($formatter, $request) {
-                $comment->loadMissing(['user:id,nickname,avatar_url,profile_bio']);
+                $comment->loadMissing(['user:id,nickname,avatar_path,profile_bio']);
 
                 $user = $comment->user;
                 $avatarUrl = null;
@@ -582,7 +582,7 @@ class BlogController extends Controller
         abort_unless($blog->preview_token && hash_equals($blog->preview_token, $token), 403);
 
         $blog->load([
-            'user:id,nickname,avatar_url,profile_bio,social_links',
+            'user:id,nickname,avatar_path,profile_bio,social_links',
             'categories:id,name,slug',
             'tags:id,name,slug',
         ]);
