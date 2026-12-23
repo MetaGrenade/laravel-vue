@@ -10,7 +10,8 @@ import { defineConfig } from 'vitest/config';
 process.env.TZ = 'America/Denver';
 
 export default defineConfig({
-    plugins: [vue()],
+    // As in vite.config.ts: `/brand/...` in a template is a file in public/, not a module to import.
+    plugins: [vue({ template: { transformAssetUrls: { base: null, includeAbsolute: false } } })],
     resolve: {
         alias: {
             '@': resolve(import.meta.dirname, 'resources/js'),

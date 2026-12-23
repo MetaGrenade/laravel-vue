@@ -303,7 +303,7 @@ const filteredPermissions = computed(() => {
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Permissions ACP" />
 
-        <AdminLayout>
+        <AdminLayout title="Access control">
             <div class="flex h-full flex-1 flex-col gap-4 rounded-xl pb-4">
                 <p v-if="!props.canRename && (canEdit || canDelete)" role="note" class="text-sm text-muted-foreground">
                     Only an administrator changes the admin, editor and moderator roles, renames a role or a permission, or takes away what somebody
@@ -388,7 +388,7 @@ const filteredPermissions = computed(() => {
 
                         <!-- Bottom Pagination -->
                         <div class="flex flex-col items-center justify-between gap-4 md:flex-row">
-                            <div class="text-center text-sm text-muted-foreground md:text-left">
+                            <div v-if="rolesMeta.total > 0" class="text-center text-sm text-muted-foreground md:text-left">
                                 {{ rolesRangeLabel }}
                             </div>
                             <Pagination
@@ -501,7 +501,7 @@ const filteredPermissions = computed(() => {
 
                         <!-- Bottom Pagination -->
                         <div class="flex flex-col items-center justify-between gap-4 md:flex-row">
-                            <div class="text-center text-sm text-muted-foreground md:text-left">
+                            <div v-if="permissionsMeta.total > 0" class="text-center text-sm text-muted-foreground md:text-left">
                                 {{ permissionsRangeLabel }}
                             </div>
                             <Pagination

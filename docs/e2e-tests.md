@@ -64,7 +64,8 @@ There are two browser suites. They share the server script and the browser, and 
 | An administrator | Opens a member who has two-factor on and turns it off: the card says it is on, a reason that is too short is refused by the server with nothing changed, a real reason is accepted, the card then says nothing is set up and the button is off, and the member signs in with the password alone ([two-factor.md](two-factor.md#when-a-member-is-locked-out)). Taking the check off the route fails it |
 | An administrator | Adds a Discord role mapping and flips its switches: the form sends what the switches show, the table shows what was saved, and a flipped switch is saved (the roles of the Discord server come from Discord, so the test answers that one request itself; the page asks only when the site has a Discord server and a bot, so the smoke site is given made-up ones in `tests/e2e/playwright.config.ts`, and the accessibility check's site has none, whatever `.env` has) |
 | An administrator | Opens Admin → Tokens with the list of permissions the browser is given emptied (the answer is changed on its way there, to what it is when nobody gave them any): the **Audit log** link and **Create Token** are there, and with the role changed as well neither is |
-| An administrator in Tokyo (the one test that runs in a zone that is not UTC: `test.use({ timezoneId })`) | Opens a poll at 09:00 on their own clock: the list says 09:00 on the 10th and not 18:00, the edit form says 09:00 when it is opened and again after it is saved untouched, twice (a form that sends the box as typed, or fills it from UTC, agrees with itself in UTC and fails here) |
+| An administrator whose saved zone is Tokyo, on a computer set to Denver (`test.use({ timezoneId })`) | Opens a poll at 09:00 Tokyo time: the list says 09:00 on the 10th and the edit form says 09:00, whatever the browser's clock ([i18n.md](i18n.md#time-zones)) |
+| An administrator in Tokyo (a browser in a zone that is not UTC: `test.use({ timezoneId })`) | Opens a poll at 09:00 on their own clock: the list says 09:00 on the 10th and not 18:00, the edit form says 09:00 when it is opened and again after it is saved untouched, twice (a form that sends the box as typed, or fills it from UTC, agrees with itself in UTC and fails here) |
 
 `tests/e2e/bug-bash.spec.ts` holds what the v1.0 bug bash found in pages that read wrong, on the same site and records:
 
@@ -73,6 +74,16 @@ There are two browser suites. They share the server script and the browser, and 
 | A member | The privacy page says an erasure request is read by a member of staff and the account stays open meanwhile (it said the account would be switched off, which nothing does: [account-deletion.md](account-deletion.md)); on a site with no sign-in provider the security page has no *Connected accounts* card (it told the member to "Configure OAuth credentials in your environment") |
 | An administrator | Reports a post and opens Admin → Forum reports: the reason is shown by its name and not also by the key it is stored under, the board of a thread that is neither unpublished nor locked has no "·" after it, and one post is "1 post" |
 | An administrator | Writes a review of the hoodie and publishes it: the shop's card says "(1 review)" to a screen reader, not "(1 reviews)" |
+
+`tests/e2e/member-pages.spec.ts` holds the member and visitor pages' loose ends that the bug bash and the design sweep left:
+
+| Who | Path |
+|---|---|
+| A member | The security page lists their browsers with **This browser** and no session id ([two-factor.md](two-factor.md#the-list)) |
+| A member | On a site with no sign-in provider, Security, Profile, API keys and the Delete account dialog say nothing about signing up with Google, Discord or Steam ([social-login.md](social-login.md#the-signed-up-with-hint)) |
+| A new member | The support page says "No tickets found." once, with no empty bar above the table |
+| A member, then an administrator | *Settings → Billing* with no Stripe key: the member reads that card payments are not available yet and nothing about keys; the administrator is told to set `STRIPE_KEY` ([payments.md](payments.md)) |
+| A visitor | The home page's brand mark comes from the sized copies (`mark-32.png` at 24 px), not the 192-pixel file |
 
 The records come from `SmokeFlowSeeder`: the accessibility records (a member, a hoodie that costs 10.00, a board with a thread, a blog post), an administrator, the roles and permissions, the support categories, and a free digital product. The two people sign in with the factory's password, `password`; the accounts exist only in this throwaway database. The administrator is given the role by name: `RolePermissionSeeder` gives it to the account with id 1, which a MySQL or PostgreSQL database that has held users before does not have (they keep counting after a rollback). `SmokeFlowSeederTest` fails in `php artisan test`, on all three databases, when the seeder stops giving the suite what it asks for, so that is found in a minute and not in the browser job.
 

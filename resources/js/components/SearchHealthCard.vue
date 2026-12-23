@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { SearchHealthReport } from '@/types/search';
@@ -22,8 +23,7 @@ function checkAgain() {
     });
 }
 
-const when = (value: string | null) =>
-    value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Never recorded';
+const when = (value: string | null) => (value ? formatMoment(value) : 'Never recorded');
 
 const label = computed(() => {
     switch (props.report.status) {

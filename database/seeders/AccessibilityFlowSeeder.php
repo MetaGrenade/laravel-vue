@@ -31,15 +31,15 @@ class AccessibilityFlowSeeder extends Seeder
             'description' => 'A warm hoodie.',
         ]);
 
-        $category = ForumCategory::create([
-            'title' => 'General',
-            'slug' => 'general',
-            'description' => 'General discussions',
-            'position' => 1,
-        ]);
-
-        $board = ForumBoard::create([
-            'forum_category_id' => $category->id,
+        // ForumDemoSeeder makes an `announcements` board too: when it ran first, the fixture's thread goes in that one, so the site does not
+        // list two boards called "Announcements".
+        $board = ForumBoard::query()->where('slug', 'announcements')->first() ?? ForumBoard::create([
+            'forum_category_id' => ForumCategory::create([
+                'title' => 'General',
+                'slug' => 'general',
+                'description' => 'General discussions',
+                'position' => 1,
+            ])->id,
             'title' => 'Announcements',
             'slug' => 'announcements',
             'description' => 'Forum announcements',

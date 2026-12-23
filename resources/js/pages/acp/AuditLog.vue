@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import HeadingSmall from '@/components/HeadingSmall.vue';
+import { formatMoment } from '@/lib/dateTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -202,7 +202,7 @@ const formatDateTime = (value: string | null) => {
 
     const date = new Date(value);
 
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+    return Number.isNaN(date.getTime()) ? value : formatMoment(date);
 };
 </script>
 
@@ -210,13 +210,11 @@ const formatDateTime = (value: string | null) => {
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Audit log" />
 
-        <AdminLayout>
+        <AdminLayout
+            title="Audit log"
+            description="Every change made in the admin area: who made it, what it was done to, what changed, and whether it worked. Entries are kept as they were and cannot be changed or removed from here."
+        >
             <section class="flex w-full flex-col space-y-6">
-                <HeadingSmall
-                    title="Audit log"
-                    description="Every change made in the admin area: who made it, what it was done to, what changed, and whether it worked. Entries are kept as they were and cannot be changed or removed from here."
-                />
-
                 <div
                     v-if="account"
                     class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-3 text-sm"
@@ -466,7 +464,7 @@ const formatDateTime = (value: string | null) => {
                 </div>
 
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <p class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
+                    <p v-if="meta.total > 0" class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
                     <Pagination
                         v-if="pageCount > 1"
                         v-slot="{ page: currentPage }"

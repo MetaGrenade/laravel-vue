@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -84,7 +85,7 @@ const { meta, page, pageCount, rangeLabel } = useInertiaPagination({
     onNavigate: (newPage) => go({ page: newPage }),
 });
 
-const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(iso)) : '');
+const day = (iso: string | null) => (iso ? formatDay(iso) : '');
 </script>
 
 <template>
@@ -95,7 +96,7 @@ const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat(undefined, { 
             <div class="space-y-6 pb-4">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight"><Gift class="size-5" /> Gift cards</h2>
+                        <h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Gift class="size-5" /> Gift cards</h1>
                         <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
                             Stored value you issue and customers spend at checkout, on the whole order. A card's code is shown once, when it is made,
                             and is not kept: only the end of it is, to recognise the card by.
@@ -202,7 +203,7 @@ const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat(undefined, { 
                 </Card>
 
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <p class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
+                    <p v-if="meta.total > 0" class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
                     <Pagination
                         v-if="pageCount > 1"
                         v-slot="{ page: currentPage }"

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import dayjs from '@/lib/dayjs';
 
 import AppLayout from '@/layouts/AppLayout.vue';
 import AdminLayout from '@/layouts/acp/AdminLayout.vue';
@@ -16,7 +15,7 @@ import InputError from '@/components/InputError.vue';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
 import { PlusCircle, Trash2 } from '@lucide/vue';
 import { firstErrorUnder } from '@/lib/formErrors';
-import { instantFromInput } from '@/lib/localTime';
+import { inputFromInstant, instantFromInput } from '@/lib/localTime';
 
 interface PollOption {
     id: number;
@@ -53,7 +52,7 @@ const toLocalInput = (value: string | null) => {
         return '';
     }
 
-    return dayjs(value).local().format('YYYY-MM-DDTHH:mm');
+    return inputFromInstant(value);
 };
 
 const form = useForm({

@@ -248,7 +248,7 @@ const submitMembership = () => {
                         <PlaceholderPattern class="absolute inset-0 opacity-10" />
                         <div class="relative flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                             <div>
-                                <CardTitle class="flex items-center gap-2">
+                                <CardTitle as="h1" class="flex items-center gap-2">
                                     <Users class="h-5 w-5" />
                                     Support teams
                                 </CardTitle>
@@ -312,7 +312,7 @@ const submitMembership = () => {
                         </div>
 
                         <div>
-                            <h3 class="mb-3 text-sm font-semibold tracking-wide text-muted-foreground uppercase">Existing teams</h3>
+                            <h2 class="mb-3 text-sm font-semibold tracking-wide text-muted-foreground uppercase">Existing teams</h2>
                             <div
                                 v-if="!hasTeams"
                                 class="rounded-lg border border-dashed border-muted-foreground/40 p-6 text-center text-sm text-muted-foreground"

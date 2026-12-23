@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import { computed, reactive, ref, watch } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AdminLayout from '@/layouts/acp/AdminLayout.vue';
@@ -13,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'vue-sonner';
 import { shownByTheApp } from '@/lib/flashToast';
 import { useInertiaPagination, type PaginationMeta } from '@/composables/useInertiaPagination';
-import { instantFromInput } from '@/lib/localTime';
+import { inputFromInstant, instantFromInput } from '@/lib/localTime';
 import { useDebounceFn } from '@vueuse/core';
 import { ShieldCheck, FileDown } from '@lucide/vue';
 
@@ -194,29 +195,13 @@ const formatDateTime = (value: string | null) => {
         return '—';
     }
 
-    return new Intl.DateTimeFormat(undefined, {
+    return formatMoment(date, {
         dateStyle: 'medium',
         timeStyle: 'short',
-    }).format(date);
+    });
 };
 
-const toDateTimeLocal = (value: string | null) => {
-    if (!value) {
-        return '';
-    }
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return '';
-    }
-
-    const pad = (input: number) => `${input}`.padStart(2, '0');
-
-    return [`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`, `${pad(date.getHours())}:${pad(date.getMinutes())}`].join(
-        'T',
-    );
-};
+const toDateTimeLocal = (value: string | null) => inputFromInstant(value);
 
 const applyFilters = (overrides: Partial<{ export_page: number; erasure_page: number }> = {}) => {
     const query: QueryParams = {};
@@ -435,7 +420,7 @@ const submitErasureForm = () => {
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Trust &amp; Safety Console" />
 
-        <AdminLayout>
+        <AdminLayout title="Trust & safety">
             <div class="flex w-full flex-1 flex-col gap-6 pb-6">
                 <div class="grid gap-4 md:grid-cols-2">
                     <div class="rounded-lg border bg-card p-4 shadow-xs">
@@ -569,7 +554,7 @@ const submitErasureForm = () => {
                                 <h2 class="text-lg font-semibold text-foreground">Erasure requests</h2>
                                 <p class="text-sm text-muted-foreground">Track account deletion requests and document their processing.</p>
                             </div>
-                            <p class="text-sm text-muted-foreground">
+                            <p v-if="erasurePagination.meta.total > 0" class="text-sm text-muted-foreground">
                                 {{ erasurePagination.rangeLabel }}
                             </p>
                         </header>
@@ -639,7 +624,7 @@ const submitErasureForm = () => {
                         <footer
                             class="flex flex-col items-start justify-between gap-4 border-t px-4 py-4 text-sm text-muted-foreground sm:flex-row sm:items-center"
                         >
-                            <span>{{ erasurePagination.rangeLabel }}</span>
+                            <span v-if="erasurePagination.meta.total > 0">{{ erasurePagination.rangeLabel }}</span>
                             <div class="flex items-center gap-2">
                                 <Button
                                     size="sm"
@@ -667,7 +652,7 @@ const submitErasureForm = () => {
                                 <h2 class="text-lg font-semibold text-foreground">Data export requests</h2>
                                 <p class="text-sm text-muted-foreground">Review user export requests and update their fulfillment status.</p>
                             </div>
-                            <p class="text-sm text-muted-foreground">
+                            <p v-if="exportPagination.meta.total > 0" class="text-sm text-muted-foreground">
                                 {{ exportPagination.rangeLabel }}
                             </p>
                         </header>
@@ -741,7 +726,7 @@ const submitErasureForm = () => {
                         <footer
                             class="flex flex-col items-start justify-between gap-4 border-t px-4 py-4 text-sm text-muted-foreground sm:flex-row sm:items-center"
                         >
-                            <span>{{ exportPagination.rangeLabel }}</span>
+                            <span v-if="exportPagination.meta.total > 0">{{ exportPagination.rangeLabel }}</span>
                             <div class="flex items-center gap-2">
                                 <Button
                                     size="sm"

@@ -6,6 +6,7 @@ use App\Http\Controllers\Settings\ApiKeyController;
 use App\Http\Controllers\Settings\AvatarController;
 use App\Http\Controllers\Settings\DataErasureRequestController;
 use App\Http\Controllers\Settings\DataExportController;
+use App\Http\Controllers\Settings\DetectedTimeZoneController;
 use App\Http\Controllers\Settings\DiscordNotificationSettingsController;
 use App\Http\Controllers\Settings\LinkedSocialAccountController;
 use App\Http\Controllers\Settings\NotificationSettingsController;
@@ -29,6 +30,8 @@ Route::middleware(['auth', 'translations:settings'])->group(function () {
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->middleware('throttle:current-password')->name('profile.update');
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->middleware('throttle:current-password')->name('profile.destroy');
+    // The browser's zone, for a member the site has none for yet (docs/i18n.md, "Time zones").
+    Route::post('settings/time-zone', DetectedTimeZoneController::class)->middleware('throttle:interactions')->name('settings.time-zone.detected');
 
     // The member's picture: drawn again on the server, so each upload is counted ('avatars').
     Route::post('settings/profile/avatar', [AvatarController::class, 'update'])->middleware('throttle:avatars')->name('profile.avatar.update');

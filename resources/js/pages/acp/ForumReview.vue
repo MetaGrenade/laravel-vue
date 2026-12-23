@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment, formatDay } from '@/lib/dateTime';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -54,7 +55,7 @@ function toggle(id: number, value: boolean | 'indeterminate') {
     selected.value = value === true ? [...new Set([...selected.value, id])] : selected.value.filter((existing) => existing !== id);
 }
 
-const when = (value: string | null) => (value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
+const when = (value: string | null) => (value ? formatMoment(value) : '');
 
 function accountAge(value: string | null): string {
     if (!value) {
@@ -69,7 +70,7 @@ function accountAge(value: string | null): string {
           ? 'account 1 day old'
           : days < 60
             ? `account ${days} days old`
-            : `account made ${new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' })}`;
+            : `account made ${formatDay(value)}`;
 }
 
 const approveUrl = (item: HeldItem) =>

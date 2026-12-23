@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { DashboardAccount } from '@/types/dashboard';
@@ -11,9 +12,7 @@ const props = defineProps<{
     sections: { forum: boolean; support: boolean; commerce: boolean };
 }>();
 
-const since = computed(() =>
-    props.account.member_since ? new Date(props.account.member_since).toLocaleDateString(undefined, { dateStyle: 'medium' }) : null,
-);
+const since = computed(() => (props.account.member_since ? formatDay(props.account.member_since) : null));
 
 const links = computed(() =>
     [

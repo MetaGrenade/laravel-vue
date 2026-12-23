@@ -42,6 +42,7 @@ use App\Support\Search\MeilisearchCircuitBreaker;
 use App\Support\Search\MeilisearchHttp;
 use App\Support\Search\SearchHealth;
 use App\Support\Search\SearchTasks;
+use App\Support\Security\DebugMode;
 use App\Support\Security\EmailChange;
 use App\Support\Security\HtmlSanitizer;
 use App\Support\Security\SignInMethods;
@@ -111,6 +112,11 @@ class AppServiceProvider extends ServiceProvider
 
         // The user provider that finds an account by its address whatever the case (`providers.users.driver` in config/auth.php).
         Auth::provider('eloquent-ignoring-case', fn ($app, array $config) => new EmailIgnoringCaseUserProvider($app['hash'], $config['model']));
+
+        // `php artisan about` fails a line when a live site runs with APP_DEBUG on (the site still starts).
+        if ($this->app->runningInConsole()) {
+            DebugMode::addToAbout();
+        }
 
         Gate::policy(ForumPost::class, ForumPostPolicy::class);
         Gate::policy(Blog::class, BlogPolicy::class);

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Settings;
 
 use App\Models\User;
+use App\Support\Security\BrowserSessions;
 use App\Support\Security\TwoFactorAuthenticator;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,7 +37,7 @@ class SecuritySettingsTest extends TestCase
             'last_activity' => now()->timestamp,
         ]);
 
-        $response = $this->actingAs($user)->delete(route('security.sessions.destroy', $sessionId));
+        $response = $this->actingAs($user)->delete(route('security.sessions.destroy', BrowserSessions::key($sessionId)));
 
         $response->assertRedirect();
         $this->assertDatabaseMissing('sessions', ['id' => $sessionId]);

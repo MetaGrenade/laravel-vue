@@ -43,6 +43,17 @@ const wordmarkSizes = computed(
 
 const srcset = (scheme: 'light' | 'dark') => [200, 400, 600].map((width) => `/brand/logo-${scheme}-${width}.png ${width}w`).join(', ');
 
+/** The mark is as wide as its size class says (size-8 = 32 px). */
+const markSizes = computed(
+    () =>
+        ({
+            xl: '(min-width: 640px) 64px, 56px',
+            lg: '(min-width: 640px) 56px, 48px',
+            md: '40px',
+            sm: '32px',
+        })[props.size],
+);
+
 const markClass = computed(() =>
     cn(
         props.size === 'xl' && 'size-14 sm:size-16',
@@ -56,7 +67,7 @@ const markClass = computed(() =>
 <template>
     <span class="flex items-center">
         <template v-if="iconOnly">
-            <AppLogoIcon :class="markClass" />
+            <AppLogoIcon :class="markClass" :sizes="markSizes" />
             <span class="sr-only">{{ page.props.name }}</span>
         </template>
         <template v-else>

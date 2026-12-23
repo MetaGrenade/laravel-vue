@@ -1,44 +1,31 @@
-// resources/js/composables/useUserTimezone.ts
+import { displayTimeZone } from '@/lib/dateTime';
 import dayjs from '@/lib/dayjs';
-import { ref, watch } from 'vue';
+import { computed } from 'vue';
 
-export function useUserTimezone(fallbackZone?: string) {
-    // Guess from browser; if that returns empty, fall back:
-    const tz = dayjs.tz?.guess() || fallbackZone || 'UTC';
-    const timezone = ref(tz);
-
-    /**
-     * Change the user's timezone (and update Day.js default).
-     */
-    function setTimeZone(tz: string) {
-        timezone.value = tz;
-        dayjs.tz.setDefault(timezone.value);
-    }
+/**
+ * Times written with a Day.js pattern, in the zone the page writes every time in: the member's saved zone, or the browser's for a guest
+ * (resources/js/lib/dateTime.ts, docs/i18n.md "Time zones").
+ */
+export function useUserTimezone() {
+    const timezone = computed(() => displayTimeZone());
 
     /**
-     * Format a date in the user's timezone.
-     * @param d anything Day.js accepts (Date, string, number)
-     * @param fmt
+     * A moment in the page's zone.
+     * @param d anything Day.js accepts (Date, string, number); a string with no zone is read as UTC, as the server sends times
+     * @param fmt a Day.js pattern
      */
     function formatDate(d: dayjs.ConfigType, fmt = 'YYYY‑MM‑DD HH:mm:ss') {
         return dayjs.utc(d).tz(timezone.value).format(fmt);
     }
 
     /**
-     * Return a relative time string (e.g. "3 hours ago").
+     * How long ago, or how far ahead ("3 hours ago"). The same in every zone.
      */
     function fromNow(d: dayjs.ConfigType) {
-        // parse as UTC first, then shift to user zone
-        return dayjs.utc(d).tz(timezone.value).fromNow();
+        return dayjs.utc(d).fromNow();
     }
 
-    // If you ever allow the user to change TZ at runtime, you could watch it:
-    watch(timezone, (tz) => {
-        dayjs.tz.setDefault(tz);
-    });
-
     return {
-        setTimeZone,
         formatDate,
         fromNow,
         timezone,

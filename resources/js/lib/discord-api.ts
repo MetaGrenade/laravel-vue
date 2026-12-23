@@ -18,8 +18,32 @@ async function parseJson<T>(response: Response): Promise<T> {
     return (await response.json()) as T;
 }
 
-function request<T>(url: string, init?: RequestInit): Promise<T> {
-    return fetch(url, init).then((response) => parseJson<T>(response));
+/** How long a Discord page waits for an answer. The package asks Discord itself for some of them, which can hang on a host that cannot reach it. */
+export const DISCORD_REQUEST_TIMEOUT_SECONDS = 15;
+
+// A request that is never answered would leave a page saying "Loading…" for ever, and fetch has no time limit of its own; one that never
+// left (the site is down, the connection dropped) rejects with the browser's bare "Failed to fetch". Both are given words a person can act on.
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), DISCORD_REQUEST_TIMEOUT_SECONDS * 1000);
+
+    try {
+        const response = await fetch(url, { ...init, signal: controller.signal });
+
+        return await parseJson<T>(response);
+    } catch (error) {
+        if (controller.signal.aborted) {
+            throw new Error(`The site did not answer within ${DISCORD_REQUEST_TIMEOUT_SECONDS} seconds.`);
+        }
+
+        if (error instanceof TypeError) {
+            throw new Error(`The site could not be reached (${error.message}).`);
+        }
+
+        throw error;
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 export type DiscordRoleMapping = {

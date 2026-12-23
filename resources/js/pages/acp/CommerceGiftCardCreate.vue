@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dayInZone } from '@/lib/dateTime';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,7 +24,7 @@ const form = useForm({ amount: '', expires_at: '', note: '' });
 
 const submit = () => form.post(route('acp.commerce.gift-cards.store'));
 
-const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+const tomorrow = dayInZone(1);
 </script>
 
 <template>
@@ -33,7 +34,7 @@ const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(
         <AdminLayout>
             <div class="max-w-2xl space-y-6 pb-4">
                 <div>
-                    <h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight"><Gift class="size-5" /> Make a gift card</h2>
+                    <h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Gift class="size-5" /> Make a gift card</h1>
                     <p class="mt-1 text-sm text-muted-foreground">
                         You will be shown the card's code once, on the next page. It is not kept anywhere, so copy it then: if it is lost, the card
                         can be given a new code.

@@ -288,6 +288,29 @@ class RequirementsTest extends TestCase
     }
 
     #[Test]
+    public function debug_mode_on_a_live_site_fails_and_says_how_to_turn_it_off(): void
+    {
+        $results = (new Requirements($this->php))->check('sqlite', [], live: true, debug: true);
+        $one = $this->find($results, 'Debug mode off on a live site');
+
+        $this->assertFalse($one->ok);
+        $this->assertTrue($one->required);
+        $this->assertStringContainsString('set APP_DEBUG=false', $one->detail);
+        $this->assertSame(['Debug mode off on a live site'], $this->failed($results));
+    }
+
+    #[Test]
+    public function debug_mode_passes_when_it_is_off_or_the_site_is_not_live(): void
+    {
+        foreach ([[true, false, 'APP_DEBUG is off'], [false, true, 'not a live site'], [false, false, 'not a live site']] as [$live, $debug, $says]) {
+            $one = $this->find((new Requirements($this->php))->check('sqlite', [], live: $live, debug: $debug), 'Debug mode off on a live site');
+
+            $this->assertTrue($one->ok, 'live and debug: '.json_encode([$live, $debug]));
+            $this->assertStringContainsString($says, $one->detail);
+        }
+    }
+
+    #[Test]
     public function only_a_required_row_that_is_not_ok_is_a_failure(): void
     {
         $failures = Requirements::failures([

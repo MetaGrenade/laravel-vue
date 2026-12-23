@@ -22,7 +22,7 @@ import {
 import { Ellipsis, Trash2, Pencil, Coins, ShieldCheck, ShieldAlert, ShieldOff, Ban } from '@lucide/vue';
 import { usePermissions } from '@/composables/usePermissions';
 import { useUserTimezone } from '@/composables/useUserTimezone';
-import { instantFromInput } from '@/lib/localTime';
+import { inputFromInstant, instantFromInput } from '@/lib/localTime';
 import InputError from '@/components/InputError.vue';
 import ApiScopePicker from '@/components/ApiScopePicker.vue';
 import SupportTicketUserSelect from '@/components/SupportTicketUserSelect.vue';
@@ -532,7 +532,7 @@ const openEditDialog = (token: Token) => {
     editingTokenId.value = token.id;
     editingToken.value = token;
     editTokenForm.name = token.name;
-    editTokenForm.expires_at = token.expires_at ? dayjs(token.expires_at).format('YYYY-MM-DDTHH:mm') : '';
+    editTokenForm.expires_at = inputFromInstant(token.expires_at);
     editTokenForm.clear_revocation = false;
     editTokenForm.hourly_quota = token.hourly_quota ?? null;
     editTokenForm.daily_quota = token.daily_quota ?? null;
@@ -636,7 +636,7 @@ const lastUsedDisplay = (value?: string | null) => {
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Tokens Management" />
-        <AdminLayout>
+        <AdminLayout title="Access tokens">
             <div class="container mx-auto space-y-8 p-4">
                 <!-- Stats Section -->
                 <div class="grid grid-cols-1 gap-4 lg:grid-cols-4">
@@ -1050,7 +1050,7 @@ const lastUsedDisplay = (value?: string | null) => {
                                 </Table>
                             </div>
                             <div class="flex flex-col items-center justify-between gap-4 md:flex-row">
-                                <div class="text-center text-sm text-muted-foreground md:text-left">
+                                <div v-if="tokensMeta.total > 0" class="text-center text-sm text-muted-foreground md:text-left">
                                     {{ tokensRangeLabel }}
                                 </div>
                                 <Pagination
@@ -1188,7 +1188,7 @@ const lastUsedDisplay = (value?: string | null) => {
                                 </Table>
                             </div>
                             <div class="flex flex-col items-center justify-between gap-4 md:flex-row">
-                                <div class="text-center text-sm text-muted-foreground md:text-left">
+                                <div v-if="tokenLogsMeta.total > 0" class="text-center text-sm text-muted-foreground md:text-left">
                                     {{ tokenLogsRangeLabel }}
                                 </div>
                                 <div class="flex flex-col items-center gap-3 md:flex-row md:items-center">

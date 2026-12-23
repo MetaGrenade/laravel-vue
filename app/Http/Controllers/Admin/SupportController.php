@@ -400,8 +400,8 @@ class SupportController extends Controller
 
                 $query->where('assigned_to', $assigneeFilter);
             })
-            ->when($createdFrom, fn ($query, $from) => $query->where('created_at', '>=', $from))
-            ->when($createdTo, fn ($query, $to) => $query->where('created_at', '<=', $to))
+            ->when($createdFrom, fn ($query, $from) => $query->where('created_at', '>=', $from->copy()->utc()))
+            ->when($createdTo, fn ($query, $to) => $query->where('created_at', '<=', $to->copy()->utc()))
             ->with(['user:id,nickname,email', 'assignee:id,nickname,email', 'resolver:id,nickname,email', 'category:id,name', 'team:id,name']);
 
         $faqQuery = Faq::query()
@@ -656,7 +656,8 @@ class SupportController extends Controller
     private function parseDateBoundary(string $value, string $boundary): ?Carbon
     {
         try {
-            $date = Carbon::parse($value);
+            // A day on the staff member's own clock (docs/i18n.md, "Time zones"); the query turns it into UTC.
+            $date = Carbon::parse($value, DateFormatter::for(auth()->user())->timezone());
 
             return TimestampRange::nearest($boundary === 'start' ? $date->startOfDay() : $date->endOfDay());
         } catch (\Exception) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment, formatDay } from '@/lib/dateTime';
 import ApiScopePicker from '@/components/ApiScopePicker.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
@@ -10,6 +11,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useSignInProviders } from '@/composables/useSignInProviders';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/SettingsLayout.vue';
 import type { SharedData } from '@/types';
@@ -18,6 +20,9 @@ import type { UsageSummary } from '@/types/usage';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Check, Copy, KeySquare, Plus } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+
+// The hint for members who signed up with a provider names only the ones this site offers, and is not shown when it offers none.
+const { names: signInProviders } = useSignInProviders();
 
 const props = defineProps<{
     keys: ApiKey[];
@@ -232,10 +237,9 @@ const remove = () => {
 
 // --- Showing a key ------------------------------------------------------------------------------------------------------------------
 
-const day = (value: string | null) => (value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value)) : '');
+const day = (value: string | null) => (value ? formatDay(value) : '');
 
-const moment = (value: string | null) =>
-    value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '';
+const moment = (value: string | null) => (value ? formatMoment(value) : '');
 
 const statusBadge = (key: ApiKey): { label: string; variant: 'secondary' | 'outline' | 'destructive' | 'highlight' } => {
     if (key.being_replaced) {
@@ -463,8 +467,11 @@ const quotas = (key: ApiKey) =>
                                 placeholder="Your current password"
                             />
                             <p class="text-xs text-muted-foreground">
-                                A key keeps working after you sign out, so making one asks for your password. Signed up with Google, Discord or Steam
-                                and never chose one? Sign out, use "Forgot your password?" on the sign-in page to set one, then come back.
+                                A key keeps working after you sign out, so making one asks for your password.
+                                <template v-if="signInProviders">
+                                    Signed up with {{ signInProviders }} and never chose one? Sign out, use "Forgot your password?" on the sign-in
+                                    page to set one, then come back.
+                                </template>
                             </p>
                             <InputError :message="errors.current_password" />
                         </div>

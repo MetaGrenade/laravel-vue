@@ -73,6 +73,8 @@ Social sign-in only trusts an email address the **provider says it verified** (G
 
 A signed-in customer has an address book (**Settings → Addresses**, only while the shop section is on). At checkout they can pick a saved address or type one, and tick *Save this address for next time*. Guests just type one.
 
+The book holds **20 addresses** (`COMMERCE_ADDRESSES_MAX`). When it is full the page says so and **Add address** is off; editing, deleting and choosing the default still work. A new address sent anyway is refused with *Your address book is full*, and two added at the same moment cannot pass the limit together: the count is taken again inside the transaction, after the member's row is locked (`AddressBook::create()`). At checkout a full book does not stop the order: the box to save the address is replaced by a line saying it is used for this order but not saved, and an address that would not fit is not saved (when both addresses are typed and there is room for one, the shipping address takes it).
+
 An order keeps its **own copy** of the shipping and billing address (`orders.shipping_address`, `orders.billing_address`), so editing or deleting a saved address never changes an order that was placed. Saved addresses are owned through `owner_type` / `owner_id` and authorised through `AddressPolicy`, like orders, so a team can have one in 1.1.
 
 Which addresses the form asks for depends on the cart:

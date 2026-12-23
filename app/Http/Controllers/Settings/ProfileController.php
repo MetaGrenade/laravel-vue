@@ -56,6 +56,11 @@ class ProfileController extends Controller
             $user->email_verified_at = null;
         }
 
+        // A zone the member picked is never replaced by a browser's (docs/i18n.md, "Time zones").
+        if ($user->isDirty('timezone')) {
+            $user->timezone_source = User::TIMEZONE_CHOSEN;
+        }
+
         $user->save();
 
         if (! $user->wasChanged('email')) {

@@ -45,10 +45,17 @@ use Throwable;
  * @property string|null $ban_reason
  * @property CarbonInterface|null $last_activity_at
  * @property array<array-key, mixed>|null $social_links
+ * @property string|null $timezone_source
  */
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     use Billable, HasApiTokens, HasFactory, HasRoles, MustVerifyEmailTrait, Notifiable;
+
+    /** `timezone_source`: the zone was stored from the member's browser, because they had none (docs/i18n.md, "Time zones"). */
+    public const TIMEZONE_FROM_BROWSER = 'browser';
+
+    /** `timezone_source`: the member picked the zone in Settings. Null means the site's own zone, never set. */
+    public const TIMEZONE_CHOSEN = 'chosen';
 
     /**
      * The files that go with this account, found by the `deleting` hook (while the rows that name them still exist) for the `deleted`

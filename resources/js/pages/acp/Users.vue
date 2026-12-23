@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import { ref, reactive, computed, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
@@ -450,7 +451,7 @@ const hasBulkActions = computed(() => verifyUsers.value || banUsers.value || cle
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Users ACP" />
 
-        <AdminLayout>
+        <AdminLayout title="Users">
             <div class="flex h-full flex-1 flex-col gap-4 rounded-xl pb-4">
                 <!-- Stats Cards -->
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -637,11 +638,7 @@ const hasBulkActions = computed(() => verifyUsers.value || banUsers.value || cle
                                             v-if="user.is_banned"
                                             class="inline-flex items-center rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive"
                                         >
-                                            {{
-                                                user.banned_until
-                                                    ? `Until ${new Date(user.banned_until).toLocaleDateString(undefined, { dateStyle: 'medium' })}`
-                                                    : 'Banned'
-                                            }}
+                                            {{ user.banned_until ? `Until ${formatDay(user.banned_until)}` : 'Banned' }}
                                         </span>
                                         <span
                                             v-else
@@ -706,7 +703,7 @@ const hasBulkActions = computed(() => verifyUsers.value || banUsers.value || cle
 
                 <!-- Bottom Pagination -->
                 <div class="flex flex-col items-center justify-between gap-4 md:flex-row">
-                    <div class="text-center text-sm text-muted-foreground md:text-left">
+                    <div v-if="usersMeta.total > 0" class="text-center text-sm text-muted-foreground md:text-left">
                         {{ usersRangeLabel }}
                     </div>
                     <Pagination

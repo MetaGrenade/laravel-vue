@@ -62,6 +62,10 @@ Steam has one more call, for the name and picture, which needs the Web API key. 
 - **A member** links and unlinks from **Settings → Security** (`/settings/security`). Only the providers that are switched on and set up are offered. Unlinking is refused when it would leave them no way to sign in (see [Unlinking](#unlinking-and-the-last-way-in) below).
 - **Staff** with the `users.acp.update` permission can attach a provider identity (its id, and optionally name, nickname, email and picture) to a member from **Admin → Users → Edit**, and remove one. The id cannot already belong to another member. Both are written to the [audit log](audit-log.md). Removing the member's last way in is refused with the reason, until staff press **Disconnect anyway**.
 
+### The "Signed up with" hint
+
+Where the site asks for the password (**Settings → Security**, **Profile**, **API keys**, **Delete account** and the **Confirm password** page), a line tells a member who signed up with a provider and never chose a password how to set one. It names only the providers that can be used now, switched on **and** set up (`OAuthProviders::availableOptions()`, shared with every page as `settings.sign_in_providers`): "Signed up with Google or Steam and never chose one?". On a site that offers none, the line is not shown. In a translation, `auth.confirm_password.no_password` takes the list as `:providers`.
+
 ### Unlinking and the last way in
 
 A member who signed up with a provider has a password nobody showed them (a long random one) and, for Steam and for a Discord account with no address, an email address that only looks like one. If they unlink the provider, nothing is left to sign in with. So the site checks first, and **unlinks only if the member would still have a way in**. It counts two things, because they are the two it can check:

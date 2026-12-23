@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -110,8 +111,7 @@ const { meta, page, pageCount, rangeLabel } = useInertiaPagination({
     onNavigate: (newPage) => go({ page: newPage }),
 });
 
-const when = (iso: string | null) =>
-    iso ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : '';
+const when = (iso: string | null) => (iso ? formatMoment(iso) : '');
 
 const statusLabel = { running: 'Running', ok: 'Succeeded', failed: 'Failed' } as const;
 const statusVariant = { running: 'outline', ok: 'secondary', failed: 'destructive' } as const;
@@ -134,7 +134,7 @@ const selectClass = 'rounded-md border border-input bg-background px-3 py-2 text
         <AdminLayout>
             <div class="space-y-6 pb-4">
                 <div>
-                    <h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight"><Store class="size-5" /> Tebex</h2>
+                    <h1 class="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Store class="size-5" /> Tebex</h1>
                     <p v-if="props.mode === 'packages'" class="mt-1 max-w-2xl text-sm text-muted-foreground">
                         Tebex keeps the catalogue and takes the payment. The shop reads a copy of the store's categories and packages, refreshed from
                         here, by <code class="rounded bg-muted px-1 py-0.5 text-xs">php artisan tebex:sync</code> and on a schedule. Packages and
@@ -515,7 +515,7 @@ const selectClass = 'rounded-md border border-input bg-background px-3 py-2 text
                     </Card>
 
                     <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                        <p class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
+                        <p v-if="meta.total > 0" class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
                         <Pagination
                             v-if="pageCount > 1"
                             v-slot="{ page: currentPage }"

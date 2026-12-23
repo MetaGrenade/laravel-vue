@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import { computed, ref, watch } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
@@ -685,13 +686,13 @@ const formatDate = (value: string | null) => {
         return '—';
     }
 
-    return new Intl.DateTimeFormat(undefined, {
+    return formatMoment(date, {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
-    }).format(date);
+    });
 };
 
 const formatRating = (rating: number | null) => (typeof rating === 'number' ? `${rating}/5` : '—');
@@ -817,8 +818,13 @@ const handleFaqCategorySelect = (categoryId: number | null) => {
                     </div>
 
                     <template v-if="props.canSubmitTicket">
-                        <div class="flex flex-col items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs md:flex-row">
-                            <div v-if="ticketsMeta.total > 0" class="text-center text-sm text-muted-foreground md:text-left">
+                        <!-- With no tickets the table says so once; this bar would only be an empty box above it. -->
+                        <div
+                            v-if="ticketsMeta.total > 0"
+                            data-testid="tickets-range-bar"
+                            class="flex flex-col items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs md:flex-row"
+                        >
+                            <div class="text-center text-sm text-muted-foreground md:text-left">
                                 {{ ticketsRangeLabel }}
                             </div>
                             <Pagination

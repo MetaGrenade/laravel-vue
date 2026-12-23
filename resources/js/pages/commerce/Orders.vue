@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import RecurringPayments from '@/components/commerce/RecurringPayments.vue';
 import OrderDigitalBadges from '@/components/dashboard/OrderDigitalBadges.vue';
 import { Badge } from '@/components/ui/badge';
@@ -30,7 +31,7 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const placedOn = (value: string) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' });
+const placedOn = (value: string) => formatDay(value);
 
 /** Something that was paid for (and not given back in full) can be reviewed. */
 const canReview = (order: CustomerOrder) => ['paid', 'partially_refunded'].includes(order.payment_status) && order.status !== 'cancelled';

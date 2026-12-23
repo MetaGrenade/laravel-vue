@@ -26,7 +26,7 @@ const breadcrumbs: BreadcrumbItem[] = [
         <AdminLayout>
             <div class="space-y-6 pb-4">
                 <div>
-                    <h2 class="text-xl font-semibold tracking-tight">New discount code</h2>
+                    <h1 class="text-2xl font-semibold tracking-tight">New discount code</h1>
                     <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
                         Customers type the code at checkout. Nothing is used up until an order is placed with it.
                     </p>

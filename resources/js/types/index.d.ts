@@ -44,6 +44,8 @@ export interface User {
     badges?: Array<UserBadge>;
     roles?: Array<{ id: number; name: string }>;
     timezone: string;
+    /** Where `timezone` came from: null (never set, the site's own), `browser` or `chosen` (docs/i18n.md, "Time zones"). */
+    timezone_source?: 'browser' | 'chosen' | null;
     locale: string;
     email_verified_at: string | null;
     created_at: string;
@@ -121,11 +123,17 @@ export interface SharedData extends PageProps {
     /** Active interface language (see config/i18n.php). */
     locale: string;
     locales: string[];
+    /** The zone every time on the page is written in: the member's saved zone. Null for a guest, and for a member with no zone yet. */
+    timeZone: string | null;
+    /** A signed-in member with no zone yet: the page sends the browser's to be stored (lib/dateTime.ts). */
+    detectTimeZone: boolean;
     /** Flattened translations for the shared groups, e.g. `{ 'ui.nav.home': 'Home' }`. */
     translations: Record<string, string>;
     quote: { message: string; author: string };
     auth: Auth;
     impersonation: Impersonation | null;
+    /** APP_DEBUG is on and APP_ENV is production; only ever true for staff (DebugModeBanner, docs/security.md). */
+    debugModeExposed?: boolean;
     notifications: NotificationBag;
     /** `routes` is only present when the route map must be (re)loaded; see HandleInertiaRequests::ziggy(). */
     ziggy: Partial<Config> & { location: string; group: 'public' | 'staff' };
@@ -141,6 +149,8 @@ export interface SharedData extends PageProps {
     settings: {
         website_sections: Record<'blog' | 'forum' | 'support' | 'commerce', boolean>;
         oauth_providers: Record<string, boolean>;
+        /** The labels of the sign-in providers a member can use now (switched on and set up), for the "Signed up with…" hints. */
+        sign_in_providers: string[];
     };
     /** Published legal pages, and the visitor's cookie choice (docs/legal-pages.md). */
     legal: {

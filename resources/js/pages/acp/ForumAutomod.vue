@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
@@ -45,7 +46,7 @@ const typeLabels: Record<AutomodRuleType, string> = {
     rate: 'Too many posts',
 };
 
-const when = (value: string | null) => (value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Never');
+const when = (value: string | null) => (value ? formatMoment(value) : 'Never');
 
 /** What a rule looks for, in a line. */
 function summary(rule: AutomodRule): string {

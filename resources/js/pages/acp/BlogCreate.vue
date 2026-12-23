@@ -16,7 +16,7 @@ import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { CalendarClock, Eye } from '@lucide/vue';
-import dayjs from '@/lib/dayjs';
+import { formatMoment } from '@/lib/dateTime';
 import { inputFromInstant, instantFromInput } from '@/lib/localTime';
 
 type BlogTaxonomyOption = {
@@ -317,7 +317,7 @@ const selectedCategories = computed(() => categoryOptions.value.filter((category
 const selectedTags = computed(() => tagOptions.value.filter((tag) => form.tag_ids.includes(tag.id)));
 const previewScheduledMessage = computed(() => {
     if (form.status === 'scheduled' && form.scheduled_for) {
-        return `Scheduled for ${dayjs(form.scheduled_for).format('MMMM D, YYYY h:mm A')}`;
+        return `Scheduled for ${formatMoment(instantFromInput(form.scheduled_for), { dateStyle: 'long', timeStyle: 'short' })}`;
     }
 
     if (form.status === 'draft') {

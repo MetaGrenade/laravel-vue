@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import { computed } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AdminLayout from '@/layouts/acp/AdminLayout.vue';
@@ -155,12 +156,12 @@ const formatDateTime = (value: string | null | undefined) => {
         return null;
     }
 
-    return new Intl.DateTimeFormat(undefined, {
+    return formatMoment(date, {
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
-    }).format(date);
+    });
 };
 
 const statCards = computed(() => [
@@ -253,7 +254,7 @@ const lastAggregatedAt = computed(() => formatDateTime(searchInsights.value.last
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Dashboard ACP" />
-        <AdminLayout>
+        <AdminLayout title="Dashboard">
             <div class="flex h-full flex-1 flex-col gap-4 rounded-xl pb-4">
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <div

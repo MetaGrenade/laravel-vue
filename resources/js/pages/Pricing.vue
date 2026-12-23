@@ -11,6 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { Check, ShieldCheck } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { describeGiven } from '@/lib/entitlements';
+import { usePaymentSetupNotice } from '@/composables/usePaymentSetupNotice';
 import type { PlanGiven } from '@/types/entitlements';
 
 interface Plan {
@@ -42,6 +43,8 @@ const props = defineProps<Props>();
 const page = usePage<{ billing?: { stripeKey?: string | null }; auth: { user: { email: string } | null } }>();
 const stripeKey = computed(() => page.props.billing?.stripeKey ?? null);
 const isStripeConfigured = computed(() => Boolean(stripeKey.value));
+// What to say when there is no card form: which setting is missing is for billing staff, not for the visitor.
+const { notSetUp: paymentsNotSetUp, couldNotStart: paymentsCouldNotStart } = usePaymentSetupNotice();
 
 const email = ref(page.props.auth.user?.email ?? '');
 /** Whether there is an account to check a code for: a visitor gets one when the payment form is loaded. */
@@ -148,7 +151,7 @@ const mountPaymentElement = async (secret: string) => {
     }
 
     if (!stripeInstance) {
-        paymentError.value = 'Stripe.js could not be initialised. Check your publishable key.';
+        paymentError.value = paymentsCouldNotStart.value;
         return;
     }
 
@@ -173,7 +176,7 @@ const startCheckout = async () => {
     }
 
     if (!isStripeConfigured.value) {
-        paymentError.value = 'Stripe publishable key is not configured.';
+        paymentError.value = paymentsNotSetUp.value;
         return;
     }
 
@@ -407,7 +410,7 @@ onBeforeUnmount(() => {
                             <Separator />
                             <div class="grid gap-3">
                                 <div v-if="!isStripeConfigured" class="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-                                    Add your Stripe publishable key to enable the payment form.
+                                    {{ paymentsNotSetUp }}
                                 </div>
                                 <div v-else id="pricing-payment-element" class="min-h-10" />
                                 <p v-if="isStripeConfigured && !paymentElementReady" class="text-sm text-muted-foreground">

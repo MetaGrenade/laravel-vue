@@ -75,7 +75,7 @@ class InstallCommand extends Command
         }
 
         // Everything that can be found out before anything is written is found out first.
-        if (! $this->machineIsReady($requirements)) {
+        if (! $this->machineIsReady($requirements, $env)) {
             return self::FAILURE;
         }
 
@@ -133,7 +133,22 @@ class InstallCommand extends Command
         return strtolower((new EnvironmentFile(base_path('.env.example')))->get('APP_ENV') ?? 'production') === 'production';
     }
 
-    private function machineIsReady(Requirements $requirements): bool
+    /**
+     * Whether the site will run with debug on, read the way isProduction() reads the environment: with no `.env` and no APP_DEBUG in the
+     * environment, `config('app.debug')` is Laravel's default (off), but the `.env` this command makes from the example turns it on.
+     */
+    private function willDebug(EnvironmentFile $env): bool
+    {
+        if ($env->exists() || Env::get('APP_DEBUG') !== null) {
+            return (bool) config('app.debug');
+        }
+
+        $planned = (new EnvironmentFile(base_path('.env.example')))->get('APP_DEBUG') ?? 'false';
+
+        return filter_var(trim($planned, '()'), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    private function machineIsReady(Requirements $requirements, EnvironmentFile $env): bool
     {
         $this->components->info('Checking this machine');
 
@@ -151,6 +166,8 @@ class InstallCommand extends Command
             [storage_path(), base_path('bootstrap/cache'), ...($sqliteFile !== null ? [dirname($sqliteFile)] : [])],
             $redisFor,
             max(0, (int) config('commerce.downloads.max_kilobytes')) * 1024,
+            live: $this->isProduction($env),
+            debug: $this->willDebug($env),
         );
 
         foreach ($results as $one) {

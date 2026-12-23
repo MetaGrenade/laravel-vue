@@ -10,7 +10,7 @@ import type { CatalogueLookup } from '@/types/catalogue';
 import type { CouponDetails, CouponKind } from '@/types/coupons';
 import { Link, useForm } from '@inertiajs/vue3';
 import { Shuffle, X } from '@lucide/vue';
-import dayjs from 'dayjs';
+import { inputFromInstant, instantFromInput } from '@/lib/localTime';
 import { computed, onBeforeUnmount, ref } from 'vue';
 
 const props = defineProps<{
@@ -24,7 +24,7 @@ const props = defineProps<{
 const editing = computed(() => props.coupon !== undefined);
 
 /** A time from the server (ISO, with its zone) as the browser's own local time for a date field. */
-const toLocalInput = (value: string | null | undefined) => (value ? dayjs(value).local().format('YYYY-MM-DDTHH:mm') : '');
+const toLocalInput = (value: string | null | undefined) => inputFromInstant(value);
 
 const form = useForm({
     code: props.coupon?.code ?? '',
@@ -123,8 +123,8 @@ const submit = () => {
     form.transform((data) => ({
         ...data,
         // The browser's local time, with its zone, so it means the same moment whoever saves it.
-        starts_at: data.starts_at ? dayjs(data.starts_at).toISOString() : '',
-        ends_at: data.ends_at ? dayjs(data.ends_at).toISOString() : '',
+        starts_at: instantFromInput(data.starts_at),
+        ends_at: instantFromInput(data.ends_at),
         // Limits only mean something for codes that take money off items.
         product_ids: limitsItems.value ? data.product_ids : [],
         category_ids: limitsItems.value ? data.category_ids : [],
@@ -144,7 +144,7 @@ const selectClass =
 <template>
     <form class="space-y-8" @submit.prevent="submit">
         <section class="space-y-5">
-            <h3 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">The code</h3>
+            <h2 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">The code</h2>
 
             <div class="grid gap-2">
                 <Label for="coupon-code">Code</Label>
@@ -191,7 +191,7 @@ const selectClass =
         </section>
 
         <section class="space-y-5">
-            <h3 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">What it does</h3>
+            <h2 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">What it does</h2>
 
             <div class="grid gap-2 sm:max-w-xs">
                 <Label for="coupon-type">Kind</Label>
@@ -229,7 +229,7 @@ const selectClass =
         </section>
 
         <section class="space-y-5">
-            <h3 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">When it can be used</h3>
+            <h2 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">When it can be used</h2>
 
             <div class="grid gap-5 sm:grid-cols-2">
                 <div class="grid gap-2">
@@ -294,7 +294,7 @@ const selectClass =
         </section>
 
         <section v-if="limitsItems" class="space-y-5">
-            <h3 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">What it applies to</h3>
+            <h2 class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">What it applies to</h2>
             <p class="text-sm text-muted-foreground">
                 Leave both empty to apply to everything in the cart. Otherwise only the products picked and the products in the categories ticked are
                 discounted.

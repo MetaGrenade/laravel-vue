@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,7 +11,7 @@ import { computed } from 'vue';
 
 const props = defineProps<{ plan: DashboardPlan }>();
 
-const day = (value: string | null) => (value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' }) : null);
+const day = (value: string | null) => (value ? formatDay(value) : null);
 
 const price = computed(() => {
     if (props.plan.price === null || props.plan.currency === null) {

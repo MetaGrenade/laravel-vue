@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import RecurringPayments from '@/components/commerce/RecurringPayments.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -63,7 +64,7 @@ const props = defineProps<{
     claim: { email: string } | null;
 }>();
 
-const day = (iso: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(iso));
+const day = (iso: string) => formatDay(iso);
 
 // The key that was just copied, so its button can say so for a moment.
 const copied = ref<string | null>(null);

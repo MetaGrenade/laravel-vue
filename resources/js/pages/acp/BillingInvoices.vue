@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import { computed, ref } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AdminLayout from '@/layouts/acp/AdminLayout.vue';
@@ -19,7 +20,6 @@ import {
     PaginationPrev,
 } from '@/components/ui/pagination';
 import { useInertiaPagination, type PaginationMeta } from '@/composables/useInertiaPagination';
-import HeadingSmall from '@/components/HeadingSmall.vue';
 
 interface InvoiceUser {
     id: number;
@@ -125,10 +125,8 @@ const formatCurrency = (amount: number, currency: string) => {
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Billing invoices" />
 
-        <AdminLayout>
+        <AdminLayout title="Stripe invoices" description="Monitor webhook-synced invoice activity across the community.">
             <section class="flex w-full flex-col space-y-6">
-                <HeadingSmall title="Stripe invoices" description="Monitor webhook-synced invoice activity across the community." />
-
                 <div class="space-y-4 rounded-lg border border-border bg-card p-4 shadow-xs">
                     <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                         <div class="space-y-2">
@@ -196,10 +194,10 @@ const formatCurrency = (amount: number, currency: string) => {
                                 <TableCell>{{ invoice.plan?.name ?? '—' }}</TableCell>
                                 <TableCell>{{ formatCurrency(invoice.total, invoice.currency) }}</TableCell>
                                 <TableCell>
-                                    {{ invoice.created_at ? new Date(invoice.created_at).toLocaleString() : '—' }}
+                                    {{ invoice.created_at ? formatMoment(invoice.created_at) : '—' }}
                                 </TableCell>
                                 <TableCell>
-                                    {{ invoice.paid_at ? new Date(invoice.paid_at).toLocaleString() : '—' }}
+                                    {{ invoice.paid_at ? formatMoment(invoice.paid_at) : '—' }}
                                 </TableCell>
                             </TableRow>
                         </TableBody>
@@ -207,7 +205,7 @@ const formatCurrency = (amount: number, currency: string) => {
                 </div>
 
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <p class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
+                    <p v-if="meta.total > 0" class="text-sm text-muted-foreground">{{ rangeLabel }}</p>
                     <Pagination
                         v-if="pageCount > 1"
                         v-slot="{ page: currentPage }"

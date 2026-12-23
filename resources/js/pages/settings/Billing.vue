@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment, formatDay } from '@/lib/dateTime';
 import { describeGiven } from '@/lib/entitlements';
 import { stripeAppearance, useStripeAppearanceSync } from '@/lib/stripeAppearance';
 import type { PlanGiven } from '@/types/entitlements';
@@ -15,6 +16,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Separator } from '@/components/ui/separator';
 import { ExternalLink } from '@lucide/vue';
+import { usePaymentSetupNotice } from '@/composables/usePaymentSetupNotice';
 type StripeInstance = any;
 type StripeElementsInstance = any;
 type StripePaymentElementInstance = any;
@@ -95,6 +97,8 @@ const lastStripeKey = ref<string | null>(null);
 const page = usePage<{ billing?: { stripeKey?: string | null } }>();
 const stripeKey = computed(() => page.props.billing?.stripeKey ?? null);
 const isStripeConfigured = computed(() => Boolean(stripeKey.value));
+// What to say when there is no card form: which setting is missing is for billing staff, not for the visitor.
+const { notSetUp: paymentsNotSetUp, couldNotStart: paymentsCouldNotStart } = usePaymentSetupNotice();
 
 let stripeScriptPromise: Promise<void> | null = null;
 
@@ -201,7 +205,7 @@ const mountPaymentElement = async (secret: string) => {
     }
 
     if (!stripeInstance) {
-        paymentError.value = 'Stripe.js could not be initialised. Check your publishable key.';
+        paymentError.value = paymentsCouldNotStart.value;
         return;
     }
 
@@ -221,7 +225,7 @@ const mountPaymentElement = async (secret: string) => {
 
 const fetchSetupIntent = async () => {
     if (!stripeKey.value) {
-        paymentError.value = 'Stripe publishable key is not configured.';
+        paymentError.value = paymentsNotSetUp.value;
         return;
     }
 
@@ -518,7 +522,7 @@ onBeforeUnmount(() => {
                             v-if="!isStripeConfigured"
                             class="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground"
                         >
-                            Add your Stripe publishable key to the environment to enable the payment form.
+                            {{ paymentsNotSetUp }}
                         </div>
                         <template v-else>
                             <div class="grid gap-2">
@@ -571,10 +575,10 @@ onBeforeUnmount(() => {
                             </span>
                         </p>
                         <p v-if="props.subscription?.on_trial && props.subscription.trial_ends_at" class="mt-2 text-sm text-muted-foreground">
-                            Free trial until {{ new Date(props.subscription.trial_ends_at).toLocaleDateString() }}
+                            Free trial until {{ formatDay(props.subscription.trial_ends_at) }}
                         </p>
                         <p v-if="props.subscription?.ends_at" class="mt-2 text-sm text-muted-foreground">
-                            Scheduled to end on {{ new Date(props.subscription.ends_at).toLocaleString() }}
+                            Scheduled to end on {{ formatMoment(props.subscription.ends_at) }}
                         </p>
                         <div class="mt-4 flex flex-col gap-2">
                             <Button
@@ -647,8 +651,8 @@ onBeforeUnmount(() => {
                                 <TableCell class="font-mono text-xs">{{ invoice.stripe_id }}</TableCell>
                                 <TableCell class="capitalize">{{ invoice.status }}</TableCell>
                                 <TableCell>{{ formatCurrency(invoice.total, invoice.currency) }}</TableCell>
-                                <TableCell>{{ invoice.created_at ? new Date(invoice.created_at).toLocaleDateString() : '—' }}</TableCell>
-                                <TableCell>{{ invoice.paid_at ? new Date(invoice.paid_at).toLocaleDateString() : '—' }}</TableCell>
+                                <TableCell>{{ invoice.created_at ? formatDay(invoice.created_at) : '—' }}</TableCell>
+                                <TableCell>{{ invoice.paid_at ? formatDay(invoice.paid_at) : '—' }}</TableCell>
                             </TableRow>
                         </TableBody>
                     </Table>

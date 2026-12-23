@@ -1,4 +1,4 @@
-import { discordAdminApi, discordUserApi } from '@/lib/discord-api';
+import { DISCORD_REQUEST_TIMEOUT_SECONDS, discordAdminApi, discordUserApi } from '@/lib/discord-api';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The Discord pages talk to the Discord package's JSON routes with fetch, outside Inertia, so the PHP tests of the pages never
@@ -62,6 +62,38 @@ describe('the Discord API', () => {
 
         fetchMock.mockResolvedValueOnce(new Response('<html>', { status: 502 }));
         await expect(discordAdminApi.syncStatus()).rejects.toThrow('Request failed');
+    });
+
+    it('gives up on a request that gets no answer, and says so, so a page does not wait for ever', async () => {
+        vi.useFakeTimers();
+        fetchMock.mockImplementation(
+            (_url, init) =>
+                new Promise((_resolve, reject) => {
+                    init?.signal?.addEventListener('abort', () => reject(new DOMException('The operation was aborted.', 'AbortError')));
+                }),
+        );
+
+        const asked = discordAdminApi.listRoleMappings();
+        const failed = expect(asked).rejects.toThrow(`The site did not answer within ${DISCORD_REQUEST_TIMEOUT_SECONDS} seconds.`);
+
+        await vi.advanceTimersByTimeAsync(DISCORD_REQUEST_TIMEOUT_SECONDS * 1000);
+        await failed;
+        vi.useRealTimers();
+    });
+
+    it('says that the site could not be reached when the request never left', async () => {
+        fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+        await expect(discordAdminApi.listRoleMappings()).rejects.toThrow('The site could not be reached (Failed to fetch).');
+    });
+
+    it('stops waiting once the answer is in', async () => {
+        vi.useFakeTimers();
+        fetchMock.mockResolvedValue(answer(200, { data: [] }));
+
+        await expect(discordAdminApi.listRoleMappings()).resolves.toEqual({ data: [] });
+        expect(vi.getTimerCount()).toBe(0);
+        vi.useRealTimers();
     });
 
     it('asks to sync a member only with the options that were set', async () => {
