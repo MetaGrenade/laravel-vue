@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import { ref, reactive, computed, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
@@ -637,11 +638,7 @@ const hasBulkActions = computed(() => verifyUsers.value || banUsers.value || cle
                                             v-if="user.is_banned"
                                             class="inline-flex items-center rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive"
                                         >
-                                            {{
-                                                user.banned_until
-                                                    ? `Until ${new Date(user.banned_until).toLocaleDateString(undefined, { dateStyle: 'medium' })}`
-                                                    : 'Banned'
-                                            }}
+                                            {{ user.banned_until ? `Until ${formatDay(user.banned_until)}` : 'Banned' }}
                                         </span>
                                         <span
                                             v-else

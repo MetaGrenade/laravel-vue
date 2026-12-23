@@ -78,6 +78,10 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'locale' => app()->getLocale(),
             'locales' => array_values((array) config('i18n.supported', ['en'])),
+            // The zone every time on the page is written in (resources/js/lib/dateTime.ts): the member's saved zone. Null for a guest, and
+            // for a member the site has no zone for yet, whose page uses the browser's clock and sends it to be stored (docs/i18n.md).
+            'timeZone' => $user !== null && $user->timezone_source !== null ? $user->timezone : null,
+            'detectTimeZone' => $user !== null && $user->timezone_source === null && ! Impersonation::isActive($request),
             // Resolved when the page is built, after the route's middleware has said which more groups its pages need.
             'translations' => fn () => FrontendTranslations::forGroups(array_values(array_unique([
                 ...(array) config('i18n.shared_groups', ['ui']),

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment, formatDay } from '@/lib/dateTime';
 import ApiScopePicker from '@/components/ApiScopePicker.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
@@ -236,10 +237,9 @@ const remove = () => {
 
 // --- Showing a key ------------------------------------------------------------------------------------------------------------------
 
-const day = (value: string | null) => (value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value)) : '');
+const day = (value: string | null) => (value ? formatDay(value) : '');
 
-const moment = (value: string | null) =>
-    value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '';
+const moment = (value: string | null) => (value ? formatMoment(value) : '');
 
 const statusBadge = (key: ApiKey): { label: string; variant: 'secondary' | 'outline' | 'destructive' | 'highlight' } => {
     if (key.being_replaced) {

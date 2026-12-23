@@ -359,7 +359,8 @@ class StorableDatesTest extends TestCase
                 [$response, $values] = $this->asked(route('acp.billing.invoices.index', [$field => $typed]));
 
                 $response->assertOk()->assertSessionHasNoErrors();
-                $this->assertContains($sent, $values, "{$field}={$typed}");
+                // The first or last moment of that day (on the staff member's clock, UTC here), as a time the database reads.
+                $this->assertNotEmpty(array_filter($values, fn ($value) => is_string($value) && str_starts_with($value, $sent.' ')), "{$field}={$typed}");
             }
         }
     }
@@ -458,5 +459,36 @@ class StorableDatesTest extends TestCase
 
             $this->assertSame($shown, $page['props']['month'], $typed);
         }
+    }
+
+    #[Test]
+    public function a_day_in_a_lists_filter_is_the_day_on_the_staff_members_own_clock(): void
+    {
+        // The 10th in Tokyo runs from 15:00 on the 9th to 14:59:59 on the 10th in UTC (docs/i18n.md, "Time zones").
+        $this->admin->forceFill(['timezone' => 'Asia/Tokyo', 'timezone_source' => User::TIMEZONE_CHOSEN])->save();
+        $this->actingAs($this->admin->fresh());
+
+        $lists = [
+            ['acp.billing.invoices.index', 'date_from', 'date_to'],
+            ['acp.search-analytics.index', 'date_from', 'date_to'],
+            ['acp.search-analytics.export-searches', 'date_from', 'date_to'],
+            ['acp.support.index', 'date_from', 'date_to'],
+            ['acp.tokens.index', 'date_from', 'date_to'],
+            ['acp.audit-log.index', 'from', 'to'],
+        ];
+
+        foreach ($lists as [$route, $from, $to]) {
+            [$response, $values] = $this->asked(route($route, [$from => '2027-03-10']));
+            $response->assertOk();
+            $this->assertContains('2027-03-09 15:00:00', $values, "{$route} {$from}");
+
+            [$response, $values] = $this->asked(route($route, [$to => '2027-03-10']));
+            $response->assertOk();
+            $this->assertContains('2027-03-10 14:59:59', $values, "{$route} {$to}");
+        }
+
+        // The support list says back the day that was asked for, not the day it is in UTC.
+        $page = $this->get(route('acp.support.index', ['date_from' => '2027-03-10']))->viewData('page');
+        $this->assertSame('2027-03-10', $page['props']['ticketFilters']['date_from']);
     }
 }

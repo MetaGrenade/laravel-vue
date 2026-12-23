@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import { computed } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 
@@ -135,10 +136,10 @@ const formatDateTime = (value?: string | null) => {
         return '—';
     }
 
-    return new Intl.DateTimeFormat(undefined, {
+    return formatMoment(value, {
         dateStyle: 'medium',
         timeStyle: 'short',
-    }).format(new Date(value));
+    });
 };
 </script>
 

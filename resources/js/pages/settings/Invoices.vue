@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '@/lib/dateTime';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/SettingsLayout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
@@ -62,8 +63,8 @@ const formatCurrency = (amount: number, currency: string) => {
                                 <TableCell class="font-mono text-xs">{{ invoice.number }}</TableCell>
                                 <TableCell class="capitalize">{{ invoice.status }}</TableCell>
                                 <TableCell>{{ formatCurrency(invoice.total, invoice.currency) }}</TableCell>
-                                <TableCell>{{ invoice.created_at ? new Date(invoice.created_at).toLocaleString() : '—' }}</TableCell>
-                                <TableCell>{{ invoice.paid_at ? new Date(invoice.paid_at).toLocaleString() : '—' }}</TableCell>
+                                <TableCell>{{ invoice.created_at ? formatMoment(invoice.created_at) : '—' }}</TableCell>
+                                <TableCell>{{ invoice.paid_at ? formatMoment(invoice.paid_at) : '—' }}</TableCell>
                                 <TableCell class="text-right">
                                     <Button as-child variant="outline" size="sm">
                                         <a :href="route('settings.billing.invoices.download', { invoice: invoice.id })" download> Download PDF </a>

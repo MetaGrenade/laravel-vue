@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import StarRating from '@/components/commerce/StarRating.vue';
 import StarRatingInput from '@/components/commerce/StarRatingInput.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
@@ -19,7 +20,7 @@ const props = defineProps<{
 const summary = computed(() => props.reviews.summary);
 const mine = computed(() => props.reviews.mine);
 
-const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '');
+const day = (iso: string | null) => (iso ? formatDay(iso) : '');
 
 const percentOf = (stars: number) => (summary.value.count > 0 ? ((summary.value.distribution[stars] ?? 0) / summary.value.count) * 100 : 0);
 

@@ -22,7 +22,7 @@ import {
 import { Ellipsis, Trash2, Pencil, Coins, ShieldCheck, ShieldAlert, ShieldOff, Ban } from '@lucide/vue';
 import { usePermissions } from '@/composables/usePermissions';
 import { useUserTimezone } from '@/composables/useUserTimezone';
-import { instantFromInput } from '@/lib/localTime';
+import { inputFromInstant, instantFromInput } from '@/lib/localTime';
 import InputError from '@/components/InputError.vue';
 import ApiScopePicker from '@/components/ApiScopePicker.vue';
 import SupportTicketUserSelect from '@/components/SupportTicketUserSelect.vue';
@@ -532,7 +532,7 @@ const openEditDialog = (token: Token) => {
     editingTokenId.value = token.id;
     editingToken.value = token;
     editTokenForm.name = token.name;
-    editTokenForm.expires_at = token.expires_at ? dayjs(token.expires_at).format('YYYY-MM-DDTHH:mm') : '';
+    editTokenForm.expires_at = inputFromInstant(token.expires_at);
     editTokenForm.clear_revocation = false;
     editTokenForm.hourly_quota = token.hourly_quota ?? null;
     editTokenForm.daily_quota = token.daily_quota ?? null;

@@ -14,7 +14,7 @@ import CoverImage from '@/components/blog/CoverImage.vue';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
 import { useUserTimezone } from '@/composables/useUserTimezone';
-import dayjs from '@/lib/dayjs';
+import { formatMoment } from '@/lib/dateTime';
 import { inputFromInstant, instantFromInput } from '@/lib/localTime';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -370,7 +370,7 @@ const selectedTags = computed(() => tagOptions.value.filter((tag) => form.tag_id
 
 const previewScheduledMessage = computed(() => {
     if (form.status === 'scheduled' && form.scheduled_for) {
-        return `Scheduled for ${dayjs(form.scheduled_for).format('MMMM D, YYYY h:mm A')}`;
+        return `Scheduled for ${formatMoment(instantFromInput(form.scheduled_for), { dateStyle: 'long', timeStyle: 'short' })}`;
     }
 
     if (form.status === 'draft') {

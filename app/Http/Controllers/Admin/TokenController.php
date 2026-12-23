@@ -13,17 +13,16 @@ use App\Notifications\ApiKeyCreated;
 use App\Support\Api\ApiKeys;
 use App\Support\Api\Scope;
 use App\Support\Api\Scopes;
-use App\Support\Database\TimestampRange;
 use App\Support\Http\RequestText;
 use App\Support\Localization\BrowserTime;
 use App\Support\Localization\DateFormatter;
+use App\Support\Localization\DayInZone;
 use App\Support\Members\StaffUserSearch;
 use App\Support\Search\LikePattern;
 use App\Support\Security\Administrators;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -133,19 +132,19 @@ class TokenController extends Controller
 
         $dateFrom = $request->query('date_from');
         if (! empty($dateFrom)) {
-            $parsedFrom = rescue(fn () => Carbon::parse($dateFrom), null, false);
+            $parsedFrom = is_string($dateFrom) ? DayInZone::start($dateFrom) : null;
 
             if ($parsedFrom) {
-                $tokenLogQuery->where('created_at', '>=', TimestampRange::nearest($parsedFrom->startOfDay()));
+                $tokenLogQuery->where('created_at', '>=', $parsedFrom);
             }
         }
 
         $dateTo = $request->query('date_to');
         if (! empty($dateTo)) {
-            $parsedTo = rescue(fn () => Carbon::parse($dateTo), null, false);
+            $parsedTo = is_string($dateTo) ? DayInZone::end($dateTo) : null;
 
             if ($parsedTo) {
-                $tokenLogQuery->where('created_at', '<=', TimestampRange::nearest($parsedTo->endOfDay()));
+                $tokenLogQuery->where('created_at', '<=', $parsedTo);
             }
         }
 

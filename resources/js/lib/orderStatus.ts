@@ -1,4 +1,5 @@
 import type { BadgeVariants } from '@/components/ui/badge';
+import { formatMoment } from '@/lib/dateTime';
 
 type Variant = NonNullable<BadgeVariants['variant']>;
 
@@ -44,5 +45,5 @@ export function formatDateTime(value: string | null | undefined): string {
 
     const date = new Date(value);
 
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+    return Number.isNaN(date.getTime()) ? value : formatMoment(date);
 }

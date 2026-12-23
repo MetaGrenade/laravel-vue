@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from '@/lib/dateTime';
 import StarRating from '@/components/commerce/StarRating.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import { Badge } from '@/components/ui/badge';
@@ -92,7 +93,7 @@ const { meta, page, pageCount, rangeLabel } = useInertiaPagination({
     onNavigate: (newPage) => go({ page: newPage }),
 });
 
-const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(iso)) : '');
+const day = (iso: string | null) => (iso ? formatDay(iso) : '');
 
 const statusVariant = (status: Status) =>
     status === 'published' ? ('secondary' as const) : status === 'rejected' ? ('destructive' as const) : ('highlight' as const);

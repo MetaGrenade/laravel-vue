@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useI18n } from '@/composables/useI18n';
 import AuthBase from '@/layouts/AuthLayout.vue';
+import { browserTimeZone } from '@/lib/dateTime';
 import { Head, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { LoaderCircle } from '@lucide/vue';
@@ -22,6 +23,8 @@ const form = useForm({
     email: '',
     password: '',
     password_confirmation: '',
+    // Every time the member is shown is written in this zone until they pick another in Settings (docs/i18n.md, "Time zones").
+    timezone: browserTimeZone(),
 });
 
 const socialProviders = computed(() => props.socialProviders ?? []);

@@ -175,6 +175,10 @@ const removeSocialLink = (index: number) => {
                                 {{ option.label }}
                             </option>
                         </select>
+                        <p class="text-xs text-muted-foreground">
+                            Every date and time on the site and in your emails is shown in this zone. Until you pick one, it is the zone your browser
+                            was in when you first signed in.
+                        </p>
                         <InputError class="mt-2" :message="form.errors.timezone" />
                     </div>
 
