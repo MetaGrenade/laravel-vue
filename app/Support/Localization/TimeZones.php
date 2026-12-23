@@ -2,7 +2,6 @@
 
 namespace App\Support\Localization;
 
-use DateTimeZone;
 use IntlTimeZone;
 
 /**
@@ -26,7 +25,9 @@ class TimeZones
             return $zone;
         }
 
-        if (! in_array($zone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true) || ! class_exists(IntlTimeZone::class)) {
+        // ICU, not PHP's list of old names: PHP on Linux reads the system's zone files, and Ubuntu ships the old names in a separate
+        // package (tzdata-legacy), so `Asia/Calcutta` is missing there. A name ICU does not know has no equivalents, so it ends as nothing.
+        if (! class_exists(IntlTimeZone::class)) {
             return null;
         }
 
