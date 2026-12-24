@@ -65,7 +65,7 @@
         "@vitest/coverage-v8": "^5.1.2",
         "@vue/eslint-config-typescript": "^14.9.0",
         "@vue/test-utils": "^2.6.0",
-        "concurrently": "^10.0.6",
+        "concurrently": "^10.1.0",
         "eslint": "^10.13.0",
         "eslint-config-prettier": "^10.1.8",
         "eslint-plugin-vue": "^10.11.1",
