@@ -39,11 +39,16 @@ class ThrottleTokenUsage
         $response = $next($request);
 
         foreach (array_keys(self::QUOTA_WINDOWS) as $attribute) {
-            Cache::forget($this->usageCacheKey($token->id, $attribute));
-            Cache::forget($this->retryCacheKey($token->id, $attribute));
+            $this->forgetUsage($token->id, $attribute);
         }
 
         return $response;
+    }
+
+    private function forgetUsage(int $tokenId, string $attribute): void
+    {
+        Cache::forget($this->usageCacheKey($tokenId, $attribute));
+        Cache::forget($this->retryCacheKey($tokenId, $attribute));
     }
 
     private function resolveToken(Request $request): ?PersonalAccessToken
@@ -71,9 +76,22 @@ class ThrottleTokenUsage
 
             $usage = $this->usageCount($token->id, $attribute, $window);
 
-            if ($usage >= $limit) {
-                return $this->buildThrottleResponse($token->id, $attribute, $limit, $usage, $window);
+            if ($usage < $limit) {
+                continue;
             }
+
+            if ($this->retryAt($token->id, $attribute, $window) <= now()->getTimestamp()) {
+                // The oldest call has left the window since the count was cached, so count again.
+                $this->forgetUsage($token->id, $attribute);
+
+                $usage = $this->usageCount($token->id, $attribute, $window);
+
+                if ($usage < $limit) {
+                    continue;
+                }
+            }
+
+            return $this->buildThrottleResponse($token->id, $attribute, $limit, $usage, $window);
         }
 
         return null;
@@ -95,7 +113,11 @@ class ThrottleTokenUsage
         );
     }
 
-    private function retryAfterSeconds(int $tokenId, string $attribute, int $windowSeconds): int
+    /**
+     * The Unix time at which the oldest call counted leaves the window. The time is what is cached,
+     * not the seconds left, which would be out of date by as long as they had been in the cache.
+     */
+    private function retryAt(int $tokenId, string $attribute, int $windowSeconds): int
     {
         $cacheKey = $this->retryCacheKey($tokenId, $attribute);
 
@@ -110,16 +132,11 @@ class ThrottleTokenUsage
                     ->first();
 
                 if (! $oldestLog || ! $oldestLog->created_at) {
-                    return $windowSeconds;
+                    return now()->getTimestamp();
                 }
 
-                $retryAt = $oldestLog->created_at->copy()->addSeconds($windowSeconds);
-
-                if ($retryAt->lessThanOrEqualTo(now())) {
-                    return 1;
-                }
-
-                return max(1, $retryAt->diffInSeconds(now()));
+                // A call that is exactly as old as the window still counts, hence the second more.
+                return $oldestLog->created_at->getTimestamp() + $windowSeconds + 1;
             }
         );
     }
@@ -132,7 +149,7 @@ class ThrottleTokenUsage
         int $windowSeconds
     ): JsonResponse {
         $period = $attribute === 'hourly_quota' ? 'hour' : 'day';
-        $retryAfter = $this->retryAfterSeconds($tokenId, $attribute, $windowSeconds);
+        $retryAfter = max(1, $this->retryAt($tokenId, $attribute, $windowSeconds) - now()->getTimestamp());
 
         $response = response()->json([
             'message' => 'API quota exceeded for this token.',

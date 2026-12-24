@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -80,6 +81,69 @@ class TokenQuotaTest extends TestCase
 
         $this->assertTrue($response->headers->has('Retry-After'));
         $this->assertSame(2, TokenLog::where('personal_access_token_id', $accessToken->id)->count());
+    }
+
+    /**
+     * @return array<string, array{string, string, int}>
+     */
+    public static function quotaWindows(): array
+    {
+        return [
+            'an hour' => ['hourly_quota', 'hour', 3600],
+            'a day' => ['daily_quota', 'day', 86400],
+        ];
+    }
+
+    #[DataProvider('quotaWindows')]
+    public function test_a_refusal_says_how_long_until_the_oldest_call_leaves_the_window(string $quota, string $period, int $window): void
+    {
+        $this->travelTo(Carbon::parse('2026-01-15 12:00:00.600000'));
+
+        $newToken = User::factory()->create()->createToken('Integration Test');
+        $newToken->accessToken->forceFill([$quota => 2])->save();
+
+        // The oldest call counts until it is older than the window, one second after it is exactly that old.
+        $this->createTokenLog($newToken->accessToken, ['created_at' => now()->subSeconds($window - 1800)]);
+        $this->createTokenLog($newToken->accessToken, ['created_at' => now()->subSeconds(60)]);
+
+        $this->withToken($newToken->plainTextToken)->getJson('/api/user')
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After', '1801')
+            ->assertJsonPath('period', $period)
+            ->assertJsonPath('retry_after', 1801);
+
+        // Within the minute the answer is cached for, the wait still gets shorter.
+        $this->travel(20)->seconds();
+
+        $this->withToken($newToken->plainTextToken)->getJson('/api/user')
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After', '1781')
+            ->assertJsonPath('retry_after', 1781);
+    }
+
+    public function test_a_client_that_waits_as_long_as_it_was_told_is_let_in(): void
+    {
+        $this->travelTo(Carbon::parse('2026-01-15 12:00:00'));
+
+        $newToken = User::factory()->create()->createToken('Integration Test');
+        $newToken->accessToken->forceFill(['hourly_quota' => 1])->save();
+
+        $this->createTokenLog($newToken->accessToken, ['created_at' => now()->subSeconds(3600 - 10)]);
+
+        $this->withToken($newToken->plainTextToken)->getJson('/api/user')
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After', '11');
+
+        $this->travel(10)->seconds();
+
+        $this->withToken($newToken->plainTextToken)->getJson('/api/user')
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After', '1');
+
+        // The count was cached less than a minute ago, and must not outlive the call it counted.
+        $this->travel(1)->seconds();
+
+        $this->withToken($newToken->plainTextToken)->getJson('/api/user')->assertOk();
     }
 
     public function test_token_dashboard_includes_quota_metrics(): void
