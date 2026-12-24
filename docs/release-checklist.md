@@ -156,7 +156,7 @@ Section 10 says a release candidate is cut only when every box is checked. Then:
 
 What no earlier commit can do. Creating a tag or a release publishes it, so each is done by the owner.
 
-1. **Give the Discord companion a tag.** `composer.json` declares `metagrenade/metaforge-discord` as an inline package at `dev-main`; `composer.lock` pins the commit `a1cbbaa8`, but only until somebody runs `composer update` for it. Tag the companion's repository (`MetaGrenade/MetaForge-DiscordBot`) at the commit the release should use, then in `composer.json` change the package's `version` and `source.reference` to that tag and the requirement to match. Run `composer update metagrenade/metaforge-discord` and the suite, and commit both files.
+1. **Give the Discord companion a tag.** `composer.json` declares `metagrenade/metaforge-discord` as an inline package at `dev-main`; `composer.lock` pins the commit `f818b514`, but only until somebody runs `composer update` for it. Tag the companion's repository (`MetaGrenade/MetaForge-DiscordBot`) at the commit the release should use, then in `composer.json` change the package's `version` and `source.reference` to that tag and the requirement to match. Run `composer update metagrenade/metaforge-discord` and the suite, and commit both files.
 2. **Turn on private vulnerability reporting** in the repository: **Settings → Code security → Private vulnerability reporting**. `SECURITY.md` and `/.well-known/security.txt` send people there ([Reporting a vulnerability](security-contact.md)).
 3. **Change the pre-1.0 lines:**
    - `SECURITY.md`: "Until 1.0.0 is tagged, only the `main` branch is supported" and the `main` (pre-1.0) row of the table become the supported 1.x line.

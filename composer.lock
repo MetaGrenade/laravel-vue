@@ -2757,7 +2757,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/MetaGrenade/MetaForge-DiscordBot.git",
-                "reference": "a1cbbaa817a2e12a5d30696727be30933bf66fd5"
+                "reference": "f818b514594d001aa2380d8a30dbca36447c7d97"
             },
             "require": {
                 "illuminate/contracts": "^13.0",
