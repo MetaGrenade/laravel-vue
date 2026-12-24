@@ -3,6 +3,7 @@
 use App\Models\ForumBoard;
 use App\Models\ForumCategory;
 use App\Models\ForumPost;
+use App\Models\ForumPrefix;
 use App\Models\ForumThread;
 use App\Models\SupportAssignmentRule;
 use App\Models\SupportTeam;
@@ -140,7 +141,8 @@ return [
     |
     | The application caches a handful of Eloquent result sets (forum index
     | widgets and support assignment rules), so only those classes are
-    | allowed. Add to this list when caching additional model types.
+    | allowed. Add to this list when caching additional model types, or a
+    | relation of one of these (CachedModelsTest reads each set back).
     |
     */
 
@@ -149,6 +151,7 @@ return [
         ForumBoard::class,
         ForumCategory::class,
         ForumPost::class,
+        ForumPrefix::class,
         ForumThread::class,
         SupportAssignmentRule::class,
         SupportTeam::class,
