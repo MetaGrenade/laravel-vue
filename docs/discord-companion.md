@@ -8,10 +8,11 @@ The package lives in the MetaForge-DiscordBot monorepo (`laravel/`). This app re
 
 ```bash
 composer install
-php artisan vendor:publish --tag=metaforge-discord-config
 php artisan migrate
 php artisan discord:ping
 ```
+
+`config/discord.php` is part of this repository, so there is no configuration to publish. Publishing the package's own with `--force` would replace it, and with it the rules for [who can change what](#who-can-change-what).
 
 For local package development, swap the inline repository for a path repo pointing at a checkout of `MetaForge-DiscordBot/laravel`.
 
