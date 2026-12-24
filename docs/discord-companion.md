@@ -4,14 +4,15 @@ MetaForger ships the [`metagrenade/metaforge-discord`](https://github.com/MetaGr
 
 ## Install
 
-The package lives in the MetaForge-DiscordBot monorepo (`laravel/`). Because there is no root `composer.json` on that repository, this app registers an inline Composer `package` repository (see root `composer.json`) that clones `main` and autoloads `laravel/src/`.
+The package lives in the MetaForge-DiscordBot monorepo (`laravel/`). This app registers an inline Composer `package` repository (see root `composer.json`) that clones `main` and autoloads `laravel/src/`; `composer.lock` pins the commit. To move to a newer one, run `composer update metagrenade/metaforge-discord`, and check that the lock file names a commit and not `main`.
 
 ```bash
 composer install
-php artisan vendor:publish --tag=metaforger-discord-config
 php artisan migrate
 php artisan discord:ping
 ```
+
+`config/discord.php` is part of this repository, so there is no configuration to publish. Publishing the package's own with `--force` would replace it, and with it the rules for [who can change what](#who-can-change-what).
 
 For local package development, swap the inline repository for a path repo pointing at a checkout of `MetaForge-DiscordBot/laravel`.
 
@@ -20,6 +21,20 @@ For local package development, swap the inline repository for a path repo pointi
 Set bot and guild credentials (see `.env.example`). Users must link Discord via existing OAuth (`social_accounts` with `provider = discord`).
 
 Run the gateway bot from [MetaForge-DiscordBot/bot](https://github.com/MetaGrenade/MetaForge-DiscordBot/tree/main/bot) with `METAFORGE_WEBHOOK_URL` set to your app URL and the same shared secret as `DISCORD_BOT_SHARED_SECRET`.
+
+Three things the site and the server need:
+
+- **The bot's own role stands above every role it gives or takes** in the Discord server's role list. Discord refuses the rest.
+- **A queue worker and the scheduler.** Role changes, tickets and notifications are queued; the package schedules its hourly role check, its daily clean-up and the forum feed itself.
+- **A cache that all app servers share**, if there is more than one. A signed request from the bot is accepted once, and the cache is where that is remembered.
+
+After an update, deploy the site first, run `php artisan migrate` and `php artisan queue:restart`, and then restart the bot.
+
+## When roles change
+
+A role given or taken on the site reaches Discord within seconds, and so does linking an account or joining the server. A mapped Discord role is taken away when the member loses the site role, unlinks Discord or deletes the account. A role that came **from** Discord (*sync from Discord*) is taken away on the site when the member leaves the server.
+
+The switches for each of these, and what happens while Discord or the bot is away, are in the companion's [operations.md](https://github.com/MetaGrenade/MetaForge-DiscordBot/blob/main/docs/operations.md) and `laravel/config/discord.php`. A setting that `config/discord.php` here does not name is read from the package's.
 
 ## UI
 
@@ -60,7 +75,17 @@ When Discord role sync jobs fail after retries, rows land in `discord_sync_failu
 
 ## Notifications pattern
 
-`App\Notifications\SupportTicketAgentReply` implements `DiscordNotifiableNotification` and sends via `DiscordWebhookChannel` when an agent replies on a ticket (category `support_ticket_reply`). Copy this pattern for other high-value notifications.
+`App\Notifications\SupportTicketAgentReply` implements `DiscordNotifiableNotification` and sends via `DiscordWebhookChannel` when an agent replies on a ticket (category `support_ticket_reply`). It reaches the member as a direct message from the bot, if they turned the category on and have a Discord account linked; it is never posted in a channel. Copy this pattern for other high-value notifications.
+
+## New forum threads
+
+`App\Events\ForumPostCreated` is raised for replies only, so it does not announce a new thread. The forum's own feed does; the package reads it every 15 minutes:
+
+```env
+DISCORD_FORUM_CROSSPOST_ENABLED=true
+DISCORD_FORUM_CROSSPOST_CHANNEL_ID=
+DISCORD_FORUM_RSS_URL="${APP_URL}/forum/feed"
+```
 
 ## Moderation staff mirror
 

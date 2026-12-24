@@ -71,7 +71,7 @@ onMounted(load);
             <div class="space-y-6">
                 <HeadingSmall
                     title="Discord notifications"
-                    description="Opt in to Discord alerts when your account is linked via Discord OAuth. Delivery uses the companion bot webhook channel."
+                    description="Choose what the site tells you on Discord. It reaches you as a direct message from the site's bot, once your Discord account is linked."
                 />
 
                 <Card v-if="loading">
