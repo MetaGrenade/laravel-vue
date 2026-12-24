@@ -38,3 +38,5 @@ The thread payload includes `prefix` as `{ id, name, slug, color }` or null.
 ## Testing
 
 `tests/Feature/Forum/ForumPrefixTest.php`: staff create a prefix and attach a board, a moderator cannot, a board can require one, a new thread must pick one that board offers, the board list shows it and filters by it, the forum home shows it, the author and a moderator can change it and a locked thread's author cannot, clearing it on edit is allowed, deleting a prefix or taking a board off it clears the thread, the API accepts a slug and refuses one from another board, and a slug of digits selects that slug rather than the prefix whose id it matches.
+
+`tests/Feature/CachedModelsTest.php`: the forum home opens a second time, from a cache that stores text, when a thread on it has a prefix.

@@ -39,6 +39,9 @@ A page that needs a heavy library has a limit of its own in `scripts/bundle-budg
 | `ForumThreadCreate.vue` | 233,000 | The rich-text editor (141 kB): the page is for writing |
 | `acp/Support.vue`, `acp/Blogs.vue`, `Dashboard.vue`, `acp/Dashboard.vue` | 161,000 to 192,000 | Charts (68 kB) |
 | `acp/CommerceProductEdit.vue` | 122,000 | Options, variants, prices and pictures on one page |
+| `acp/Tokens.vue` | 121,000 | The token list, the activity log and the forms that make and edit a token, with their scope picker and member search, on one page |
+
+`acp/Tokens.vue` got its own limit on 2026-12-24. It pulls in no heavy library: it adds 109,246 bytes, about 70,000 of them the layout every admin page has, and had 2% left under the 111,000 for any one page. A site built on MetaForger adds pages of its own, Vite then divides the shared chunks differently, and the same unchanged page weighed 113,042 on one such site. The limit is what the page weighs today plus a tenth, as for the others.
 
 A limit for a page that no longer exists fails the check, so the file does not collect old entries, and a limit without a reason is refused.
 
